@@ -1,7 +1,9 @@
 node_modules
+.next
 uploads
 sharedText.txt
 sharedText
 temp
 data
 test/*.txt
+next-env.d.ts

@@ -1,0 +1,138 @@
+import Link from 'next/link';
+import { apiJson } from '@/lib/api';
+import Shell, {
+  Alert,
+  Card,
+  Field,
+  inputClass,
+  buttonClass,
+} from '@/components/Shell';
+import { RoleBadge } from '@/components/Nav';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = { title: 'Tài khoản · RealTime Clipboard' };
+
+export default async function AccountPage() {
+  const data = await apiJson('/api/account', { user: null, ownedEnvironments: [] });
+  const { user, ownedEnvironments = [], ok, error } = data;
+
+  if (!user) {
+    return (
+      <Shell>
+        <Card title="Chưa đăng nhập">
+          <Link href="/login" className={buttonClass}>
+            Đăng nhập
+          </Link>
+        </Card>
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell user={user} currentPath="/account">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold tracking-tight text-white">Tài khoản</h1>
+          <RoleBadge role={user.role} />
+        </div>
+
+        <Alert tone="success">{ok}</Alert>
+        <Alert tone="error">{error}</Alert>
+
+        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="space-y-6">
+            <Card title="Thông tin" description="Tên đăng nhập không thể thay đổi.">
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Tên đăng nhập</dt>
+                  <dd className="mt-1 font-mono text-sm text-slate-200">{user.username}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Tên hiển thị</dt>
+                  <dd className="mt-1 text-sm text-slate-200">{user.displayName || '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Vai trò</dt>
+                  <dd className="mt-1 text-sm text-slate-200">{user.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Đăng nhập gần nhất</dt>
+                  <dd className="mt-1 text-sm text-slate-200">
+                    {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('vi-VN') : '—'}
+                  </dd>
+                </div>
+              </dl>
+            </Card>
+
+            <Card
+              title="Môi trường bạn sở hữu"
+              description="Bạn có thể chia sẻ quyền xem hoặc chỉnh sửa cho từng môi trường."
+            >
+              {ownedEnvironments.length === 0 ? (
+                <p className="text-sm text-slate-400">Bạn chưa sở hữu môi trường nào.</p>
+              ) : (
+                <ul className="divide-y divide-slate-800">
+                  {ownedEnvironments.map((env) => (
+                    <li key={env.name} className="flex items-center gap-3 py-3">
+                      <span className="font-mono text-sm text-slate-200">/{env.name}</span>
+                      <span className="text-xs text-slate-500">
+                        {Object.keys(env.members || {}).length} thành viên
+                      </span>
+                      <Link
+                        href={`/${encodeURIComponent(env.name)}/access`}
+                        className="ml-auto text-xs font-medium text-blue-400 hover:text-blue-300"
+                      >
+                        Quản lý chia sẻ
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+
+          <Card title="Đổi mật khẩu" description="Các phiên đăng nhập khác sẽ bị đăng xuất.">
+            <form action="/account/password" method="post" className="space-y-4">
+              <Field label="Mật khẩu hiện tại" htmlFor="currentPassword">
+                <input
+                  id="currentPassword"
+                  name="currentPassword"
+                  type="password"
+                  className={inputClass}
+                  autoComplete="current-password"
+                  required
+                />
+              </Field>
+              <Field label="Mật khẩu mới" htmlFor="newPassword" hint="Tối thiểu 8 ký tự.">
+                <input
+                  id="newPassword"
+                  name="newPassword"
+                  type="password"
+                  className={inputClass}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                />
+              </Field>
+              <Field label="Xác nhận mật khẩu mới" htmlFor="confirmPassword">
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  className={inputClass}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                />
+              </Field>
+              <button type="submit" className={`${buttonClass} w-full`}>
+                Cập nhật mật khẩu
+              </button>
+            </form>
+          </Card>
+        </div>
+      </div>
+    </Shell>
+  );
+}

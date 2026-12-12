@@ -1,6 +1,6 @@
 # RealTime-Clipboard 2.3
 
-A powerful real-time web application built with Node.js, Express, and Socket.IO that enables seamless text and file sharing between multiple devices. Accounts, per-environment roles and revocable share links keep every workspace under control, while text and files still synchronize instantly across all connected devices.
+A powerful real-time web application built with Next.js, Express, and Socket.IO that enables seamless text and file sharing between multiple devices. Accounts, per-environment roles and revocable share links keep every workspace under control, while text and files still synchronize instantly across all connected devices. Pages are rendered by Next.js (App Router) with Tailwind CSS; Express keeps the REST API, Socket.IO and authorization.
 
 ## Screenshots
 
@@ -53,7 +53,8 @@ A powerful real-time web application built with Node.js, Express, and Socket.IO 
 
 ### Modern UI/UX
 
-- **Clean, Modern Interface**: Beautiful Tailwind CSS design with dark theme
+- **Next.js App Router**: Server-rendered pages with React 19 and Tailwind CSS v4
+- **Clean, Modern Interface**: Dark theme shared by the clipboard and account pages
 - **Responsive Design**: Works perfectly on desktop, tablet, and mobile
 - **Real-time Updates**: Changes appear instantly without page refresh
 - **Upload Progress Tracking**: Visual progress bars for all uploads
@@ -63,6 +64,7 @@ A powerful real-time web application built with Node.js, Express, and Socket.IO 
 
 - **RESTful API**: Complete API for programmatic access
 - **WebSocket Support**: Real-time updates via Socket.IO
+- **Next.js + Express**: One process serves pages and APIs on the same port
 - **Docker Support**: Easy deployment with Docker and docker-compose
 - **ES Modules**: Modern JavaScript module system
 - **Comprehensive Testing**: Full test suite with Mocha and Chai
@@ -87,6 +89,14 @@ A powerful real-time web application built with Node.js, Express, and Socket.IO 
 ```bash
   npm install
 ```
+
+3. Optional production build (Next.js pages):
+
+```bash
+  npm run build
+```
+
+`npm start` runs the custom server in development mode. For production, build first and start with `NODE_ENV=production npm start`.
 
 ## Usage
 
@@ -122,7 +132,7 @@ A powerful real-time web application built with Node.js, Express, and Socket.IO 
 
   By default, data is stored in the `./data` directory within the application folder.
 
-3. Access the application:
+4. Access the application:
    - Open your web browser and navigate to `http://localhost:8088`
    - Replace `localhost` with your machine's IP address to access from other devices on your network
 
@@ -333,26 +343,30 @@ http://localhost:8088/files/document.pdf/pdf-preview
 
 ```
 realtime-clipboard/
-├── server.js                 # Main server file with Express, Socket.IO, and API routes
+├── server.js                 # Express + Socket.IO + API, hosts Next.js
+├── app/                      # Next.js App Router pages (Tailwind CSS)
+│   ├── layout.jsx           # Root layout and global styles
+│   ├── page.jsx             # Default environment clipboard
+│   ├── [environment]/       # Clipboard and access page per environment
+│   ├── login/ setup/        # Sign-in and first-run setup
+│   ├── register/ account/   # Registration and profile
+│   ├── admin/               # User and environment administration
+│   ├── access/              # Sharing page for the default environment
+│   ├── error/               # Access denied / not found pages
+│   └── s/[token]/           # Share-link landing and password prompt
+├── components/              # Shared React UI (Nav, Shell, ClipboardShell, ...)
 ├── lib/
-│   └── auth.js              # Users, sessions, roles, environments and share links
+│   ├── auth.js              # Users, sessions, roles, environments and share links
+│   └── api.js               # Server-side JSON API client used by pages
+├── public/
+│   ├── clipboard.js         # Realtime clipboard client logic
+│   ├── styles.css           # Clipboard layout and widget styles
+│   └── tailwind.min.css     # Legacy utility layer kept for the clipboard UI
+├── next.config.mjs          # Next.js configuration
+├── postcss.config.mjs       # Tailwind CSS v4 PostCSS plugin
 ├── package.json             # Project dependencies and scripts
 ├── docker-compose.yml       # Docker Compose configuration
 ├── Dockerfile               # Docker container configuration
-├── views/
-│   ├── index.ejs           # Main web interface template
-│   ├── login.ejs           # Sign-in page
-│   ├── setup.ejs           # First-run administrator setup
-│   ├── register.ejs        # Optional self-registration
-│   ├── account.ejs         # Profile and password change
-│   ├── admin.ejs           # User and environment administration
-│   ├── access.ejs          # Environment members and share links
-│   ├── share.ejs           # Share-link landing and password prompt
-│   ├── error.ejs           # Access denied / not found pages
-│   ├── partials/           # Shared head and foot partials
-│   ├── auth.css            # Styles for account and administration pages
-│   ├── styles.css          # Custom styles and animations
-│   └── tailwind.min.css    # Tailwind CSS framework
 ├── data/
 │   ├── auth/               # Users, environments, shares and signing key
 │   │   ├── users.json
@@ -377,11 +391,11 @@ realtime-clipboard/
 
 ## Key Technologies
 
+- **Pages**: Next.js (v16.5, App Router) & React (v19)
+- **Styling**: Tailwind CSS (v4)
 - **Backend Framework**: Express.js (v4.19.2)
 - **Real-time Engine**: Socket.IO (v4.7.5)
 - **File Upload**: Multer (v1.4.5) & Busboy (v1.6.0)
-- **Template Engine**: EJS (v3.1.10)
-- **Frontend Framework**: Tailwind CSS (v3.x)
 - **Icons**: Font Awesome (v6.5.0)
 - **Testing**: Mocha (v11) & Chai (v5.1.1)
 - **Security**: sanitize-filename (v1.6.3), Node.js `crypto` (scrypt, HMAC-SHA256)
@@ -541,10 +555,11 @@ If you encounter any issues or have questions:
 
 Built with these amazing open-source projects:
 
+- **[Next.js](https://nextjs.org/)** - React framework for the pages
+- **[React](https://react.dev/)** - UI library
 - **[Express](https://expressjs.com/)** - Fast, unopinionated web framework
 - **[Socket.IO](https://socket.io/)** - Real-time bidirectional event-based communication
 - **[Multer](https://github.com/expressjs/multer)** - Node.js middleware for handling multipart/form-data
-- **[EJS](https://ejs.co/)** - Embedded JavaScript templating
 - **[Tailwind CSS](https://tailwindcss.com/)** - Utility-first CSS framework
 - **[Font Awesome](https://fontawesome.com/)** - Icon library and toolkit
 - **[Busboy](https://github.com/mscdex/busboy)** - Streaming parser for HTML form data

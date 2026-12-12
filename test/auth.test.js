@@ -82,6 +82,7 @@ describe('Authentication, roles and share links', function () {
         AUTH_ENABLED: 'true',
         DATA_DIR: dataDir,
         PORT: String(port),
+        NODE_ENV: 'production',
         ALLOW_REGISTRATION: 'true',
         COOKIE_SECURE: 'false',
       },
@@ -122,8 +123,8 @@ describe('Authentication, roles and share links', function () {
     const res = await request('GET', '/', { jar: jars.admin });
     expect(res.status).to.equal(200);
     expect(res.text).to.contain('id="upload-form"');
-    expect(res.text).not.to.contain('class="readonly-banner"');
-    expect(res.text).to.contain('const CAN_EDIT = true');
+    expect(res.text).not.to.contain('readonly-banner');
+    expect(res.text).to.contain('data-can-edit="true"');
   });
 
   it('creates a new environment owned by the admin', async () => {
@@ -148,10 +149,11 @@ describe('Authentication, roles and share links', function () {
   it('asks for the share password and rejects a wrong one', async () => {
     const page = await request('GET', `/s/${shareToken}`, { jar: jars.guest });
     expect(page.status).to.equal(200);
-    expect(page.text).to.contain('Mật khẩu chia sẻ');
+    expect(page.text).to.contain('Mật khẩu của liên kết');
 
     const wrong = await request('POST', `/s/${shareToken}`, { jar: jars.guest, body: 'password=wrong' });
-    expect(wrong.status).to.equal(401);
+    expect(wrong.status).to.equal(302);
+    expect(wrong.location).to.contain(`/s/${shareToken}?error=`);
   });
 
   it('grants read-only access with the right password', async () => {
@@ -162,8 +164,8 @@ describe('Authentication, roles and share links', function () {
 
     const page = await request('GET', '/demo', { jar: jars.guest });
     expect(page.status).to.equal(200);
-    expect(page.text).to.contain('class="readonly-banner"');
-    expect(page.text).to.contain('const CAN_EDIT = false');
+    expect(page.text).to.contain('readonly-banner');
+    expect(page.text).to.contain('data-can-edit="false"');
     expect(page.text).not.to.contain('id="upload-form"');
   });
 
@@ -208,8 +210,8 @@ describe('Authentication, roles and share links', function () {
 
     const page = await request('GET', '/demo', { jar: jars.bob });
     expect(page.status).to.equal(200);
-    expect(page.text).to.contain('const CAN_EDIT = true');
-    expect(page.text).not.to.contain('class="readonly-banner"');
+    expect(page.text).to.contain('data-can-edit="true"');
+    expect(page.text).not.to.contain('readonly-banner');
   });
 
   it('restricts the admin panel to admins', async () => {

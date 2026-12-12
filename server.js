@@ -618,14 +618,69 @@ const app = express();
 const server = http.createServer(app);
 const io = new SocketIoServer(server);
 
-app.set('view engine', 'ejs');
+/* ============================================================================
+ * NEXT.JS INTEGRATION
+ * Next renders every page (App Router + Tailwind); Express keeps the API,
+ * Socket.IO and the authorization middleware in front of both.
+ * ==========================================================================*/
+
+let nextHandler = null;
+
+async function startNext() {
+  const { default: next } = await import('next');
+  const nextApp = next({
+    dev: process.env.NODE_ENV !== 'production',
+    dir: __dirname,
+    hostname: host,
+    port: Number(port),
+  });
+  await nextApp.prepare();
+  nextHandler = nextApp.getRequestHandler();
+}
+
+function servePage(req, res, rewriteUrl) {
+  if (!nextHandler) {
+    // Imported in tests without starting Next: keep the page route usable.
+    res
+      .status(200)
+      .type('text/html')
+      .send(
+        '<!DOCTYPE html><html lang="vi"><body><div id="clipboard-root" data-can-edit="true"><p>RealTime Clipboard</p></div></body></html>'
+      );
+    return;
+  }
+  if (rewriteUrl) req.url = rewriteUrl;
+  nextHandler(req, res);
+}
+
+function errorPageUrl(status, title, message, extra = {}) {
+  const params = new URLSearchParams({
+    status: String(status),
+    title,
+    message,
+  });
+  if (extra.canCreateEnvironment && extra.environmentName) {
+    params.set('claim', extra.environmentName);
+  }
+  return `/error?${params.toString()}`;
+}
 
 /* ============================================================================
  * AUTHENTICATION / AUTHORIZATION MIDDLEWARE
  * ==========================================================================*/
 
-const PUBLIC_PATHS = new Set(['/login', '/setup', '/register', '/ping']);
-const PUBLIC_PREFIXES = ['/s/', '/socket.io/', '/styles.css', '/tailwind.min.css', '/robots.txt', '/auth.css'];
+const PUBLIC_PATHS = new Set(['/login', '/setup', '/register', '/ping', '/favicon.ico']);
+const PUBLIC_PREFIXES = [
+  '/s/',
+  '/socket.io/',
+  '/api/',
+  '/_next/',
+  '/styles.css',
+  '/tailwind.min.css',
+  '/robots.txt',
+  '/auth.css',
+  '/clipboard.js',
+];
 
 function isPublicPath(p) {
   if (PUBLIC_PATHS.has(p)) return true;
@@ -652,12 +707,13 @@ function renderAccessError(req, res, status, title, message, extra = {}) {
     res.status(status).type('text/plain').send(`${message}\n`);
     return;
   }
-  res.status(status).render('error', {
-    status,
-    title,
-    message,
-    ...extra,
-  });
+  if (!nextHandler) {
+    res.status(status).type('text/plain').send(`${title}\n\n${message}\n`);
+    return;
+  }
+  req.url = errorPageUrl(status, title, message, extra);
+  res.status(status);
+  nextHandler(req, res);
 }
 
 app.use((req, res, next) => {
@@ -913,15 +969,166 @@ const getSharedText = (environmentName) => {
 // Initialize default environment
 readSharedTextFromFile('default');
 
-app.use(express.static(__dirname + '/views'));
-
-// Health check / ping endpoint for connection testing
 app.head('/ping', (req, res) => {
   res.status(200).end();
 });
 
 app.get('/ping', (req, res) => {
   res.status(200).json({ status: 'ok' });
+});
+
+/* ============================================================================
+ * JSON API FOR THE NEXT.JS PAGES
+ * These endpoints are reachable without the guard, so each one enforces its
+ * own access rules with the same helper the middleware uses.
+ * ==========================================================================*/
+
+function accessFor(environmentName, req) {
+  if (!authEnabled) return auth.resolveAccess(environmentName, null, {});
+  return auth.resolveAccess(environmentName, req.user, req.shareGrants);
+}
+
+function publicUserOf(req) {
+  return auth.publicUser(req.user);
+}
+
+app.get('/api/session', (req, res) => {
+  res.json({
+    authEnabled,
+    setupRequired: authEnabled && !auth.hasUsers(),
+    registrationOpen: process.env.ALLOW_REGISTRATION === 'true',
+    user: publicUserOf(req),
+  });
+});
+
+app.get('/api/context', (req, res) => {
+  const environmentName =
+    sanitizeFilename(String(req.query.environment || 'default')) || 'default';
+  const access = accessFor(environmentName, req);
+  const base = {
+    environment: access.env,
+    environmentPath: ENV_URL(access.env),
+    accessRole: access.role,
+    accessSource: access.source,
+    canEdit: access.canRead && access.canWrite,
+    canManage: access.canRead && access.canManage,
+    isAdmin: Boolean(req.user && req.user.role === 'admin'),
+    currentUser: publicUserOf(req),
+    canClaim: Boolean(access.canClaim),
+  };
+
+  if (!access.canRead) {
+    return res.status(access.canClaim ? 404 : 403).json({
+      ...base,
+      error: access.canClaim
+        ? `Môi trường "${access.env}" chưa có ai sở hữu.`
+        : `Bạn không được chia sẻ quyền truy cập môi trường "${access.env}".`,
+    });
+  }
+
+  res.json(base);
+});
+
+app.get('/api/account', (req, res) => {
+  if (authEnabled && !req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  const user = publicUserOf(req);
+  const ownedEnvironments = req.user
+    ? auth.listEnvironments().filter((env) => env.ownerId === req.user.id)
+    : [];
+  res.json({
+    user,
+    ownedEnvironments,
+    ok: req.query.ok || null,
+    error: req.query.err || null,
+  });
+});
+
+app.get('/api/admin', (req, res) => {
+  if (!authEnabled) {
+    return res.status(403).json({ error: 'Authentication is disabled' });
+  }
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Chỉ quản trị viên mới truy cập được.' });
+  }
+  res.json({ ...adminContext(req), currentUser: publicUserOf(req) });
+});
+
+app.get('/api/access/:environment', (req, res) => {
+  const env = sanitizeFilename(req.params.environment) || 'default';
+  const access = accessFor(env, req);
+  if (!access.canRead) {
+    return res.status(access.canClaim ? 404 : 403).json({ error: 'Không có quyền truy cập.' });
+  }
+  if (!access.canManage) {
+    return res.status(403).json({ error: 'Chỉ chủ sở hữu môi trường hoặc quản trị viên mới quản lý được chia sẻ.' });
+  }
+
+  const record = auth.getEnvironment(env) || { ownerId: null, members: {} };
+  const shares = auth.listShares(env).map((share) => ({
+    ...share,
+    url: `${currentBaseUrl(req)}/s/${share.token}`,
+    expired: Boolean(share.expiresAt && Date.parse(share.expiresAt) <= Date.now()),
+    exhausted: Boolean(share.maxUses && share.uses >= share.maxUses),
+  }));
+
+  const members = Object.entries(record.members)
+    .map(([userId, role]) => {
+      const user = auth.findUserById(userId);
+      if (!user) return null;
+      return {
+        id: user.id,
+        username: user.username,
+        displayName: user.displayName || user.username,
+        role,
+      };
+    })
+    .filter(Boolean);
+
+  const owner = record.ownerId ? auth.findUserById(record.ownerId) : null;
+
+  res.json({
+    environmentName: env,
+    environmentPath: ENV_URL(env),
+    owner: owner
+      ? { id: owner.id, username: owner.username, displayName: owner.displayName || owner.username }
+      : null,
+    members,
+    shares,
+    users: auth.listUsers(),
+    ok: req.query.ok || null,
+    error: req.query.err || null,
+    currentUser: publicUserOf(req),
+  });
+});
+
+app.get('/api/share/:token', (req, res) => {
+  const share = auth.getShare(req.params.token);
+  const state = shareState(share);
+  if (state !== 'ok') {
+    return res.json({
+      token: req.params.token,
+      state,
+      needsPassword: false,
+      environmentName: null,
+      role: null,
+      label: null,
+      error: null,
+    });
+  }
+
+  const grant = req.shareGrants[share.environment];
+  res.json({
+    token: share.token,
+    state,
+    needsPassword: Boolean(share.password) && !(grant && grant.token === share.token),
+    environmentName: share.environment,
+    role: share.role,
+    label: share.label || null,
+    error: req.query.error || null,
+    currentUser: publicUserOf(req),
+  });
 });
 
 /* ============================================================================
@@ -945,24 +1152,25 @@ function authErrorMessage(error, fallback) {
 app.get('/setup', (req, res) => {
   if (!authEnabled) return res.redirect('/');
   if (auth.hasUsers()) return res.redirect('/login');
-  res.render('setup', { error: null, username: '', displayName: '' });
+  servePage(req, res);
 });
+
+function redirectSetupError(res, message, username = '', displayName = '') {
+  const params = new URLSearchParams({ error: message });
+  if (username) params.set('username', username);
+  if (displayName) params.set('displayName', displayName);
+  res.redirect(`/setup?${params.toString()}`);
+}
 
 app.post('/setup', (req, res) => {
   if (!authEnabled) return res.redirect('/');
-  if (auth.hasUsers()) return res.status(409).render('setup', {
-    error: 'Hệ thống đã có tài khoản. Hãy đăng nhập.',
-    username: '',
-    displayName: '',
-  });
+  if (auth.hasUsers()) {
+    return redirectSetupError(res, 'Hệ thống đã có tài khoản. Hãy đăng nhập.');
+  }
 
   const { username, displayName, password, confirm } = req.body || {};
   if (password !== confirm) {
-    return res.status(400).render('setup', {
-      error: 'Mật khẩu xác nhận không khớp.',
-      username: username || '',
-      displayName: displayName || '',
-    });
+    return redirectSetupError(res, 'Mật khẩu xác nhận không khớp.', username || '', displayName || '');
   }
 
   try {
@@ -972,11 +1180,12 @@ app.post('/setup', (req, res) => {
     res.setHeader('Set-Cookie', auth.sessionCookie(user));
     res.redirect('/');
   } catch (error) {
-    res.status(400).render('setup', {
-      error: authErrorMessage(error, 'Không tạo được tài khoản.'),
-      username: username || '',
-      displayName: displayName || '',
-    });
+    redirectSetupError(
+      res,
+      authErrorMessage(error, 'Không tạo được tài khoản.'),
+      username || '',
+      displayName || ''
+    );
   }
 });
 
@@ -987,13 +1196,15 @@ app.get('/login', (req, res) => {
   if (!auth.hasUsers()) return res.redirect('/setup');
   const next = safeNext(req.query.next);
   if (req.user) return res.redirect(next || '/');
-  res.render('login', {
-    error: null,
-    username: '',
-    next: next || '',
-    message: req.query.msg || null,
-  });
+  servePage(req, res);
 });
+
+function redirectLoginError(res, message, username = '', next = '') {
+  const params = new URLSearchParams({ error: message });
+  if (username) params.set('username', username);
+  if (next) params.set('next', next);
+  res.redirect(`/login?${params.toString()}`);
+}
 
 app.post('/login', (req, res) => {
   if (!authEnabled) return res.redirect('/');
@@ -1002,23 +1213,23 @@ app.post('/login', (req, res) => {
   const attemptKey = `${req.ip}|${String(username).toLowerCase()}`;
 
   if (!auth.canAttempt(attemptKey)) {
-    return res.status(429).render('login', {
-      error: 'Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau 15 phút.',
+    return redirectLoginError(
+      res,
+      'Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau 15 phút.',
       username,
-      next: next || '',
-      message: null,
-    });
+      next || ''
+    );
   }
 
   const user = auth.authenticate(username, password);
   if (!user) {
     auth.failAttempt(attemptKey);
-    return res.status(401).render('login', {
-      error: 'Tên đăng nhập hoặc mật khẩu không đúng.',
+    return redirectLoginError(
+      res,
+      'Tên đăng nhập hoặc mật khẩu không đúng.',
       username,
-      next: next || '',
-      message: null,
-    });
+      next || ''
+    );
   }
 
   auth.clearAttempts(attemptKey);
@@ -1044,8 +1255,15 @@ app.get('/register', (req, res) => {
   if (process.env.ALLOW_REGISTRATION !== 'true') {
     return res.redirect('/login?msg=' + encodeURIComponent('Tự đăng ký đang tắt. Hãy nhờ quản trị viên tạo tài khoản.'));
   }
-  res.render('register', { error: null, username: '', displayName: '' });
+  servePage(req, res);
 });
+
+function redirectRegisterError(res, message, username = '', displayName = '') {
+  const params = new URLSearchParams({ error: message });
+  if (username) params.set('username', username);
+  if (displayName) params.set('displayName', displayName);
+  res.redirect(`/register?${params.toString()}`);
+}
 
 app.post('/register', (req, res) => {
   if (!authEnabled) return res.redirect('/');
@@ -1054,34 +1272,26 @@ app.post('/register', (req, res) => {
   }
   const { username, displayName, password, confirm } = req.body || {};
   if (password !== confirm) {
-    return res.status(400).render('register', {
-      error: 'Mật khẩu xác nhận không khớp.',
-      username: username || '',
-      displayName: displayName || '',
-    });
+    return redirectRegisterError(res, 'Mật khẩu xác nhận không khớp.', username || '', displayName || '');
   }
   try {
     const user = auth.createUser({ username, password, displayName, role: 'member' });
     res.setHeader('Set-Cookie', auth.sessionCookie(user));
     res.redirect('/');
   } catch (error) {
-    res.status(400).render('register', {
-      error: authErrorMessage(error, 'Không tạo được tài khoản.'),
-      username: username || '',
-      displayName: displayName || '',
-    });
+    redirectRegisterError(
+      res,
+      authErrorMessage(error, 'Không tạo được tài khoản.'),
+      username || '',
+      displayName || ''
+    );
   }
 });
 
 /* ------------------------------- own account ---------------------------- */
 
 app.get('/account', (req, res) => {
-  res.render('account', {
-    user: auth.publicUser(req.user),
-    ownedEnvironments: auth.listEnvironments().filter((env) => env.ownerId === req.user.id),
-    ok: req.query.ok || null,
-    error: req.query.err || null,
-  });
+  servePage(req, res);
 });
 
 app.post('/account/password', (req, res) => {
@@ -1141,7 +1351,7 @@ function adminContext(req, extra = {}) {
 }
 
 app.get('/admin', (req, res) => {
-  res.render('admin', adminContext(req));
+  servePage(req, res);
 });
 
 app.post('/admin/users', (req, res) => {
@@ -1210,42 +1420,11 @@ app.post('/admin/environments/:environment/owner', (req, res) => {
 
 /* ------------------------------- sharing & permissions ------------------ */
 
-app.get('/:environment/access', (req, res) => {
-  const access = req.access;
-  const env = access.env;
-  const record = auth.getEnvironment(env) || { ownerId: null, members: {} };
-  const users = auth.listUsers();
-
-  const shares = auth.listShares(env).map((share) => ({
-    ...share,
-    url: `${currentBaseUrl(req)}/s/${share.token}`,
-    expired: Boolean(share.expiresAt && Date.parse(share.expiresAt) <= Date.now()),
-    exhausted: Boolean(share.maxUses && share.uses >= share.maxUses),
-  }));
-
-  const members = Object.entries(record.members)
-    .map(([userId, role]) => {
-      const user = auth.findUserById(userId);
-      if (!user) return null;
-      return { id: user.id, username: user.username, displayName: user.displayName || user.username, role };
-    })
-    .filter(Boolean);
-
-  const owner = record.ownerId ? auth.findUserById(record.ownerId) : null;
-
-  res.render('access', {
-    environmentName: env,
-    environmentPath: ENV_URL(env),
-    owner: owner ? { id: owner.id, username: owner.username, displayName: owner.displayName || owner.username } : null,
-    members,
-    shares,
-    users,
-    ok: req.query.ok || null,
-    error: req.query.err || null,
-  });
+app.get(['/access', '/:environment/access'], (req, res) => {
+  servePage(req, res);
 });
 
-app.post('/:environment/access/shares', (req, res) => {
+app.post(['/access/shares', '/:environment/access/shares'], (req, res) => {
   const access = req.access;
   const env = access.env;
   const base = `${ENV_URL(env)}/access`;
@@ -1269,7 +1448,7 @@ app.post('/:environment/access/shares', (req, res) => {
   }
 });
 
-app.post('/:environment/access/shares/:shareId/delete', (req, res) => {
+app.post(['/access/shares/:shareId/delete', '/:environment/access/shares/:shareId/delete'], (req, res) => {
   const access = req.access;
   const env = access.env;
   const base = `${ENV_URL(env)}/access`;
@@ -1277,7 +1456,7 @@ app.post('/:environment/access/shares/:shareId/delete', (req, res) => {
   redirectWith(res, base, removed ? 'ok' : 'err', removed ? 'Đã thu hồi liên kết chia sẻ.' : 'Liên kết không tồn tại.');
 });
 
-app.post('/:environment/access/members', (req, res) => {
+app.post(['/access/members', '/:environment/access/members'], (req, res) => {
   const access = req.access;
   const env = access.env;
   const base = `${ENV_URL(env)}/access`;
@@ -1294,7 +1473,7 @@ app.post('/:environment/access/members', (req, res) => {
   }
 });
 
-app.post('/:environment/access/members/:userId/delete', (req, res) => {
+app.post(['/access/members/:userId/delete', '/:environment/access/members/:userId/delete'], (req, res) => {
   const access = req.access;
   const env = access.env;
   const base = `${ENV_URL(env)}/access`;
@@ -1316,14 +1495,7 @@ app.get('/s/:token', (req, res) => {
   const share = auth.getShare(req.params.token);
   const state = shareState(share);
   if (state !== 'ok') {
-    return res.status(state === 'missing' ? 404 : 410).render('share', {
-      state,
-      share: null,
-      token: req.params.token,
-      environmentName: null,
-      error: null,
-      needsPassword: false,
-    });
+    return servePage(req, res);
   }
 
   const grant = req.shareGrants[share.environment];
@@ -1331,39 +1503,21 @@ app.get('/s/:token', (req, res) => {
     return grantAndRedirect(req, res, share);
   }
 
-  res.render('share', {
-    state: 'ok',
-    share,
-    token: share.token,
-    environmentName: share.environment,
-    error: null,
-    needsPassword: true,
-  });
+  servePage(req, res);
 });
 
 app.post('/s/:token', (req, res) => {
   const share = auth.getShare(req.params.token);
   const state = shareState(share);
   if (state !== 'ok') {
-    return res.status(state === 'missing' ? 404 : 410).render('share', {
-      state,
-      share: null,
-      token: req.params.token,
-      environmentName: null,
-      error: null,
-      needsPassword: false,
-    });
+    return res.redirect(`/s/${encodeURIComponent(req.params.token)}`);
   }
 
   if (!auth.verifySharePassword(share, req.body && req.body.password)) {
-    return res.status(401).render('share', {
-      state: 'ok',
-      share,
-      token: share.token,
-      environmentName: share.environment,
-      error: 'Mật khẩu không đúng.',
-      needsPassword: true,
-    });
+    return res.redirect(
+      `/s/${encodeURIComponent(share.token)}?error=` +
+        encodeURIComponent('Mật khẩu không đúng.')
+    );
   }
 
   return grantAndRedirect(req, res, share);
@@ -2801,34 +2955,19 @@ app.delete('/files/:filename/versions/:versionId', (req, res) => {
 app.get('/:environment?', (req, res) => {
   const environmentName = req.params.environment || 'default';
   const sanitizedEnv = sanitizeFilename(environmentName) || 'default';
-  const sharedText = getSharedText(sanitizedEnv);
-
-  const indexLocals = (files) => ({
-    files,
-    environmentName: sanitizedEnv,
-    environmentPath: req.params.environment ? `/${req.params.environment}` : '',
-    sharedText,
-    canEdit: Boolean(req.access && req.access.canWrite),
-    canManage: Boolean(req.access && req.access.canManage),
-    accessRole: req.access ? req.access.role : 'owner',
-    accessSource: req.access ? req.access.source : 'auth-disabled',
-    isAdmin: Boolean(req.user && req.user.role === 'admin'),
-    currentUser: auth.publicUser(req.user),
-  });
 
   const userAgent = req.headers['user-agent'] || '';
-  if (userAgent.includes('curl') || userAgent.includes('wget') || userAgent.includes('PowerShell') || req.query.textonly) {
-    res.send(sharedText + '\n');
-  } else {
-    try {
-      // Use the new versioned file system
-      const versionedFiles = getAllVersionedFiles(sanitizedEnv);
-      res.render('index', indexLocals(versionedFiles));
-    } catch (error) {
-      console.error('Error loading versioned files:', error);
-      res.render('index', indexLocals([]));
-    }
+  if (
+    userAgent.includes('curl') ||
+    userAgent.includes('wget') ||
+    userAgent.includes('PowerShell') ||
+    req.query.textonly
+  ) {
+    res.send(getSharedText(sanitizedEnv) + '\n');
+    return;
   }
+
+  servePage(req, res);
 });
 
 // POST endpoint for text updates (new API)
@@ -3185,14 +3324,31 @@ const isDirectRun = Boolean(process.argv[1]) &&
   path.resolve(process.argv[1]) === path.resolve(__filename);
 
 if (isDirectRun) {
-  server.listen(port, host, () => {
-    console.log(`Server is running on http://${host}:${port}`);
-    if (host === '0.0.0.0') {
-      const localIP = getLocalIPAddress();
-      console.log(`Access it using http://${localIP}:${port}`);
-    }
-    console.log(`Data directory: ${dataDir}`);
-  });
+  startNext()
+    .then(() => {
+      server.listen(port, host, () => {
+        console.log(`Server is running on http://${host}:${port}`);
+        if (host === '0.0.0.0') {
+          const localIP = getLocalIPAddress();
+          console.log(`Access it using http://${localIP}:${port}`);
+        }
+        console.log(`Data directory: ${dataDir}`);
+      });
+    })
+    .catch((error) => {
+      console.error('Failed to start Next.js:', error);
+      process.exitCode = 1;
+    });
 }
+
+// Anything not handled above (Next static assets, client-side routes) is
+// delegated to Next. The Express guard already ran for protected paths.
+app.use((req, res) => {
+  if (!nextHandler) {
+    res.status(503).type('text/plain').send('Next.js is not initialized yet.\n');
+    return;
+  }
+  nextHandler(req, res);
+});
 
 export default app; // Export the app for testing
