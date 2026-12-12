@@ -486,7 +486,15 @@
     const environmentName = currentPath === '/' ? 'default' : currentPath.slice(1);
     const environmentPath = currentPath === '/' ? '' : currentPath;
     // Server-provided access level: viewers may read but never write.
-    const CAN_EDIT = document.getElementById('clipboard-root')?.dataset.canEdit === 'true';
+    const root = document.getElementById('clipboard-root');
+    const CAN_EDIT = root?.dataset.canEdit === 'true';
+    const CAN_UPLOAD = root?.dataset.canUpload === 'true';
+    const IS_AUTHENTICATED = root?.dataset.authenticated === 'true';
+    const GUEST_UPLOAD_LIMIT = 50 * 1024 * 1024; // 50MB for visitors without an account
+    const SHARE_TOKEN = root?.dataset.shareToken || '';
+    function shareHeaders(extra = {}) {
+      return SHARE_TOKEN ? { ...extra, 'X-Share-Token': SHARE_TOKEN } : extra;
+    }
 
     // Initialize Local Version Control for this environment
     const localVersionControl = new LocalVersionControl(environmentName);
@@ -1717,7 +1725,7 @@
 
     document.addEventListener("dragenter", (event) => {
       event.preventDefault();
-      if (!CAN_EDIT || !dropZone) return;
+      if (!CAN_UPLOAD || !dropZone) return;
       // If the image preview is open, ignore drag events to avoid accidental duplicate uploads
       if (imagePreviewOpen) return;
       if (event.dataTransfer.items && event.dataTransfer.items[0].kind === "file") {
@@ -1734,7 +1742,7 @@
 
     document.addEventListener("dragleave", (event) => {
       event.preventDefault();
-      if (!CAN_EDIT || !dropZone) return;
+      if (!CAN_UPLOAD || !dropZone) return;
       if (event.dataTransfer.items && event.dataTransfer.items[0].kind === "file") {
         dragCounter--;
         if (dragCounter === 0) {
@@ -1751,7 +1759,7 @@
 
     document.addEventListener("drop", (event) => {
       event.preventDefault();
-      if (!CAN_EDIT || !dropZone) return;
+      if (!CAN_UPLOAD || !dropZone) return;
       dropZone.style.display = "none";
       dragCounter = 0;
       const files = event.dataTransfer.files;
@@ -2046,9 +2054,19 @@
     }
 
     function uploadFiles(files) {
-      if (!CAN_EDIT) {
+      if (!CAN_EDIT && !CAN_UPLOAD) {
         showNotification('Chế độ chỉ xem: bạn không thể tải tệp lên.', 'warning');
         return;
+      }
+      if (!IS_AUTHENTICATED) {
+        const tooLarge = Array.from(files).find((file) => file.size >= GUEST_UPLOAD_LIMIT);
+        if (tooLarge) {
+          showNotification(
+            `❌ ${tooLarge.name} vượt quá 50MB. Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.`,
+            'error'
+          );
+          return;
+        }
       }
       // Check if any files are larger than 45MB (leaving buffer for Cloudflare's 50MB limit)
       const CHUNK_SIZE = 45 * 1024 * 1024; // 45MB chunks
@@ -2080,6 +2098,7 @@
 
       const xhr = new XMLHttpRequest();
       xhr.open("POST", `${environmentPath}/upload`, true);
+      if (SHARE_TOKEN) xhr.setRequestHeader('X-Share-Token', SHARE_TOKEN);
 
       xhr.upload.onprogress = function (event) {
         if (event.lengthComputable) {
@@ -2228,6 +2247,7 @@
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open("POST", `${environmentPath}/upload`, true);
+      if (SHARE_TOKEN) xhr.setRequestHeader('X-Share-Token', SHARE_TOKEN);
 
         xhr.onload = function () {
           if (xhr.status === 200) {
@@ -2251,9 +2271,9 @@
       // Initiate upload session
       const initResponse = await fetch(`${environmentPath}/upload/initiate`, {
         method: 'POST',
-        headers: {
+        headers: shareHeaders({
           'Content-Type': 'application/json',
-        },
+        }),
         body: JSON.stringify({
           fileName: file.name,
           fileSize: file.size,
@@ -2331,6 +2351,7 @@
           };
 
           xhr.open('POST', `${environmentPath}/upload/chunk`);
+          if (SHARE_TOKEN) xhr.setRequestHeader('X-Share-Token', SHARE_TOKEN);
           xhr.send(formData);
         });
 
@@ -2346,9 +2367,9 @@
 
       const completeResponse = await fetch(`${environmentPath}/upload/complete`, {
         method: 'POST',
-        headers: {
+        headers: shareHeaders({
           'Content-Type': 'application/json',
-        },
+        }),
         body: JSON.stringify({ uploadId })
       });
 
@@ -2691,7 +2712,7 @@
 
     // Clipboard paste functionality for images
     document.addEventListener('paste', async function (e) {
-      if (!CAN_EDIT) return;
+      if (!CAN_EDIT && !CAN_UPLOAD) return;
       const clipboardItems = e.clipboardData.items;
       if (imagePreviewOpen) {
         console.log('Image paste ignored because image preview modal is open.');
@@ -2735,9 +2756,9 @@
 
                 const response = await fetch(pasteUrl, {
                   method: 'POST',
-                  headers: {
+                  headers: shareHeaders({
                     'Content-Type': 'application/json'
-                  },
+                  }),
                   body: JSON.stringify({
                     imageData: base64Data
                   })
@@ -2834,7 +2855,7 @@
       // Ctrl/Cmd + U for upload
       if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
         e.preventDefault();
-        if (!CAN_EDIT) {
+        if (!CAN_EDIT && !CAN_UPLOAD) {
           showNotification('Chế độ chỉ xem: bạn không thể tải tệp lên.', 'warning');
           return;
         }

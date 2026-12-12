@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Script from 'next/script';
 import ShareDialog from './ShareDialog';
 
@@ -27,14 +28,36 @@ export default function ClipboardShell({ context, authEnabled }) {
     environment = 'default',
     environmentPath = '',
     canEdit = false,
+    canUpload = false,
+    authenticated = false,
+    shareToken = null,
     canManage = false,
     isAdmin = false,
     accessRole = 'viewer',
     currentUser = null,
   } = context || {};
 
+  // Remember the upload token on this device so a reload can keep uploading
+  // even if the share cookie is not available.
+  useEffect(() => {
+    if (!shareToken) return;
+    try {
+      localStorage.setItem(`rtc.share.${environment}`, shareToken);
+    } catch {
+      // Ignore storage restrictions (private mode, quota).
+    }
+  }, [environment, shareToken]);
+
+  const canPushFiles = canEdit || canUpload;
+
   return (
-    <div id="clipboard-root" data-can-edit={canEdit ? 'true' : 'false'}>
+    <div
+      id="clipboard-root"
+      data-can-edit={canEdit ? 'true' : 'false'}
+      data-can-upload={canPushFiles ? 'true' : 'false'}
+      data-authenticated={authenticated ? 'true' : 'false'}
+      data-share-token={shareToken || ''}
+    >
       <link
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
         rel="stylesheet"
@@ -123,7 +146,7 @@ export default function ClipboardShell({ context, authEnabled }) {
               </div>
             )}
 
-            {canEdit && (
+            {canPushFiles && (
               <div className="sidebar-section">
                 <h3 className="section-title">
                   <i className="fas fa-cloud-upload-alt" />
@@ -146,6 +169,7 @@ export default function ClipboardShell({ context, authEnabled }) {
                     <div className="upload-text">Drop files here or click to browse</div>
                     <div className="upload-subtext">
                       Files upload automatically • Supports multiple files and large uploads
+                      {!authenticated && ' • tối đa 50MB mỗi tệp khi chưa đăng nhập'}
                     </div>
                     <input id="file-input" type="file" name="files" multiple style={{ display: 'none' }} />
                   </div>
@@ -310,8 +334,9 @@ export default function ClipboardShell({ context, authEnabled }) {
                 <div className="readonly-banner">
                   <i className="fas fa-eye" />
                   <span>
-                    Chế độ chỉ xem — bạn có thể xem và tải nội dung, nhưng không thể sửa văn bản hay tải
-                    tệp lên.
+                    {canPushFiles
+                      ? 'Bạn có thể xem và tải tệp lên bằng liên kết này, nhưng không thể sửa văn bản.'
+                      : 'Chế độ chỉ xem — bạn có thể xem và tải nội dung, nhưng không thể sửa văn bản hay tải tệp lên.'}
                   </span>
                 </div>
               )}
@@ -335,7 +360,7 @@ export default function ClipboardShell({ context, authEnabled }) {
         </div>
       </div>
 
-      {canEdit && (
+      {canPushFiles && (
         <div id="drop-zone">
           <div className="drop-zone-content">
             <div className="drop-zone-icon">

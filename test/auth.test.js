@@ -24,6 +24,7 @@ describe('Authentication, roles and share links', function () {
     bob: createJar(),
     guest: createJar(),
     anon: createJar(),
+    uploadGuest: createJar(),
   };
 
   function createJar() {
@@ -197,6 +198,51 @@ describe('Authentication, roles and share links', function () {
     expect(anonymous.status).to.equal(401);
   });
 
+  it('creates an upload-only link and lets a guest push files under 50MB', async () => {
+    const env = await request('POST', '/environments/upload-env/create', { jar: jars.admin, body: '' });
+    expect(env.status).to.equal(302);
+
+    const created = await request('POST', '/upload-env/share-links', {
+      jar: jars.admin,
+      json: { slug: 'drop-zone', role: 'viewer', allowUpload: true },
+    });
+    expect(created.status).to.equal(200);
+    const data = JSON.parse(created.text);
+    expect(data.path).to.equal('/s/drop-zone');
+    expect(data.allowUpload).to.equal(true);
+    expect(data.role).to.equal('viewer');
+
+    const open = await request('GET', '/s/drop-zone', { jar: jars.uploadGuest });
+    expect(open.status).to.equal(302);
+    expect(open.location).to.equal('/upload-env');
+
+    const page = await request('GET', '/upload-env', { jar: jars.uploadGuest });
+    expect(page.status).to.equal(200);
+    expect(page.text).to.contain('data-can-upload="true"');
+    expect(page.text).to.contain('data-can-edit="false"');
+    expect(page.text).to.contain('id="upload-form"');
+    expect(page.text).to.contain('readonly-banner');
+
+    const small = await request('POST', '/upload-env/upload/initiate', {
+      jar: jars.uploadGuest,
+      html: false,
+      json: { fileName: 'note.txt', fileSize: 1024, totalChunks: 1 },
+    });
+    expect(small.status).to.equal(200);
+
+    const tooBig = await request('POST', '/upload-env/upload/initiate', {
+      jar: jars.uploadGuest,
+      html: false,
+      json: { fileName: 'big.bin', fileSize: 51 * 1024 * 1024, totalChunks: 2 },
+    });
+    expect(tooBig.status).to.equal(413);
+    expect(JSON.parse(tooBig.text).error).to.contain('50MB');
+
+    // Upload permission never implies permission to edit the shared text.
+    const text = await request('POST', '/upload-env', { jar: jars.uploadGuest, body: 'hello' });
+    expect(text.status).to.equal(403);
+  });
+
   it('creates a password protected viewer share link', async () => {
     const res = await request('POST', '/demo/access/shares', {
       jar: jars.admin,
@@ -239,6 +285,13 @@ describe('Authentication, roles and share links', function () {
 
     const remove = await request('DELETE', '/demo/files/some.txt', { jar: jars.guest, html: false });
     expect(remove.status).to.equal(403);
+
+    const initiate = await request('POST', '/demo/upload/initiate', {
+      jar: jars.guest,
+      html: false,
+      json: { fileName: 'note.txt', fileSize: 1024, totalChunks: 1 },
+    });
+    expect(initiate.status).to.equal(403);
 
     const list = await request('GET', '/demo/files?json=true', { jar: jars.guest, html: false });
     expect(list.status).to.equal(200);

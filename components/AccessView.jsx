@@ -189,6 +189,20 @@ export default async function AccessView({ environment }) {
                   placeholder="Để trống nếu không cần"
                 />
               </Field>
+              <label className="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2 text-sm text-slate-300">
+                <input
+                  type="checkbox"
+                  name="allowUpload"
+                  value="1"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900"
+                />
+                <span>
+                  Cho phép người nhận tải tệp lên
+                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                    Khách chưa đăng nhập chỉ tải được tệp dưới 50MB mỗi tệp.
+                  </span>
+                </span>
+              </label>
               <button type="submit" className={`${buttonClass} w-full`}>
                 Tạo liên kết
               </button>
@@ -211,6 +225,11 @@ export default async function AccessView({ environment }) {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <RoleBadge role={share.role} />
+                        {share.allowUpload && (
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                            Nhận tệp
+                          </span>
+                        )}
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${status.tone}`}>
                           {status.label}
                         </span>

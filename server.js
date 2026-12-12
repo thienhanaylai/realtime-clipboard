@@ -739,6 +739,21 @@ app.use((req, res, next) => {
   req.shareGrants = auth.readShareGrants(cookies[SHARE_COOKIE]);
   req.auth = auth;
 
+  // Upload clients may send the share token they stored locally instead of
+  // relying on the cookie, so the token keeps working in strict cookie modes.
+  const headerToken = req.get('x-share-token');
+  const isUploadRequest =
+    /(^|\/)(upload|paste-image)(\/|$)/.test(req.path) && !req.path.startsWith('/uploads/');
+  if (headerToken && isUploadRequest) {
+    const share = auth.getShare(String(headerToken));
+    if (share && auth.isShareUsable(share)) {
+      req.shareGrants = {
+        ...req.shareGrants,
+        [share.environment]: { token: share.token, role: share.role, exp: null },
+      };
+    }
+  }
+
   res.locals.currentUser = auth.publicUser(req.user);
   res.locals.authEnabled = authEnabled;
   res.locals.registrationOpen = process.env.ALLOW_REGISTRATION === 'true';
@@ -843,6 +858,9 @@ app.use((req, res, next) => {
   const access = auth.resolveAccess(environmentName, req.user, req.shareGrants);
   const needsManage = /\/access(\/|$)/.test(p);
   const needsWrite = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+  // Upload-only links may push files but still cannot edit text or delete.
+  const isUploadRequest =
+    /(^|\/)(upload|paste-image)(\/|$)/.test(p) && !p.startsWith('/uploads/');
   // Any visitor who can read an environment may mint a share link for it,
   // including viewers and anonymous share-link guests (viewer role only).
   const isShareLinkCreate = req.method === 'POST' && /\/share-links$/.test(p);
@@ -877,7 +895,12 @@ app.use((req, res, next) => {
     );
   }
 
-  if (needsWrite && !access.canWrite && !isShareLinkCreate) {
+  if (
+    needsWrite &&
+    !access.canWrite &&
+    !isShareLinkCreate &&
+    !(isUploadRequest && access.canUpload)
+  ) {
     return renderAccessError(
       req,
       res,
@@ -1044,6 +1067,9 @@ app.get('/api/context', (req, res) => {
     accessRole: access.role,
     accessSource: access.source,
     canEdit: access.canRead && access.canWrite,
+    canUpload: access.canRead && access.canUpload,
+    authenticated: !authEnabled || Boolean(req.user),
+    shareToken: (req.shareGrants && req.shareGrants[access.env]?.token) || null,
     canManage: access.canRead && access.canManage,
     isAdmin: Boolean(req.user && req.user.role === 'admin'),
     currentUser: publicUserOf(req),
@@ -1158,6 +1184,7 @@ app.get('/api/share/:token', (req, res) => {
     needsPassword: Boolean(share.password) && !(grant && grant.token === share.token),
     environmentName: share.environment,
     role: share.role,
+    allowUpload: Boolean(share.allowUpload),
     label: share.label || null,
     error: req.query.error || null,
     currentUser: publicUserOf(req),
@@ -1469,6 +1496,7 @@ app.post(['/access/shares', '/:environment/access/shares'], (req, res) => {
     const share = auth.createShare({
       environment: env,
       role,
+      allowUpload: Boolean(req.body.allowUpload) && access.canWrite,
       createdBy: req.user.id,
       label: req.body.label,
       slug: req.body.slug,
@@ -1523,11 +1551,14 @@ app.post(['/share-links', '/:environment/share-links'], (req, res) => {
   const env = access.env;
   let role = req.body.role === 'editor' ? 'editor' : 'viewer';
   if (!req.user || !access.canWrite) role = 'viewer';
+  // Only someone who can already write may hand out upload permission.
+  const allowUpload = Boolean(req.body.allowUpload) && Boolean(req.user) && access.canWrite;
 
   try {
     const share = auth.createShare({
       environment: env,
       role,
+      allowUpload,
       createdBy: req.user ? req.user.id : null,
       slug: req.body.slug,
       label: req.body.label,
@@ -1538,6 +1569,7 @@ app.post(['/share-links', '/:environment/share-links'], (req, res) => {
       slug: share.slug,
       token: share.token,
       role: share.role,
+      allowUpload: share.allowUpload,
       path,
       url: `${currentBaseUrl(req)}${path}`,
     });
@@ -1942,7 +1974,21 @@ app.get('/files/:filename/pdf-preview', (req, res) => {
   }
 });
 
+const GUEST_UPLOAD_LIMIT_BYTES = 50 * 1024 * 1024;
 const upload = multer({ storage }).any();
+// Visitors without an account may only push files below 50MB.
+const guestUpload = multer({
+  storage,
+  limits: { fileSize: GUEST_UPLOAD_LIMIT_BYTES, files: 20 },
+}).any();
+
+function uploadMiddlewareFor(req) {
+  return authEnabled && !req.user ? guestUpload : upload;
+}
+
+function guestUploadTooLarge(req, size) {
+  return authEnabled && !req.user && Number(size) > GUEST_UPLOAD_LIMIT_BYTES;
+}
 
 // Chunked upload endpoints with environment support
 app.post('/:environment/upload/initiate', (req, res) => {
@@ -1955,6 +2001,12 @@ app.post('/:environment/upload/initiate', (req, res) => {
   if (!fileName || !fileSize || !totalChunks) {
     console.log('Missing parameters:', { fileName, fileSize, totalChunks });
     return res.status(400).json({ error: 'Missing required parameters' });
+  }
+
+  if (guestUploadTooLarge(req, fileSize)) {
+    return res.status(413).json({
+      error: 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.',
+    });
   }
 
   const uploadId = uuidv4();
@@ -1982,6 +2034,12 @@ app.post('/upload/initiate', (req, res) => {
   if (!fileName || !fileSize || !totalChunks) {
     console.log('Missing parameters:', { fileName, fileSize, totalChunks });
     return res.status(400).json({ error: 'Missing required parameters' });
+  }
+
+  if (guestUploadTooLarge(req, fileSize)) {
+    return res.status(413).json({
+      error: 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.',
+    });
   }
 
   const uploadId = uuidv4();
@@ -2567,9 +2625,14 @@ app.post('/:environment/upload', (req, res) => {
   const sanitizedEnv = sanitizeFilename(environmentName) || 'default';
   const userAgent = req.headers['user-agent'] || '';
 
-  upload(req, res, (err) => {
+  uploadMiddlewareFor(req)(req, res, (err) => {
     if (err) {
-      return res.status(500).send('Error uploading file(s): ' + err.message + '\n');
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 500;
+      const message =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.'
+          : 'Error uploading file(s): ' + err.message;
+      return res.status(status).send(message + '\n');
     }
 
     if (req.files.length === 0) {
@@ -2623,9 +2686,14 @@ app.post('/:environment/upload', (req, res) => {
 app.post('/upload', (req, res) => {
   const userAgent = req.headers['user-agent'] || '';
 
-  upload(req, res, (err) => {
+  uploadMiddlewareFor(req)(req, res, (err) => {
     if (err) {
-      return res.status(500).send('Error uploading file(s): ' + err.message + '\n');
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 500;
+      const message =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.'
+          : 'Error uploading file(s): ' + err.message;
+      return res.status(status).send(message + '\n');
     }
 
     if (req.files.length === 0) {

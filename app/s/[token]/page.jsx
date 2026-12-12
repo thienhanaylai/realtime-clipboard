@@ -70,7 +70,17 @@ export default async function SharePage({ params, searchParams }) {
           <div className="mt-3 flex items-center justify-center gap-2 text-sm text-slate-400">
             <span>Quyền được cấp</span>
             <RoleBadge role={data.role === 'editor' ? 'editor' : 'viewer'} />
+            {data.allowUpload && (
+              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                Nhận tệp
+              </span>
+            )}
           </div>
+          {data.allowUpload && (
+            <p className="mt-2 text-xs text-emerald-200/80">
+              Liên kết này cho phép bạn tải tệp lên môi trường.
+            </p>
+          )}
           {data.label && <p className="mt-2 text-sm text-slate-400">“{data.label}”</p>}
         </div>
 

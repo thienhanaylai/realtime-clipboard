@@ -16,9 +16,11 @@ export default function ShareDialog({
   const [open, setOpen] = useState(false);
   const [slug, setSlug] = useState('');
   const [role, setRole] = useState('viewer');
+  const [allowUpload, setAllowUpload] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [createdUrl, setCreatedUrl] = useState('');
+  const [createdUpload, setCreatedUpload] = useState(false);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -32,8 +34,10 @@ export default function ShareDialog({
   function openDialog() {
     setSlug('');
     setRole('viewer');
+    setAllowUpload(false);
     setError('');
     setCreatedUrl('');
+    setCreatedUpload(false);
     setBusy(false);
     setOpen(true);
   }
@@ -41,6 +45,10 @@ export default function ShareDialog({
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
+    const mode = event.nativeEvent?.submitter?.value || 'share';
+    const uploadOnly = mode === 'upload' && canEdit;
+    const wantsUpload = canEdit && (uploadOnly || allowUpload);
+    const effectiveRole = uploadOnly ? 'viewer' : currentUser && canEdit ? role : 'viewer';
     setBusy(true);
     setError('');
     try {
@@ -49,7 +57,8 @@ export default function ShareDialog({
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           slug,
-          role: currentUser && canEdit ? role : 'viewer',
+          role: effectiveRole,
+          allowUpload: wantsUpload,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -57,6 +66,7 @@ export default function ShareDialog({
         setError(data.error || 'Không tạo được liên kết chia sẻ.');
       } else {
         setCreatedUrl(data.url);
+        setCreatedUpload(Boolean(data.allowUpload));
       }
     } catch {
       setError('Không kết nối được máy chủ, hãy thử lại.');
@@ -110,8 +120,16 @@ export default function ShareDialog({
             {createdUrl ? (
               <div className="mt-4 space-y-3">
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
-                  <p className="text-xs font-semibold text-emerald-300">Đã tạo liên kết</p>
+                  <p className="text-xs font-semibold text-emerald-300">
+                    {createdUpload ? 'Đã tạo liên kết nhận tệp' : 'Đã tạo liên kết'}
+                  </p>
                   <p className="mt-2 break-all font-mono text-[11px] text-slate-200">{createdUrl}</p>
+                  {createdUpload && (
+                    <p className="mt-2 text-[11px] text-emerald-200/80">
+                      Người nhận có thể xem và tải tệp lên. Khách chưa đăng nhập chỉ tải được tệp dưới
+                      50MB.
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <CopyButton value={createdUrl} label="Sao chép liên kết" />
@@ -187,13 +205,51 @@ export default function ShareDialog({
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full rounded-lg bg-blue-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2"
-                >
-                  {busy ? 'Đang tạo…' : 'Tạo liên kết'}
-                </button>
+                {canEdit && (
+                  <label className="flex items-start gap-2 rounded-lg border border-slate-700 bg-slate-950/50 px-3 py-2 text-xs text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={allowUpload}
+                      onChange={(event) => setAllowUpload(event.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900"
+                    />
+                    <span>
+                      Cho phép người nhận tải tệp lên
+                      <span className="mt-0.5 block text-[11px] text-slate-500">
+                        Khách chưa đăng nhập chỉ tải được tệp dưới 50MB.
+                      </span>
+                    </span>
+                  </label>
+                )}
+
+                {canEdit ? (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="submit"
+                      value="share"
+                      disabled={busy}
+                      className="w-full rounded-lg bg-blue-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2"
+                    >
+                      {busy ? 'Đang tạo…' : 'Tạo liên kết'}
+                    </button>
+                    <button
+                      type="submit"
+                      value="upload"
+                      disabled={busy}
+                      className="w-full rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-3 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2"
+                    >
+                      Tạo link nhận tệp
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="w-full rounded-lg bg-blue-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2"
+                  >
+                    {busy ? 'Đang tạo…' : 'Tạo liên kết'}
+                  </button>
+                )}
 
                 {canManage && (
                   <a

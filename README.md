@@ -14,6 +14,7 @@ A powerful real-time web application built with Next.js, Express, and Socket.IO 
 
 - **Accounts & Permissions**: First-run admin setup, user management and per-environment access control
 - **Share Links**: Invite guests with a custom `/s/...` tail, optional password, expiry and usage limit
+- **Upload Links**: Let guests drop files without an account, capped at 50MB per file
 - **Real-time Synchronization**: Text and files update instantly across all connected devices
 - **Local history:** Keep track of **your** text changes with local history.
 - **Multi-Device Support**: Share seamlessly between desktops, tablets, and mobile devices
@@ -179,6 +180,17 @@ Guests who are not signed in always share with **viewer** access, even if they o
 
 For passwords, expiry dates and usage limits, open the full **access page** (`/<environment>/access`) from the share dialog. Revoking a link invalidates it immediately, including for visitors who already opened it.
 
+#### Upload links
+
+The share dialog also has **Tạo link nhận tệp** (create an upload link). An upload link:
+
+- opens the workspace read-only, but shows the upload area to the recipient
+- lets a guest push files without an account; text editing and file deletion stay blocked
+- only keeps the share token on the recipient's device (`localStorage`), and upload requests also accept it through the `X-Share-Token` header
+- limits guests who are not signed in to **files under 50MB each**; signed-in users keep the normal limits
+
+Only users who can already edit the workspace may create upload links, and the checkbox “Cho phép người nhận tải tệp lên” on the access page adds the same permission to a password/expiry-protected link.
+
 ### Using Environments
 
 Each signed-in visit to the homepage (`http://localhost:8088`) creates a new workspace with a random 16-character name and redirects there, so every clipboard starts private by default. Share the link when you want others to join; guests can also open a link directly from the homepage input.
@@ -276,6 +288,12 @@ curl -b cookies.txt -X POST http://localhost:8088/myproject/share-links \
   -H "Content-Type: application/json" \
   -d '{"slug":"nhom-cua-toi","role":"editor"}'
 # => {"ok":true,"slug":"nhom-cua-toi","role":"editor","url":"http://localhost:8088/s/nhom-cua-toi",...}
+
+# Upload link: recipients may upload files but not edit text
+curl -b cookies.txt -X POST http://localhost:8088/myproject/share-links \
+  -H "Content-Type: application/json" \
+  -d '{"slug":"nop-bai","allowUpload":true}'
+# => {"ok":true,"slug":"nop-bai","role":"viewer","allowUpload":true,...}
 ```
 
 A duplicate custom tail answers `409`; an invalid tail answers `400`.
@@ -484,7 +502,7 @@ The legacy API suite runs with `AUTH_ENABLED=false` so it keeps exercising the o
 - **Login Rate Limiting**: 10 failed attempts per IP and username within 15 minutes
 - **MIME Type Detection**: Proper content-type headers for secure file serving
 - **Isolated Environments**: Each environment has completely separate storage
-- **Upload Limits**: Configurable file size limits (default: 50MB for JSON payloads)
+- **Upload Limits**: Authenticated users keep the normal limits; guests without an account may only upload files under 50MB each
 - **Session Cleanup**: Automatic cleanup of abandoned upload sessions
 
 ## Use Cases
