@@ -769,6 +769,19 @@ app.use((req, res, next) => {
     return res.redirect('/setup');
   }
 
+  // The homepage is available before signing in: it lets visitors open a
+  // share link first and only offers login as a secondary option.
+  if (
+    authEnabled &&
+    !req.user &&
+    req.method === 'GET' &&
+    p === '/' &&
+    wantsHtml(req) &&
+    !req.query.textonly
+  ) {
+    return next();
+  }
+
   // Share-link visitors have no account: they carry a signed rtc_share cookie
   // instead, and resolveAccess below decides what that grant opens.
   const hasShareGrants = Boolean(
@@ -3048,9 +3061,13 @@ app.get('/:environment?', (req, res) => {
     return;
   }
 
-  // The homepage is no longer a clipboard itself: each visit creates a new
-  // 16-character workspace (/[a-z0-9]{16}) and redirects there.
-  if (!req.params.environment && isBrowserNavigation(req) && (req.user || !authEnabled)) {
+  // The homepage is no longer a clipboard itself: a signed-in visit creates a
+  // new 16-character workspace (/[a-z0-9]{16}) and redirects there. Visitors
+  // without an account get the share-link entry page instead.
+  if (!req.params.environment && isBrowserNavigation(req)) {
+    if (authEnabled && !req.user) {
+      return servePage(req, res);
+    }
     const slug = createFreshEnvironment(req.user ? req.user.id : null);
     return res.redirect(`/${slug}`);
   }

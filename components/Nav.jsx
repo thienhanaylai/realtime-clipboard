@@ -56,7 +56,7 @@ export default function Nav({ user, currentPath = '' }) {
               {user.role === 'admin' && (
                 <Link
                   href="/admin"
-                  className={`rounded-md px-2 py-1 transition hover:bg-slate-800 ${
+                  className={`rounded-md px-2 py-1.5 transition hover:bg-slate-800 ${
                     currentPath.startsWith('/admin') ? 'text-white' : 'text-slate-300'
                   }`}
                 >
@@ -65,19 +65,21 @@ export default function Nav({ user, currentPath = '' }) {
               )}
               <Link
                 href="/account"
-                className="flex max-w-[180px] items-center gap-2 rounded-md px-2 py-1 text-slate-300 transition hover:bg-slate-800"
+                className="flex max-w-[180px] items-center gap-2 rounded-md px-2 py-1.5 text-slate-300 transition hover:bg-slate-800"
                 title={user.displayName || user.username}
               >
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-slate-800 text-[11px] font-bold uppercase text-slate-300">
                   {(user.displayName || user.username || '?').slice(0, 1)}
                 </span>
-                <span className="truncate">{user.displayName || user.username}</span>
+                <span className="hidden truncate sm:inline">{user.displayName || user.username}</span>
               </Link>
-              <RoleBadge role={user.role} />
+              <span className="hidden sm:inline-flex">
+                <RoleBadge role={user.role} />
+              </span>
               <form action="/logout" method="post">
                 <button
                   type="submit"
-                  className="rounded-md border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+                  className="rounded-md border border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
                 >
                   Đăng xuất
                 </button>

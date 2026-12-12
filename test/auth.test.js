@@ -121,6 +121,14 @@ describe('Authentication, roles and share links', function () {
     expect(jars.admin.header).to.contain('rtc_session=');
   });
 
+  it('shows the share-link landing page to anonymous visitors', async () => {
+    const res = await request('GET', '/', { jar: jars.anon });
+    expect(res.status).to.equal(200);
+    expect(res.text).to.contain('Mở bằng liên kết chia sẻ');
+    expect(res.text).to.contain('name="code"');
+    expect(res.text).to.contain('href="/login"');
+  });
+
   it('creates a fresh 16-character workspace from the homepage', async () => {
     const res = await request('GET', '/', { jar: jars.admin });
     expect(res.status).to.equal(302);
@@ -316,9 +324,9 @@ describe('Authentication, roles and share links', function () {
     expect(logout.status).to.equal(302);
     expect(logout.location).to.equal('/login');
 
-    const redirected = await request('GET', '/', { jar: jars.admin });
-    expect(redirected.status).to.equal(302);
-    expect(redirected.location).to.match(/^\/login/);
+    const landing = await request('GET', '/', { jar: jars.admin });
+    expect(landing.status).to.equal(200);
+    expect(landing.text).to.contain('Mở bằng liên kết chia sẻ');
 
     const login = await request('POST', '/login', {
       jar: jars.admin,

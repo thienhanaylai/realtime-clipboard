@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import CopyButton from './CopyButton';
 
 const inputClass =
-  'mt-1 w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-blue-500';
+  'mt-1 w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2.5 text-base text-slate-100 outline-none transition focus:border-blue-500 sm:text-sm';
 
 export default function ShareDialog({
   environmentPath = '',
@@ -82,12 +82,12 @@ export default function ShareDialog({
 
       {open && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/75 p-4"
+          className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/75 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="share-dialog-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-slate-700 bg-slate-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-slate-100 shadow-2xl sm:rounded-2xl sm:pb-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="share-dialog-title" className="text-base font-semibold">
@@ -154,7 +154,7 @@ export default function ShareDialog({
                       maxLength={48}
                       pattern="[A-Za-z0-9 _-]*"
                       placeholder="vd: nhom-cua-toi"
-                      className="w-full bg-transparent px-2 py-2 text-sm text-slate-100 outline-none"
+                      className="w-full bg-transparent px-2 py-2.5 text-base text-slate-100 outline-none sm:text-sm"
                     />
                   </div>
                   <span className="mt-1 block text-[11px] font-normal text-slate-500">
@@ -190,7 +190,7 @@ export default function ShareDialog({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-lg bg-blue-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2"
                 >
                   {busy ? 'Đang tạo…' : 'Tạo liên kết'}
                 </button>

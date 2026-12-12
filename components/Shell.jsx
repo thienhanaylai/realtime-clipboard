@@ -41,7 +41,7 @@ export function Field({ label, htmlFor, hint, children }) {
 }
 
 export const inputClass =
-  'w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30';
+  'w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2.5 text-base text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 sm:text-sm';
 
 export const buttonClass =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60';

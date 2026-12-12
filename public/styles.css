@@ -903,7 +903,7 @@ body[data-connection-status="offline"] .editor-wrapper::before {
     order       : 2;
     border-right: none;
     border-top  : 3px solid var(--primary-blue);
-    padding     : 16px;
+    padding     : 14px 16px calc(14px + env(safe-area-inset-bottom));
     flex-shrink : 0;
     position    : relative;
     overflow    : visible !important; /* Ensure absolute positioned resizer isn't clipped */
@@ -1078,9 +1078,10 @@ body[data-connection-status="offline"] .editor-wrapper::before {
   }
 
   #textarea {
-    padding  : 20px;
-    font-size: 14px;
+    padding  : 16px;
+    font-size: 16px;
     height   : 100%;
+    line-height: 1.55;
   }
 
   .drop-zone-content {
@@ -1150,6 +1151,11 @@ body[data-connection-status="offline"] .editor-wrapper::before {
     display: flex;
     gap: 8px;
     margin-bottom: 12px;
+  }
+
+  .mobile-action-buttons .env-switch-btn,
+  .mobile-action-buttons .history-btn {
+    min-height: 42px;
   }
 
   /* Hide desktop environment switcher */
@@ -2901,20 +2907,21 @@ body.sidebar-collapsed .sidebar-toggle:hover {
 }
 
 .mobile-icon-btn {
-  width          : 32px;
-  height         : 32px;
+  width          : 36px;
+  height         : 36px;
   display        : inline-flex;
   align-items    : center;
   justify-content: center;
   padding        : 0;
   border         : 1px solid var(--border-primary);
-  border-radius  : 8px;
+  border-radius  : 9px;
   background     : rgba(15, 23, 42, 0.55);
   color          : var(--text-secondary);
-  font-size      : 13px;
+  font-size      : 14px;
   text-decoration: none;
   cursor         : pointer;
   transition     : all 0.2s var(--ease-smooth);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .mobile-icon-btn:hover,
@@ -2950,16 +2957,16 @@ body.sidebar-collapsed .sidebar-toggle:hover {
     align-items: center;
     gap        : 8px;
     margin-bottom: 10px;
-    padding    : 7px 10px;
+    padding    : 8px 10px;
     border     : 1px solid var(--border-primary);
-    border-radius: 10px;
+    border-radius: 12px;
     background : rgba(148, 163, 184, 0.08);
     flex-shrink: 0;
   }
 
   .mobile-account .role-badge {
-    font-size     : 9px;
-    padding       : 1px 6px;
+    font-size     : 10px;
+    padding       : 2px 7px;
     letter-spacing: 0.3px;
     flex-shrink   : 0;
   }
@@ -2983,8 +2990,8 @@ body.sidebar-collapsed .sidebar-toggle:hover {
   }
 
   .mobile-icon-btn {
-    width : 30px;
-    height: 30px;
+    width : 34px;
+    height: 34px;
   }
 }
 

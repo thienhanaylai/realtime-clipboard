@@ -138,7 +138,7 @@ A powerful real-time web application built with Next.js, Express, and Socket.IO 
 
 ### First Run
 
-On a fresh data directory the application redirects to `/setup`, where you create the first administrator account. That account automatically owns the `default` environment, so `/` keeps working exactly as before once you sign in.
+On a fresh data directory the application redirects to `/setup`, where you create the first administrator account. That account automatically owns the `default` environment (reachable at `/default`); signed-in visits to `/` open a fresh private workspace instead.
 
 After setup:
 
@@ -167,7 +167,7 @@ A user who navigates to an environment they cannot access gets a `403` page. If 
 
 ### Share Links
 
-The homepage no longer opens a clipboard directly: every visit creates a fresh workspace and redirects to a random 16-character path such as `/k3m9x2q7r4t8b1n6`. Open that workspace and click **Share** in the header.
+The homepage no longer opens a clipboard directly. Signed-in visits create a fresh workspace and redirect to a random 16-character path such as `/k3m9x2q7r4t8b1n6`, so every clipboard starts private by default. Visitors who are not signed in see a share-link entry page first: paste a code or a `/s/...` link to open it, with **Login** and (when enabled) **Register** offered below. Open the workspace and click **Share** in the header.
 
 The quick share dialog can create a link with:
 
@@ -181,7 +181,7 @@ For passwords, expiry dates and usage limits, open the full **access page** (`/<
 
 ### Using Environments
 
-Each visit to the homepage (`http://localhost:8088`) creates a new workspace with a random 16-character name and redirects there, so every clipboard starts private by default. Share the link when you want others to join.
+Each signed-in visit to the homepage (`http://localhost:8088`) creates a new workspace with a random 16-character name and redirects there, so every clipboard starts private by default. Share the link when you want others to join; guests can also open a link directly from the homepage input.
 
 Existing environments stay reachable by their path:
 
