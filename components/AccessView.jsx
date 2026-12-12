@@ -132,6 +132,22 @@ export default async function AccessView({ environment }) {
               <Field label="Nhãn (tuỳ chọn)" htmlFor="share-label">
                 <input id="share-label" name="label" className={inputClass} maxLength={80} placeholder="vd: Nhóm thiết kế" />
               </Field>
+              <Field label="Đuôi liên kết (tuỳ chọn)" htmlFor="share-slug">
+                <div className="flex items-center rounded-lg border border-slate-700 bg-slate-950/60 pl-3 focus-within:border-blue-500">
+                  <span className="text-xs text-slate-500">/s/</span>
+                  <input
+                    id="share-slug"
+                    name="slug"
+                    className="w-full bg-transparent px-2 py-2 text-sm text-slate-100 outline-none"
+                    maxLength={48}
+                    pattern="[A-Za-z0-9 _-]*"
+                    placeholder="vd: nhom-thiet-ke"
+                  />
+                </div>
+                <span className="mt-1 block text-[11px] text-slate-500">
+                  Chữ, số và dấu gạch ngang (3–48 ký tự). Để trống để dùng mã ngẫu nhiên.
+                </span>
+              </Field>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="Quyền" htmlFor="share-role">
                   <select id="share-role" name="role" className={inputClass} defaultValue="viewer">

@@ -24,9 +24,9 @@ export default async function AdminPage() {
     return (
       <Shell narrow>
         <Card title="Không đủ quyền" description="Chỉ quản trị viên mới truy cập được trang này.">
-          <Link href="/" className={buttonClass}>
+          <a href="/" className={buttonClass}>
             Về trang chủ
-          </Link>
+          </a>
         </Card>
       </Shell>
     );

@@ -13,7 +13,7 @@ A powerful real-time web application built with Next.js, Express, and Socket.IO 
 ### Core Features
 
 - **Accounts & Permissions**: First-run admin setup, user management and per-environment access control
-- **Share Links**: Invite guests to a single environment with optional password, expiry and usage limit
+- **Share Links**: Invite guests with a custom `/s/...` tail, optional password, expiry and usage limit
 - **Real-time Synchronization**: Text and files update instantly across all connected devices
 - **Local history:** Keep track of **your** text changes with local history.
 - **Multi-Device Support**: Share seamlessly between desktops, tablets, and mobile devices
@@ -167,24 +167,27 @@ A user who navigates to an environment they cannot access gets a `403` page. If 
 
 ### Share Links
 
-Open an environment, click **Share** (owners and admins only) and create a link under "Share links". Each link can be limited to:
+The homepage no longer opens a clipboard directly: every visit creates a fresh workspace and redirects to a random 16-character path such as `/k3m9x2q7r4t8b1n6`. Open that workspace and click **Share** in the header.
 
-- `viewer` or `editor` access
-- an expiry in days (`0` = never)
-- a maximum number of uses (`0` = unlimited)
-- an optional password
+The quick share dialog can create a link with:
 
-The generated URL (`/s/<token>`) can be copied from the access page and shared with anyone. Revoking a link invalidates it immediately, including for visitors who already opened it.
+- a custom tail, e.g. `/s/nhom-cua-toi` (letters, digits and dashes, 3–48 characters; duplicates are rejected with `409`)
+- `viewer` or `editor` access — only signed-in users who can already edit the workspace may pick `editor`
+- no account required for the recipient
+
+Guests who are not signed in always share with **viewer** access, even if they opened the workspace with an editor link. Leaving the custom tail empty generates a random token instead.
+
+For passwords, expiry dates and usage limits, open the full **access page** (`/<environment>/access`) from the share dialog. Revoking a link invalidates it immediately, including for visitors who already opened it.
 
 ### Using Environments
 
-Create isolated workspaces by adding a path to the URL:
+Each visit to the homepage (`http://localhost:8088`) creates a new workspace with a random 16-character name and redirects there, so every clipboard starts private by default. Share the link when you want others to join.
 
-- Default environment: `http://localhost:8088`
-- Custom environments:
-  - `http://localhost:8088/myproject`
-  - `http://localhost:8088/team-alpha`
-  - `http://localhost:8088/personal`
+Existing environments stay reachable by their path:
+
+- Legacy default environment: `http://localhost:8088/default`
+- Named environments: `http://localhost:8088/myproject`, `http://localhost:8088/team-alpha`
+- A path without an owner shows a "create this environment" page; creating it makes you the owner
 
 Each environment maintains its own separate text and file storage.
 
@@ -263,6 +266,19 @@ curl -X POST http://localhost:8088 -d "your text here"
 # Custom environment
 curl -X POST http://localhost:8088/myproject -d "your text here"
 ```
+
+#### Create a Share Link
+
+Anyone who can read the environment may create a link. Signed-in users who can edit may ask for `editor`; guests always get `viewer`.
+
+```bash
+curl -b cookies.txt -X POST http://localhost:8088/myproject/share-links \
+  -H "Content-Type: application/json" \
+  -d '{"slug":"nhom-cua-toi","role":"editor"}'
+# => {"ok":true,"slug":"nhom-cua-toi","role":"editor","url":"http://localhost:8088/s/nhom-cua-toi",...}
+```
+
+A duplicate custom tail answers `409`; an invalid tail answers `400`.
 
 ### File Operations
 

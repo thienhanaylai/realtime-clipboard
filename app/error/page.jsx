@@ -22,9 +22,9 @@ export default async function ErrorPage({ searchParams }) {
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">{message}</p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/" className={buttonClass}>
+          <a href="/" className={buttonClass}>
             Về trang chủ
-          </Link>
+          </a>
           {!session.user && (
             <Link href="/login" className={secondaryButtonClass}>
               Đăng nhập

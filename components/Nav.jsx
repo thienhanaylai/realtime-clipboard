@@ -31,7 +31,7 @@ export default function Nav({ user, currentPath = '' }) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+        <a href="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-white shadow-lg shadow-blue-900/40">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
@@ -40,19 +40,19 @@ export default function Nav({ user, currentPath = '' }) {
             </svg>
           </span>
           <span className="hidden sm:inline">RealTime Clipboard</span>
-        </Link>
+        </a>
 
         <div className="ml-auto flex items-center gap-2 text-sm">
           {user ? (
             <>
-              <Link
+              <a
                 href="/"
                 className={`hidden rounded-md px-2 py-1 transition hover:bg-slate-800 sm:inline ${
                   currentPath === '/' ? 'text-white' : 'text-slate-300'
                 }`}
               >
                 Bảng tạm
-              </Link>
+              </a>
               {user.role === 'admin' && (
                 <Link
                   href="/admin"

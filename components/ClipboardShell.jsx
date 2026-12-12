@@ -1,6 +1,7 @@
 'use client';
 
 import Script from 'next/script';
+import ShareDialog from './ShareDialog';
 
 const PLACEHOLDER = `🚀 Welcome to RealTime Clipboard 2.3!
 
@@ -61,16 +62,13 @@ export default function ClipboardShell({ context, authEnabled }) {
                       <span className={`role-badge role-${accessRole}`}>{accessRole}</span>
                     </div>
                     <div className="mobile-account-actions">
-                      {canManage && (
-                        <a
-                          className="mobile-icon-btn"
-                          href={`${environmentPath}/access`}
-                          title="Chia sẻ môi trường này"
-                          aria-label="Chia sẻ"
-                        >
-                          <i className="fas fa-share-nodes" />
-                        </a>
-                      )}
+                      <ShareDialog
+                        environmentPath={environmentPath}
+                        canEdit={canEdit}
+                        canManage={canManage}
+                        currentUser={currentUser}
+                        compact
+                      />
                       {isAdmin && (
                         <a
                           className="mobile-icon-btn"
@@ -255,12 +253,12 @@ export default function ClipboardShell({ context, authEnabled }) {
                       <span className={`role-badge role-${accessRole}`}>{accessRole}</span>
                     </div>
                   )}
-                  {canManage && (
-                    <a className="env-switch-btn" href={`${environmentPath}/access`} title="Chia sẻ môi trường này">
-                      <i className="fas fa-share-nodes" />
-                      <span className="env-switch-text">Share</span>
-                    </a>
-                  )}
+                  <ShareDialog
+                    environmentPath={environmentPath}
+                    canEdit={canEdit}
+                    canManage={canManage}
+                    currentUser={currentUser}
+                  />
                   {isAdmin && (
                     <a className="env-switch-btn" href="/admin" title="Quản trị hệ thống">
                       <i className="fas fa-shield-halved" />

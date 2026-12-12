@@ -5,6 +5,7 @@ import { Server as SocketIoServer } from 'socket.io';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import crypto from 'crypto';
 import minimist from 'minimist';
 import os from 'os';
 import bodyParser from 'body-parser';
@@ -691,6 +692,15 @@ function wantsHtml(req) {
   return String(req.headers.accept || '').includes('text/html');
 }
 
+// True for a real top-level browser navigation. Next.js prefetches, RSC
+// requests and API clients do not create a brand-new workspace.
+function isBrowserNavigation(req) {
+  return (
+    wantsHtml(req) &&
+    (req.headers['sec-fetch-mode'] === 'navigate' || req.headers['sec-fetch-dest'] === 'document')
+  );
+}
+
 // Only allow local redirect targets ("/foo"), never absolute or protocol-relative URLs.
 function safeNext(value) {
   if (typeof value !== 'string') return null;
@@ -813,6 +823,9 @@ app.use((req, res, next) => {
   const access = auth.resolveAccess(environmentName, req.user, req.shareGrants);
   const needsManage = /\/access(\/|$)/.test(p);
   const needsWrite = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+  // Any visitor who can read an environment may mint a share link for it,
+  // including viewers and anonymous share-link guests (viewer role only).
+  const isShareLinkCreate = req.method === 'POST' && /\/share-links$/.test(p);
 
   if (needsManage && !access.canManage) {
     return renderAccessError(
@@ -844,7 +857,7 @@ app.use((req, res, next) => {
     );
   }
 
-  if (needsWrite && !access.canWrite) {
+  if (needsWrite && !access.canWrite && !isShareLinkCreate) {
     return renderAccessError(
       req,
       res,
@@ -1068,7 +1081,7 @@ app.get('/api/access/:environment', (req, res) => {
   const record = auth.getEnvironment(env) || { ownerId: null, members: {} };
   const shares = auth.listShares(env).map((share) => ({
     ...share,
-    url: `${currentBaseUrl(req)}/s/${share.token}`,
+    url: `${currentBaseUrl(req)}/s/${encodeURIComponent(share.slug || share.token)}`,
     expired: Boolean(share.expiresAt && Date.parse(share.expiresAt) <= Date.now()),
     exhausted: Boolean(share.maxUses && share.uses >= share.maxUses),
   }));
@@ -1438,6 +1451,7 @@ app.post(['/access/shares', '/:environment/access/shares'], (req, res) => {
       role,
       createdBy: req.user.id,
       label: req.body.label,
+      slug: req.body.slug,
       password: req.body.password,
       expiresAt: days ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString() : null,
       maxUses: maxUses || null,
@@ -1479,6 +1493,39 @@ app.post(['/access/members/:userId/delete', '/:environment/access/members/:userI
   const base = `${ENV_URL(env)}/access`;
   const removed = auth.removeMember(env, req.params.userId);
   redirectWith(res, base, removed ? 'ok' : 'err', removed ? 'Đã thu hồi quyền truy cập.' : 'Thành viên không tồn tại.');
+});
+
+// Quick share dialog used by the clipboard header. Anyone who can read the
+// environment can create a link; the role can only be raised to "editor" by a
+// signed-in user who can already write there. Guests always get "viewer".
+app.post(['/share-links', '/:environment/share-links'], (req, res) => {
+  const access = req.access;
+  const env = access.env;
+  let role = req.body.role === 'editor' ? 'editor' : 'viewer';
+  if (!req.user || !access.canWrite) role = 'viewer';
+
+  try {
+    const share = auth.createShare({
+      environment: env,
+      role,
+      createdBy: req.user ? req.user.id : null,
+      slug: req.body.slug,
+      label: req.body.label,
+    });
+    const path = `/s/${encodeURIComponent(share.slug || share.token)}`;
+    res.json({
+      ok: true,
+      slug: share.slug,
+      token: share.token,
+      role: share.role,
+      path,
+      url: `${currentBaseUrl(req)}${path}`,
+    });
+  } catch (error) {
+    const status =
+      error.code === 'DUPLICATE_SLUG' ? 409 : error.code === 'INVALID_SLUG' ? 400 : 400;
+    res.status(status).json({ error: authErrorMessage(error, 'Không tạo được liên kết chia sẻ.') });
+  }
 });
 
 /* ------------------------------- share links ---------------------------- */
@@ -2951,6 +2998,33 @@ app.delete('/files/:filename/versions/:versionId', (req, res) => {
 // GENERIC/CATCH-ALL ROUTES - MUST BE LAST (after all specific routes)
 // ============================================================================
 
+const ENV_NAME_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
+function randomEnvironmentName() {
+  let name = '';
+  while (name.length < 16) {
+    for (const byte of crypto.randomBytes(24)) {
+      if (byte >= 252) continue; // 252 = 36 * 7, keeps the alphabet unbiased
+      name += ENV_NAME_ALPHABET[byte % ENV_NAME_ALPHABET.length];
+      if (name.length === 16) break;
+    }
+  }
+  return name;
+}
+
+// Create a fresh, collision-free workspace and give it to the signed-in user.
+function createFreshEnvironment(ownerId) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const candidate = randomEnvironmentName();
+    if (auth.getEnvironment(candidate)) continue;
+    auth.ensureEnvironment(candidate, ownerId || undefined);
+    return candidate;
+  }
+  const fallback = `clip-${uuidv4().replace(/-/g, '').slice(0, 12)}`;
+  auth.ensureEnvironment(fallback, ownerId || undefined);
+  return fallback;
+}
+
 // Dynamic route handler for environments (GET)
 app.get('/:environment?', (req, res) => {
   const environmentName = req.params.environment || 'default';
@@ -2965,6 +3039,13 @@ app.get('/:environment?', (req, res) => {
   ) {
     res.send(getSharedText(sanitizedEnv) + '\n');
     return;
+  }
+
+  // The homepage is no longer a clipboard itself: each visit creates a new
+  // 16-character workspace (/[a-z0-9]{16}) and redirects there.
+  if (!req.params.environment && isBrowserNavigation(req) && (req.user || !authEnabled)) {
+    const slug = createFreshEnvironment(req.user ? req.user.id : null);
+    return res.redirect(`/${slug}`);
   }
 
   servePage(req, res);

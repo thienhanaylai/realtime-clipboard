@@ -45,16 +45,17 @@ describe('Authentication, roles and share links', function () {
     };
   }
 
-  async function request(method, url, { jar, body, html = true } = {}) {
+  async function request(method, url, { jar, body, html = true, json = null } = {}) {
     const res = await fetch(base + url, {
       method,
       redirect: 'manual',
       headers: {
         accept: html ? 'text/html,application/xhtml+xml' : 'application/json',
+        ...(html ? { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' } : {}),
         ...(jar && jar.header ? { cookie: jar.header } : {}),
-        ...(body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}),
+        ...(json || body ? { 'content-type': json ? 'application/json' : 'application/x-www-form-urlencoded' } : {}),
       },
-      body,
+      body: json ? JSON.stringify(json) : body,
     });
     jar?.capture(res);
     return { status: res.status, location: res.headers.get('location'), text: await res.text() };
@@ -102,6 +103,7 @@ describe('Authentication, roles and share links', function () {
   });
 
   let shareToken;
+  let homeEnvironment;
 
   it('redirects to first-run setup while no account exists', async () => {
     const res = await request('GET', '/', { jar: jars.anon });
@@ -119,8 +121,20 @@ describe('Authentication, roles and share links', function () {
     expect(jars.admin.header).to.contain('rtc_session=');
   });
 
-  it('lets the admin edit the default environment', async () => {
+  it('creates a fresh 16-character workspace from the homepage', async () => {
     const res = await request('GET', '/', { jar: jars.admin });
+    expect(res.status).to.equal(302);
+    expect(res.location, 'homepage redirects to a random workspace').to.match(/^\/[a-z0-9]{16}$/);
+    homeEnvironment = res.location.slice(1);
+
+    const page = await request('GET', res.location, { jar: jars.admin });
+    expect(page.status).to.equal(200);
+    expect(page.text).to.contain('data-can-edit="true"');
+    expect(page.text).to.contain('id="upload-form"');
+  });
+
+  it('lets the admin edit the default environment', async () => {
+    const res = await request('GET', '/default', { jar: jars.admin });
     expect(res.status).to.equal(200);
     expect(res.text).to.contain('id="upload-form"');
     expect(res.text).not.to.contain('readonly-banner');
@@ -131,6 +145,48 @@ describe('Authentication, roles and share links', function () {
     const res = await request('POST', '/environments/demo/create', { jar: jars.admin, body: '' });
     expect(res.status).to.equal(302);
     expect(res.location).to.equal('/demo');
+  });
+
+  it('creates a custom share slug and blocks duplicates', async () => {
+    const created = await request('POST', `/${homeEnvironment}/share-links`, {
+      jar: jars.admin,
+      json: { slug: 'Team-Demo 2026', role: 'editor' },
+    });
+    expect(created.status).to.equal(200);
+    const data = JSON.parse(created.text);
+    expect(data.path).to.equal('/s/team-demo-2026');
+    expect(data.url).to.match(/\/s\/team-demo-2026$/);
+    expect(data.role).to.equal('editor');
+
+    const duplicate = await request('POST', `/${homeEnvironment}/share-links`, {
+      jar: jars.admin,
+      json: { slug: 'team-demo-2026' },
+    });
+    expect(duplicate.status).to.equal(409);
+    expect(JSON.parse(duplicate.text).error).to.contain('đã được sử dụng');
+
+    const open = await request('GET', '/s/team-demo-2026', { jar: jars.guest });
+    expect(open.status).to.equal(302);
+    expect(open.location).to.equal(`/${homeEnvironment}`);
+
+    const page = await request('GET', `/${homeEnvironment}`, { jar: jars.guest });
+    expect(page.text).to.contain('data-can-edit="true"');
+  });
+
+  it('forces the viewer role for people without an account', async () => {
+    const guest = await request('POST', `/${homeEnvironment}/share-links`, {
+      jar: jars.guest,
+      json: { slug: 'guest-link', role: 'editor' },
+    });
+    expect(guest.status).to.equal(200);
+    expect(JSON.parse(guest.text).role).to.equal('viewer');
+
+    const anonymous = await request('POST', `/${homeEnvironment}/share-links`, {
+      jar: jars.anon,
+      html: false,
+      json: { slug: 'anon-link' },
+    });
+    expect(anonymous.status).to.equal(401);
   });
 
   it('creates a password protected viewer share link', async () => {
@@ -199,6 +255,24 @@ describe('Authentication, roles and share links', function () {
     const claimable = await request('GET', '/free-env', { jar: jars.bob });
     expect(claimable.status).to.equal(404);
     expect(claimable.text).to.contain('Tạo môi trường');
+  });
+
+  it('lets signed-in viewers create viewer links only', async () => {
+    const add = await request('POST', `/${homeEnvironment}/access/members`, {
+      jar: jars.admin,
+      body: 'username=bob&role=viewer',
+    });
+    expect(add.status).to.equal(302);
+
+    const page = await request('GET', `/${homeEnvironment}`, { jar: jars.bob });
+    expect(page.text).to.contain('data-can-edit="false"');
+
+    const created = await request('POST', `/${homeEnvironment}/share-links`, {
+      jar: jars.bob,
+      json: { slug: 'bob-link', role: 'editor' },
+    });
+    expect(created.status).to.equal(200);
+    expect(JSON.parse(created.text).role).to.equal('viewer');
   });
 
   it('upgrades the member to editor and lets them edit', async () => {
