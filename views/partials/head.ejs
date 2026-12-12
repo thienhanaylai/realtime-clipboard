@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title><%= pageTitle %> · RealTime Clipboard</title>
+  <link rel="stylesheet" href="/auth.css" />
+</head>
+
+<body class="auth-body">
+  <header class="auth-nav">
+    <a class="brand" href="/"><span class="brand-dot"></span> RealTime Clipboard</a>
+    <nav>
+      <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+        <span class="nav-user">
+          <%= currentUser.displayName %>
+          <span class="badge <%= currentUser.role %>"><%= currentUser.role %></span>
+        </span>
+        <% if (currentUser.role === 'admin') { %>
+          <a href="/admin">Quản trị</a>
+        <% } %>
+        <a href="/account">Tài khoản</a>
+        <form method="post" action="/logout">
+          <button type="submit" class="link-btn">Đăng xuất</button>
+        </form>
+      <% } else { %>
+        <a href="/login">Đăng nhập</a>
+      <% } %>
+    </nav>
+  </header>
+  <main class="auth-main<%= typeof narrow !== 'undefined' && narrow ? ' narrow' : '' %>">

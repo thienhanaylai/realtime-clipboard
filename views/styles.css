@@ -1581,6 +1581,88 @@ body[data-connection-status="offline"] .editor-wrapper::before {
   font-size: 14px;
 }
 
+/* Header account + access UI */
+.editor-header a.env-switch-btn {
+  text-decoration: none;
+}
+
+.account-chip {
+  display        : flex;
+  align-items    : center;
+  gap            : 8px;
+  padding        : 6px 10px;
+  border         : 1px solid var(--border-primary);
+  border-radius  : 10px;
+  background     : rgba(148, 163, 184, 0.08);
+  color          : var(--text-secondary);
+  font-size      : 13px;
+  max-width      : 240px;
+}
+
+.account-chip i {
+  color    : var(--accent-light-blue);
+  font-size: 15px;
+}
+
+.account-name {
+  font-weight  : 600;
+  color        : var(--text-primary);
+  white-space  : nowrap;
+  overflow     : hidden;
+  text-overflow: ellipsis;
+}
+
+.role-badge {
+  display      : inline-flex;
+  align-items  : center;
+  padding      : 2px 8px;
+  border-radius: 999px;
+  font-size    : 11px;
+  font-weight  : 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  background   : rgba(148, 163, 184, 0.15);
+  color        : var(--text-secondary);
+  white-space  : nowrap;
+}
+
+.role-badge.role-admin,
+.role-badge.role-owner {
+  background: rgba(16, 185, 129, 0.15);
+  color     : var(--success-green);
+}
+
+.role-badge.role-editor {
+  background: rgba(37, 99, 235, 0.18);
+  color     : #93c5fd;
+}
+
+.role-badge.role-viewer {
+  background: rgba(245, 158, 11, 0.15);
+  color     : var(--warning-amber);
+}
+
+.logout-form {
+  margin : 0;
+  display: inline-flex;
+}
+
+.readonly-banner {
+  display    : flex;
+  align-items: center;
+  gap        : 10px;
+  padding    : 10px 32px;
+  background : rgba(245, 158, 11, 0.12);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+  color      : var(--warning-amber);
+  font-size  : 13px;
+  font-weight: 500;
+}
+
+.readonly-banner i {
+  font-size: 14px;
+}
+
 /* Hide mobile-only button on desktop */
 .mobile-only {
   display: none !important;

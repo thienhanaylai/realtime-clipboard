@@ -9,6 +9,10 @@ import http from 'http';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// These legacy tests exercise the original single-tenant API; disable the
+// account system so they keep covering uploads, text sync and versioning.
+process.env.AUTH_ENABLED = 'false';
+
 // Import and create a separate server instance for testing
 let server;
 let app;

@@ -1,0 +1,21 @@
+<%- include('partials/head', { pageTitle: title, narrow: true }) %>
+
+<section class="auth-card">
+  <p class="muted small" style="margin:0 0 6px; letter-spacing:1px;">LỖI <%= status %></p>
+  <h1><%= title %></h1>
+  <p class="muted"><%= message %></p>
+
+  <div class="btn-row" style="margin-top:22px;">
+    <% if (typeof canCreateEnvironment !== 'undefined' && canCreateEnvironment) { %>
+      <form method="post" action="/environments/<%= encodeURIComponent(environmentName) %>/create">
+        <button class="btn primary" type="submit">Tạo môi trường “<%= environmentName %>”</button>
+      </form>
+    <% } %>
+    <a class="btn ghost" href="/">Về trang chính</a>
+    <% if (typeof currentUser === 'undefined' || !currentUser) { %>
+      <a class="btn ghost" href="/login">Đăng nhập</a>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/foot') %>

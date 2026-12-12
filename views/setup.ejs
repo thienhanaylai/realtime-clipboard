@@ -1,0 +1,35 @@
+<%- include('partials/head', { pageTitle: 'Thiết lập quản trị', narrow: true }) %>
+
+<section class="auth-card">
+  <h1>Thiết lập lần đầu</h1>
+  <p class="muted small">
+    Tạo tài khoản quản trị viên đầu tiên. Tài khoản này sẽ sở hữu môi trường mặc định và có thể tạo tài khoản khác.
+  </p>
+
+  <% if (error) { %>
+    <div class="alert error"><%= error %></div>
+  <% } %>
+
+  <form method="post" action="/setup" class="stack">
+    <label class="field">
+      Tên đăng nhập
+      <input type="text" name="username" value="<%= username %>" autocomplete="username" required autofocus
+        pattern="[A-Za-z0-9._-]{3,32}" title="3-32 ký tự: chữ, số, dấu chấm, gạch ngang, gạch dưới" />
+    </label>
+    <label class="field">
+      Tên hiển thị
+      <input type="text" name="displayName" value="<%= displayName %>" autocomplete="name" />
+    </label>
+    <label class="field">
+      Mật khẩu (tối thiểu 8 ký tự)
+      <input type="password" name="password" autocomplete="new-password" required minlength="8" />
+    </label>
+    <label class="field">
+      Xác nhận mật khẩu
+      <input type="password" name="confirm" autocomplete="new-password" required minlength="8" />
+    </label>
+    <button class="btn primary" type="submit">Tạo tài khoản quản trị</button>
+  </form>
+</section>
+
+<%- include('partials/foot') %>

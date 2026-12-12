@@ -1,6 +1,6 @@
 # RealTime-Clipboard 2.3
 
-A powerful real-time web application built with Node.js, Express, and Socket.IO that enables seamless text and file sharing between multiple devices without requiring login or registration. Share text and files instantly with automatic real-time synchronization across all connected devices.
+A powerful real-time web application built with Node.js, Express, and Socket.IO that enables seamless text and file sharing between multiple devices. Accounts, per-environment roles and revocable share links keep every workspace under control, while text and files still synchronize instantly across all connected devices.
 
 ## Screenshots
 
@@ -12,7 +12,8 @@ A powerful real-time web application built with Node.js, Express, and Socket.IO 
 
 ### Core Features
 
-- **Zero Configuration**: Directly access the clipboard - no rooms or login required
+- **Accounts & Permissions**: First-run admin setup, user management and per-environment access control
+- **Share Links**: Invite guests to a single environment with optional password, expiry and usage limit
 - **Real-time Synchronization**: Text and files update instantly across all connected devices
 - **Local history:** Keep track of **your** text changes with local history.
 - **Multi-Device Support**: Share seamlessly between desktops, tablets, and mobile devices
@@ -40,6 +41,15 @@ A powerful real-time web application built with Node.js, Express, and Socket.IO 
 - **Automatic Cleanup**: Empty environments are automatically cleaned up
 - **Per-Environment Files**: Each environment has its own text and file storage
 - **Easy Switching**: Navigate between environments with simple URL paths
+- **Ownership & Roles**: Each environment has an owner plus `viewer` and `editor` members
+
+### Authentication & Sharing
+
+- **First-Run Setup**: The first visit creates the administrator account, no manual seeding required
+- **Global Roles**: `admin` manages users and every environment; `member` only sees what is shared
+- **Session Security**: scrypt password hashing, HMAC-signed session cookies and login rate limiting
+- **Share Links**: Per-environment links that grant `viewer` or `editor` access, optionally protected by a password, an expiry date or a maximum number of uses, and revocable at any time
+- **Read-Only Mode**: Viewers see the live text and files but every write route and socket event is rejected
 
 ### Modern UI/UX
 
@@ -116,6 +126,46 @@ A powerful real-time web application built with Node.js, Express, and Socket.IO 
    - Open your web browser and navigate to `http://localhost:8088`
    - Replace `localhost` with your machine's IP address to access from other devices on your network
 
+### First Run
+
+On a fresh data directory the application redirects to `/setup`, where you create the first administrator account. That account automatically owns the `default` environment, so `/` keeps working exactly as before once you sign in.
+
+After setup:
+
+- `/login` signs in an existing account, `/register` is only available when `ALLOW_REGISTRATION=true`
+- `/account` lets a user change their password and lists the environments they own
+- `/admin` lets an administrator create users, change roles, reset passwords, lock accounts and assign environment owners
+
+### Accounts and Permissions
+
+Global roles:
+
+| Role | Capabilities |
+| --- | --- |
+| `admin` | Manage users, environments and shares; full read/write access everywhere |
+| `member` | Access only environments they own or were invited to |
+
+Per-environment roles:
+
+| Role | Capabilities |
+| --- | --- |
+| `owner` | Read/write plus sharing and membership management |
+| `editor` | Read/write text and files |
+| `viewer` | Read-only; every write request is rejected with `403` |
+
+A user who navigates to an environment they cannot access gets a `403` page. If the environment has no owner yet, the page offers to create it, which makes the visitor its owner.
+
+### Share Links
+
+Open an environment, click **Share** (owners and admins only) and create a link under "Share links". Each link can be limited to:
+
+- `viewer` or `editor` access
+- an expiry in days (`0` = never)
+- a maximum number of uses (`0` = unlimited)
+- an optional password
+
+The generated URL (`/s/<token>`) can be copied from the access page and shared with anyone. Revoking a link invalidates it immediately, including for visitors who already opened it.
+
 ### Using Environments
 
 Create isolated workspaces by adding a path to the URL:
@@ -159,6 +209,28 @@ docker run -p 8088:8088 realtime-clipboard
 ## API Reference
 
 The RealTime Clipboard provides a comprehensive REST API for programmatic access. All endpoints support both the default environment and custom environments.
+
+### Authentication
+
+Environment endpoints require either a signed-in session or a valid share-link grant. Without one the API replies `401` with a JSON error (`{"error":"Authentication required",...}`); the browser is redirected to `/login` instead.
+
+Sign in once and reuse the cookie jar for every call:
+
+```bash
+curl -c cookies.txt -X POST http://localhost:8088/login \
+  -d "username=admin" -d "password=your-password"
+
+curl -b cookies.txt http://localhost:8088/myproject/files?json=true
+```
+
+Share-link visitors can do the same through the share URL, including its optional password:
+
+```bash
+curl -c cookies.txt -X POST http://localhost:8088/s/<token> -d "password=..."
+curl -b cookies.txt http://localhost:8088/<environment>/files?json=true
+```
+
+Requests with a `viewer` grant are read-only: `POST`, `PUT` and `DELETE` return `403`. Set `AUTH_ENABLED=false` to restore the original unauthenticated API.
 
 ### Text Operations
 
@@ -262,14 +334,31 @@ http://localhost:8088/files/document.pdf/pdf-preview
 ```
 realtime-clipboard/
 ├── server.js                 # Main server file with Express, Socket.IO, and API routes
+├── lib/
+│   └── auth.js              # Users, sessions, roles, environments and share links
 ├── package.json             # Project dependencies and scripts
 ├── docker-compose.yml       # Docker Compose configuration
 ├── Dockerfile               # Docker container configuration
 ├── views/
 │   ├── index.ejs           # Main web interface template
+│   ├── login.ejs           # Sign-in page
+│   ├── setup.ejs           # First-run administrator setup
+│   ├── register.ejs        # Optional self-registration
+│   ├── account.ejs         # Profile and password change
+│   ├── admin.ejs           # User and environment administration
+│   ├── access.ejs          # Environment members and share links
+│   ├── share.ejs           # Share-link landing and password prompt
+│   ├── error.ejs           # Access denied / not found pages
+│   ├── partials/           # Shared head and foot partials
+│   ├── auth.css            # Styles for account and administration pages
 │   ├── styles.css          # Custom styles and animations
 │   └── tailwind.min.css    # Tailwind CSS framework
 ├── data/
+│   ├── auth/               # Users, environments, shares and signing key
+│   │   ├── users.json
+│   │   ├── environments.json
+│   │   ├── shares.json
+│   │   └── secret.key      # HMAC key for sessions and share grants
 │   ├── uploads/            # Uploaded files organized by environment
 │   │   ├── default/        # Default environment files
 │   │   │   └── .versions/  # File version history
@@ -280,7 +369,8 @@ realtime-clipboard/
 │       └── [env-name].txt  # Custom environment text
 ├── temp/                    # Temporary storage for chunked uploads
 ├── test/                    # Test suite
-│   ├── test.js             # Mocha test cases
+│   ├── test.js             # Legacy API and real-time tests
+│   ├── auth.test.js        # Authentication, roles and share-link tests
 │   └── test files/         # Test fixtures
 └── images/                  # Documentation images
 ```
@@ -293,8 +383,8 @@ realtime-clipboard/
 - **Template Engine**: EJS (v3.1.10)
 - **Frontend Framework**: Tailwind CSS (v3.x)
 - **Icons**: Font Awesome (v6.5.0)
-- **Testing**: Mocha (v10.4.0) & Chai (v5.1.1)
-- **Security**: sanitize-filename (v1.6.3)
+- **Testing**: Mocha (v11) & Chai (v5.1.1)
+- **Security**: sanitize-filename (v1.6.3), Node.js `crypto` (scrypt, HMAC-SHA256)
 - **Unique IDs**: UUID (v13.0.0)
 
 ## Configuration
@@ -304,8 +394,15 @@ realtime-clipboard/
 ```bash
 HOST=0.0.0.0          # Server host (default: 0.0.0.0)
 PORT=8088             # Server port (default: 8088)
-DATA_DIR=./data       # Data directory for uploads and text (default: ./data)
+DATA_DIR=./data       # Data directory for uploads, text and auth data (default: ./data)
+AUTH_ENABLED=true     # Require accounts and access control (default: true)
+ALLOW_REGISTRATION=false # Allow self-service sign-up at /register (default: false)
+COOKIE_SECURE=false   # Send session cookies with the Secure flag (default: false)
 ```
+
+Set `AUTH_ENABLED=false` to run in the original open mode, where every environment is readable and writable without signing in. `COOKIE_SECURE=true` is recommended whenever the app is served over HTTPS; when the server runs behind a reverse proxy, restart it to apply the new data directory and signing key.
+
+Reset an administrator password: stop the server, delete or edit `DATA_DIR/auth/users.json`, or run the server with a fresh data directory to reach `/setup` again. Sessions are signed with `DATA_DIR/auth/secret.key`; deleting that file signs every user out.
 
 ### Command Line Options
 
@@ -334,6 +431,9 @@ The test suite includes:
 - Multi-environment tests
 - API endpoint tests
 - Real-time update tests
+- Authentication, role and share-link tests (`test/auth.test.js`, run against a temporary data directory)
+
+The legacy API suite runs with `AUTH_ENABLED=false` so it keeps exercising the original open endpoints.
 
 ## Performance & Scalability
 
@@ -348,6 +448,10 @@ The test suite includes:
 ## Security Features
 
 - **Filename Sanitization**: All filenames are sanitized to prevent path traversal attacks
+- **Password Hashing**: scrypt with per-user salts; passwords are never stored or logged in clear text
+- **Signed Sessions**: HMAC-SHA256 cookies with expiry and a per-user session version, so password, role or status changes sign old sessions out
+- **Share-Link Grants**: Signed per-environment grants that are revalidated against the share store on every request
+- **Login Rate Limiting**: 10 failed attempts per IP and username within 15 minutes
 - **MIME Type Detection**: Proper content-type headers for secure file serving
 - **Isolated Environments**: Each environment has completely separate storage
 - **Upload Limits**: Configurable file size limits (default: 50MB for JSON payloads)
@@ -358,7 +462,7 @@ The test suite includes:
 - **Quick File Transfer**: Share files between your devices without USB drives or cloud storage
 - **Development Teams**: Share code snippets, logs, and files in isolated team environments
 - **Cross-Platform Clipboard**: Universal clipboard that works across Windows, Mac, Linux, iOS, and Android
-- **Temporary File Sharing**: Quick file sharing without creating accounts or permanent storage
+- **Temporary File Sharing**: Quick file sharing with expiring, revocable share links
 - **Local Network Sharing**: Fast file transfer within your local network
 - **CI/CD Integration**: Use the API to upload build artifacts or download configuration files
 - **Remote Support**: Share logs and files with remote team members instantly
@@ -397,6 +501,12 @@ node server.js -p 8089
 - Refresh the page to resync
 - Check browser console for WebSocket connection errors
 - Verify the environment path in the URL
+
+### Locked Out or Forgot the Admin Password
+
+- The administrator can reset any password from `/admin`; use it to recover a member account
+- If no administrator can sign in, stop the server and start it with a fresh `DATA_DIR` to reach `/setup` again (existing files stay in the old directory)
+- Deleting `DATA_DIR/auth/secret.key` signs everybody out without touching accounts
 
 ## License
 

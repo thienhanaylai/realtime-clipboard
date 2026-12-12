@@ -1,0 +1,149 @@
+<%- include('partials/head', { pageTitle: 'Quản trị' }) %>
+
+<% if (ok) { %><div class="alert success"><%= ok %></div><% } %>
+<% if (error) { %><div class="alert error"><%= error %></div><% } %>
+
+<section class="auth-card">
+  <div class="section-head">
+    <h2>Tạo tài khoản</h2>
+    <span class="muted small">Mật khẩu tối thiểu 8 ký tự. Tự đăng ký:
+      <strong><%= registrationOpen ? 'đang bật' : 'đang tắt' %></strong>
+    </span>
+  </div>
+  <form method="post" action="/admin/users" class="inline-form">
+    <label class="field">Tên đăng nhập
+      <input type="text" name="username" required pattern="[A-Za-z0-9._-]{3,32}" />
+    </label>
+    <label class="field">Tên hiển thị
+      <input type="text" name="displayName" />
+    </label>
+    <label class="field">Mật khẩu
+      <input type="password" name="password" required minlength="8" autocomplete="new-password" />
+    </label>
+    <label class="field">Vai trò
+      <select name="role">
+        <option value="member">member</option>
+        <option value="admin">admin</option>
+      </select>
+    </label>
+    <button class="btn primary" type="submit">Tạo</button>
+  </form>
+</section>
+
+<section class="auth-card">
+  <div class="section-head">
+    <h2>Người dùng (<%= users.length %>)</h2>
+    <span class="muted small">admin: toàn quyền · member: theo môi trường được chia sẻ</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Tài khoản</th>
+          <th>Vai trò</th>
+          <th>Trạng thái</th>
+          <th>Đăng nhập gần nhất</th>
+          <th>Đặt lại mật khẩu</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% users.forEach(function (user) { %>
+          <tr>
+            <td>
+              <strong><%= user.displayName %></strong><br />
+              <span class="muted small">@<%= user.username %></span>
+            </td>
+            <td>
+              <form method="post" action="/admin/users/<%= user.id %>/role">
+                <select name="role" aria-label="Vai trò của <%= user.username %>">
+                  <option value="member" <%= user.role === 'member' ? 'selected' : '' %>>member</option>
+                  <option value="admin" <%= user.role === 'admin' ? 'selected' : '' %>>admin</option>
+                </select>
+                <button class="btn small ghost" type="submit">Lưu</button>
+              </form>
+            </td>
+            <td>
+              <span class="badge <%= user.disabled ? 'danger' : 'success' %>">
+                <%= user.disabled ? 'đã khoá' : 'hoạt động' %>
+              </span>
+            </td>
+            <td class="muted small">
+              <%= user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('vi-VN') : '—' %>
+            </td>
+            <td>
+              <form method="post" action="/admin/users/<%= user.id %>/password">
+                <input type="password" name="password" placeholder="Mật khẩu mới" required minlength="8"
+                  autocomplete="new-password" style="min-width:130px;" />
+                <button class="btn small ghost" type="submit">Đặt</button>
+              </form>
+            </td>
+            <td>
+              <div class="row-actions">
+                <form method="post" action="/admin/users/<%= user.id %>/status">
+                  <input type="hidden" name="disabled" value="<%= user.disabled ? '0' : '1' %>" />
+                  <button class="btn small ghost" type="submit"><%= user.disabled ? 'Mở khoá' : 'Khoá' %></button>
+                </form>
+                <form method="post" action="/admin/users/<%= user.id %>/delete"
+                  onsubmit="return confirm('Xoá tài khoản <%= user.username %>? Hành động này không hoàn tác được.');">
+                  <button class="btn small danger" type="submit">Xoá</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="auth-card">
+  <div class="section-head">
+    <h2>Môi trường (<%= environments.length %>)</h2>
+    <span class="muted small">Chủ sở hữu có toàn quyền và có thể tạo liên kết chia sẻ.</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Môi trường</th>
+          <th>Chủ sở hữu</th>
+          <th>Thành viên</th>
+          <th>Liên kết chia sẻ</th>
+          <th>Gán chủ sở hữu</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (environments.length === 0) { %>
+          <tr><td colspan="5" class="empty">Chưa có môi trường nào.</td></tr>
+        <% } %>
+        <% environments.forEach(function (env) { %>
+          <tr>
+            <td>
+              <a href="<%= env.name === 'default' ? '/' : '/' + encodeURIComponent(env.name) %>"
+                class="token-link"><%= env.name %></a>
+            </td>
+            <td><%= env.ownerName %></td>
+            <td><%= env.memberCount %></td>
+            <td><%= env.shareCount %></td>
+            <td>
+              <form method="post" action="/admin/environments/<%= encodeURIComponent(env.name) %>/owner">
+                <select name="ownerId" aria-label="Chủ sở hữu của <%= env.name %>">
+                  <option value="">— không có —</option>
+                  <% users.forEach(function (user) { %>
+                    <option value="<%= user.id %>" <%= env.ownerId === user.id ? 'selected' : '' %>>
+                      <%= user.username %>
+                    </option>
+                  <% }) %>
+                </select>
+                <button class="btn small ghost" type="submit">Lưu</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<%- include('partials/foot') %>

@@ -50,6 +50,7 @@
           </div>
           <% } %>
 
+            <% if (canEdit) { %>
             <!-- Upload Section -->
             <div class="sidebar-section">
               <h3 class="section-title">
@@ -109,6 +110,7 @@
                 </div>
               </div>
             </div>
+            <% } %>
 
             <!-- Files Section -->
             <div class="sidebar-section flex-1">
@@ -260,6 +262,7 @@
                                           <% } %>
                                       </div>
                         </div>
+                        <% if (canEdit) { %>
                         <div class="file-actions">
                           <% if (hasMultipleVersions) { %>
                             <button type="button" class="versions-button btn btn-secondary"
@@ -273,6 +276,7 @@
                                 <i class="fas fa-trash"></i>
                               </button>
                         </div>
+                        <% } %>
                       </div>
                       <% }) %>
                         <% } %>
@@ -298,6 +302,25 @@
               Live Editor
             </div>
             <div class="flex items-center gap-2">
+              <% if (currentUser) { %>
+                <div class="account-chip" title="<%= currentUser.role === 'admin' ? 'Quản trị viên' : 'Thành viên' %>">
+                  <i class="fas fa-user-circle"></i>
+                  <span class="account-name"><%= currentUser.displayName %></span>
+                  <span class="role-badge role-<%= accessRole %>"><%= accessRole %></span>
+                </div>
+              <% } %>
+              <% if (canManage) { %>
+                <a class="env-switch-btn" href="<%= environmentPath %>/access" title="Chia sẻ môi trường này">
+                  <i class="fas fa-share-nodes"></i>
+                  <span class="env-switch-text">Share</span>
+                </a>
+              <% } %>
+              <% if (isAdmin) { %>
+                <a class="env-switch-btn" href="/admin" title="Quản trị hệ thống">
+                  <i class="fas fa-shield-halved"></i>
+                  <span class="env-switch-text">Admin</span>
+                </a>
+              <% } %>
               <button class="env-switch-btn" onclick="showEnvironmentSwitcher()" title="Switch Environment">
                 <i class="fas fa-exchange-alt"></i>
                 <span class="env-switch-text">Switch Env</span>
@@ -310,13 +333,29 @@
                 <div class="status-dot"></div>
                 <span>Connected</span>
               </div>
-              <button class="clear-btn" onclick="clearClipboard()" title="Clear all content">
-                <i class="fas fa-eraser"></i>
-                Clear
-              </button>
+              <% if (canEdit) { %>
+                <button class="clear-btn" onclick="clearClipboard()" title="Clear all content">
+                  <i class="fas fa-eraser"></i>
+                  Clear
+                </button>
+              <% } %>
+              <% if (currentUser) { %>
+                <form method="post" action="/logout" class="logout-form">
+                  <button type="submit" class="clear-btn" title="Đăng xuất">
+                    <i class="fas fa-right-from-bracket"></i>
+                    Logout
+                  </button>
+                </form>
+              <% } %>
             </div>
           </div>
-          <textarea id="textarea" placeholder="🚀 Welcome to RealTime Clipboard 2.3!
+          <% if (!canEdit) { %>
+            <div class="readonly-banner">
+              <i class="fas fa-eye"></i>
+              <span>Chế độ chỉ xem — bạn có thể xem và tải nội dung, nhưng không thể sửa văn bản hay tải tệp lên.</span>
+            </div>
+          <% } %>
+          <textarea id="textarea" <%= canEdit ? '' : 'readonly' %> placeholder="🚀 Welcome to RealTime Clipboard 2.3!
 
 Start typing your shared content here...
 
@@ -350,6 +389,7 @@ Start typing your shared content here...
 
 
   <!-- Drop Zone -->
+  <% if (canEdit) { %>
   <div id="drop-zone">
     <div class="drop-zone-content">
       <div class="drop-zone-icon">
@@ -359,6 +399,7 @@ Start typing your shared content here...
       <div class="drop-zone-text">Release to upload your files instantly</div>
     </div>
   </div>
+  <% } %>
 
   <!-- Custom Confirmation Dialog -->
   <div id="confirm-overlay" class="confirm-overlay">
@@ -996,6 +1037,8 @@ Start typing your shared content here...
     const currentPath = window.location.pathname;
     const environmentName = currentPath === '/' ? 'default' : currentPath.slice(1);
     const environmentPath = currentPath === '/' ? '' : currentPath;
+    // Server-provided access level: viewers may read but never write.
+    const CAN_EDIT = <%= canEdit ? 'true' : 'false' %>;
 
     // Initialize Local Version Control for this environment
     const localVersionControl = new LocalVersionControl(environmentName);
@@ -1267,6 +1310,10 @@ Start typing your shared content here...
       const versionText = localVersionControl.versions[versionIndex];
       if (versionText === undefined) {
         showNotification('Version not found', 'error');
+        return;
+      }
+      if (!CAN_EDIT) {
+        showNotification('Chế độ chỉ xem: bạn không thể khôi phục phiên bản.', 'warning');
         return;
       }
 
@@ -1790,6 +1837,10 @@ Start typing your shared content here...
 
     // Clear clipboard function
     async function clearClipboard() {
+      if (!CAN_EDIT) {
+        showNotification('Chế độ chỉ xem: bạn không thể xoá nội dung.', 'warning');
+        return;
+      }
       if (textarea.value.trim()) {
         const confirmed = await showConfirm(
           'This will permanently clear all clipboard content.\n\nThis action cannot be undone.',
@@ -1898,13 +1949,19 @@ Start typing your shared content here...
         // If we have local content that differs from server (e.g. typed while offline)
         // and we are not in the initial loading state (meaning we had a session going)
         if (!isDataLoading && textarea.value !== text) {
-          console.log("Conflict detected on reconnect. Sending local changes.");
-          // We have local changes that haven't been synced.
-          // Send our local version to the server instead of overwriting it.
-          socket.emit("textChange", textarea.value);
-          // Update lastServerText to match our local version, assuming server will accept it
-          lastServerText = textarea.value;
-          return;
+          if (!CAN_EDIT) {
+            // Read-only participants must accept the server text as-is.
+            textarea.value = text;
+            lastServerText = text;
+          } else {
+            console.log("Conflict detected on reconnect. Sending local changes.");
+            // We have local changes that haven't been synced.
+            // Send our local version to the server instead of overwriting it.
+            socket.emit("textChange", textarea.value);
+            // Update lastServerText to match our local version, assuming server will accept it
+            lastServerText = textarea.value;
+            return;
+          }
         }
 
         // Otherwise, it's a fresh load or we are in sync, so accept server text
@@ -1924,13 +1981,19 @@ Start typing your shared content here...
             textarea.style.borderLeft = '';
           }, 1000);
         } else if (text !== textarea.value) {
-          // User has changed something locally that hasn't been synced yet.
-          // Conflict: Server has 'text', we have 'textarea.value'.
-          // We prioritize local changes to prevent data loss.
-          console.log("Incoming update ignored due to local changes. Resyncing.");
-          socket.emit("textChange", textarea.value);
-          lastServerText = textarea.value;
-          return;
+          if (!CAN_EDIT) {
+            // Read-only: discard the local copy, keep the server's version.
+            textarea.value = text;
+            lastServerText = text;
+          } else {
+            // User has changed something locally that hasn't been synced yet.
+            // Conflict: Server has 'text', we have 'textarea.value'.
+            // We prioritize local changes to prevent data loss.
+            console.log("Incoming update ignored due to local changes. Resyncing.");
+            socket.emit("textChange", textarea.value);
+            lastServerText = textarea.value;
+            return;
+          }
         } else {
           // Text matches, we are in sync.
           lastServerText = text;
@@ -1960,6 +2023,7 @@ Start typing your shared content here...
 
     // Real-time input handling - no debounce for instant synchronization
     textarea.addEventListener("input", () => {
+      if (!CAN_EDIT) return;
       socket.emit("textChange", textarea.value);
       // Schedule auto-save to local storage (debounced)
       localVersionControl.scheduleAutoSave(textarea.value);
@@ -2149,6 +2213,7 @@ Start typing your shared content here...
                   ` : ''}
                 </div>
               </div>
+              ${CAN_EDIT ? `
               <div class="file-actions">
                 ${hasMultipleVersions ? `
                   <button type="button"
@@ -2166,6 +2231,7 @@ Start typing your shared content here...
                   <i class="fas fa-trash"></i>
                 </button>
               </div>
+              ` : ''}
             </div>
           `;
       }).join('');
@@ -2174,31 +2240,36 @@ Start typing your shared content here...
     }
 
     // Prevent accidental form submission (no submit button now)
-    uploadForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-    });
+    if (uploadForm) {
+      uploadForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+      });
+    }
 
-    // Auto-upload on file selection
-    fileInput.addEventListener('change', function (e) {
-      const files = e.target.files;
-      if (files.length > 0) {
-        const fileNames = Array.from(files).map(f => f.name);
-        const displayNames = fileNames.length > 3
-          ? fileNames.slice(0, 3).join(', ') + ` and ${fileNames.length - 3} more`
-          : fileNames.join(', ');
-        showNotification(`📁 Uploading: ${displayNames}`, 'info');
+    // Auto-upload on file selection (viewers have no upload UI)
+    if (fileInput) {
+      fileInput.addEventListener('change', function (e) {
+        const files = e.target.files;
+        if (files.length > 0) {
+          const fileNames = Array.from(files).map(f => f.name);
+          const displayNames = fileNames.length > 3
+            ? fileNames.slice(0, 3).join(', ') + ` and ${fileNames.length - 3} more`
+            : fileNames.join(', ');
+          showNotification(`📁 Uploading: ${displayNames}`, 'info');
 
-        // Automatically upload selected files
-        uploadFiles(files);
-        fileInput.value = ''; // Clear input after upload
-      }
-    });
+          // Automatically upload selected files
+          uploadFiles(files);
+          fileInput.value = ''; // Clear input after upload
+        }
+      });
+    }
 
     // Enhanced drag and drop with better visual feedback
     let dragCounter = 0;
 
     document.addEventListener("dragenter", (event) => {
       event.preventDefault();
+      if (!CAN_EDIT || !dropZone) return;
       // If the image preview is open, ignore drag events to avoid accidental duplicate uploads
       if (imagePreviewOpen) return;
       if (event.dataTransfer.items && event.dataTransfer.items[0].kind === "file") {
@@ -2215,6 +2286,7 @@ Start typing your shared content here...
 
     document.addEventListener("dragleave", (event) => {
       event.preventDefault();
+      if (!CAN_EDIT || !dropZone) return;
       if (event.dataTransfer.items && event.dataTransfer.items[0].kind === "file") {
         dragCounter--;
         if (dragCounter === 0) {
@@ -2231,6 +2303,7 @@ Start typing your shared content here...
 
     document.addEventListener("drop", (event) => {
       event.preventDefault();
+      if (!CAN_EDIT || !dropZone) return;
       dropZone.style.display = "none";
       dragCounter = 0;
       const files = event.dataTransfer.files;
@@ -2373,16 +2446,18 @@ Start typing your shared content here...
                     <i class="fas fa-download"></i>
                     Download
                   </button>
-                  ${!isCurrentVersion ? `
+                  ${!isCurrentVersion && CAN_EDIT ? `
                     <button class="version-btn primary" onclick="promoteVersion('${escapedFileName}', '${escapedVersionId}')" title="Make this the current version">
                       <i class="fas fa-arrow-up"></i>
                       Promote
                     </button>
                   ` : ''}
+                  ${CAN_EDIT ? `
                   <button class="version-btn danger" onclick="deleteVersion('${escapedFileName}', '${escapedVersionId}', ${isCurrentVersion})" title="Delete this version">
                     <i class="fas fa-trash"></i>
                     Delete
                   </button>
+                  ` : ''}
                 </div>
               </div>
             `;
@@ -2523,6 +2598,10 @@ Start typing your shared content here...
     }
 
     function uploadFiles(files) {
+      if (!CAN_EDIT) {
+        showNotification('Chế độ chỉ xem: bạn không thể tải tệp lên.', 'warning');
+        return;
+      }
       // Check if any files are larger than 45MB (leaving buffer for Cloudflare's 50MB limit)
       const CHUNK_SIZE = 45 * 1024 * 1024; // 45MB chunks
       let hasLargeFiles = false;
@@ -3164,6 +3243,7 @@ Start typing your shared content here...
 
     // Clipboard paste functionality for images
     document.addEventListener('paste', async function (e) {
+      if (!CAN_EDIT) return;
       const clipboardItems = e.clipboardData.items;
       if (imagePreviewOpen) {
         console.log('Image paste ignored because image preview modal is open.');
@@ -3299,6 +3379,10 @@ Start typing your shared content here...
       // Ctrl+Alt+Z for local undo
       if (e.ctrlKey && e.altKey && e.key === 'z') {
         e.preventDefault();
+        if (!CAN_EDIT) {
+          showNotification('Chế độ chỉ xem: bạn không thể thay đổi nội dung.', 'warning');
+          return;
+        }
         const previousVersion = localVersionControl.undo();
         if (previousVersion !== null) {
           textarea.value = previousVersion;
@@ -3317,6 +3401,10 @@ Start typing your shared content here...
       // Ctrl+Alt+Y for local redo
       if (e.ctrlKey && e.altKey && e.key === 'y') {
         e.preventDefault();
+        if (!CAN_EDIT) {
+          showNotification('Chế độ chỉ xem: bạn không thể thay đổi nội dung.', 'warning');
+          return;
+        }
         const nextVersion = localVersionControl.redo();
         if (nextVersion !== null) {
           textarea.value = nextVersion;
@@ -3335,7 +3423,11 @@ Start typing your shared content here...
       // Ctrl/Cmd + U for upload
       if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
         e.preventDefault();
-        if (!imagePreviewOpen) { // prevent triggering file dialog when preview open
+        if (!CAN_EDIT) {
+          showNotification('Chế độ chỉ xem: bạn không thể tải tệp lên.', 'warning');
+          return;
+        }
+        if (fileInput && !imagePreviewOpen) { // prevent triggering file dialog when preview open
           fileInput.click();
         }
       }

@@ -1,0 +1,35 @@
+<%- include('partials/head', { pageTitle: 'Đăng ký', narrow: true }) %>
+
+<section class="auth-card">
+  <h1>Đăng ký</h1>
+  <p class="muted small">Tài khoản mới được tạo với vai trò thành viên. Bạn có thể tự tạo môi trường riêng.</p>
+
+  <% if (error) { %>
+    <div class="alert error"><%= error %></div>
+  <% } %>
+
+  <form method="post" action="/register" class="stack">
+    <label class="field">
+      Tên đăng nhập
+      <input type="text" name="username" value="<%= username %>" autocomplete="username" required autofocus
+        pattern="[A-Za-z0-9._-]{3,32}" />
+    </label>
+    <label class="field">
+      Tên hiển thị
+      <input type="text" name="displayName" value="<%= displayName %>" autocomplete="name" />
+    </label>
+    <label class="field">
+      Mật khẩu (tối thiểu 8 ký tự)
+      <input type="password" name="password" autocomplete="new-password" required minlength="8" />
+    </label>
+    <label class="field">
+      Xác nhận mật khẩu
+      <input type="password" name="confirm" autocomplete="new-password" required minlength="8" />
+    </label>
+    <button class="btn primary" type="submit">Tạo tài khoản</button>
+  </form>
+
+  <p class="muted small" style="margin-top:16px;">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
+</section>
+
+<%- include('partials/foot') %>
