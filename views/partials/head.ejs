@@ -15,7 +15,7 @@
     <nav>
       <% if (typeof currentUser !== 'undefined' && currentUser) { %>
         <span class="nav-user">
-          <%= currentUser.displayName %>
+          <span class="nav-user-name"><%= currentUser.displayName %></span>
           <span class="badge <%= currentUser.role %>"><%= currentUser.role %></span>
         </span>
         <% if (currentUser.role === 'admin') { %>

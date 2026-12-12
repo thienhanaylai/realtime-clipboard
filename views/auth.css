@@ -478,3 +478,38 @@ table.data td select {
     transition: none !important;
   }
 }
+
+@media (max-width: 600px) {
+  .auth-nav {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .auth-nav nav {
+    gap: 10px;
+  }
+
+  .nav-user {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .nav-user-name {
+    display: inline-block;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+
+  .auth-main,
+  .auth-main.narrow {
+    width: calc(100% - 24px);
+    padding: 24px 0 56px;
+  }
+
+  .auth-card {
+    padding: 20px;
+  }
+}

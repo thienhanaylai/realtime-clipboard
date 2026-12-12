@@ -25,6 +25,43 @@
     <!-- Sidebar -->
     <div class="sidebar">
       <div class="sidebar-content">
+        <% if (currentUser || (typeof authEnabled !== 'undefined' && authEnabled)) { %>
+        <!-- Mobile Account Bar (mobile only) -->
+        <div class="mobile-account">
+          <% if (currentUser) { %>
+            <div class="mobile-account-info">
+              <i class="fas fa-user-circle"></i>
+              <span class="mobile-account-name" title="<%= currentUser.displayName %>"><%= currentUser.displayName %></span>
+              <span class="role-badge role-<%= accessRole %>"><%= accessRole %></span>
+            </div>
+            <div class="mobile-account-actions">
+              <% if (canManage) { %>
+                <a class="mobile-icon-btn" href="<%= environmentPath %>/access" title="Chia sẻ môi trường này" aria-label="Chia sẻ">
+                  <i class="fas fa-share-nodes"></i>
+                </a>
+              <% } %>
+              <% if (isAdmin) { %>
+                <a class="mobile-icon-btn" href="/admin" title="Quản trị hệ thống" aria-label="Quản trị">
+                  <i class="fas fa-shield-halved"></i>
+                </a>
+              <% } %>
+              <a class="mobile-icon-btn" href="/account" title="Tài khoản" aria-label="Tài khoản">
+                <i class="fas fa-gear"></i>
+              </a>
+              <form method="post" action="/logout" class="mobile-logout-form">
+                <button type="submit" class="mobile-icon-btn" title="Đăng xuất" aria-label="Đăng xuất">
+                  <i class="fas fa-right-from-bracket"></i>
+                </button>
+              </form>
+            </div>
+          <% } else { %>
+            <a class="mobile-login-btn" href="/login">
+              <i class="fas fa-right-to-bracket"></i> Đăng nhập
+            </a>
+          <% } %>
+        </div>
+        <% } %>
+
         <!-- Mobile Action Buttons Container -->
         <div class="mobile-action-buttons">
           <!-- Environment Switcher Button (Mobile Only) -->

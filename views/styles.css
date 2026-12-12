@@ -2861,3 +2861,176 @@ body.sidebar-collapsed .sidebar-toggle:hover {
   pointer-events: none !important;
 }
 
+
+/* ============================================================
+   Mobile account bar + responsive header compaction
+   ============================================================ */
+.mobile-account {
+  display: none;
+}
+
+.mobile-account-info {
+  display    : flex;
+  align-items: center;
+  gap        : 7px;
+  flex       : 1;
+  min-width  : 0;
+}
+
+.mobile-account-info > i {
+  color      : var(--accent-light-blue);
+  font-size  : 16px;
+  flex-shrink: 0;
+}
+
+.mobile-account-name {
+  font-weight  : 600;
+  font-size    : 13px;
+  color        : var(--text-primary);
+  white-space  : nowrap;
+  overflow     : hidden;
+  text-overflow: ellipsis;
+  min-width    : 0;
+}
+
+.mobile-account-actions {
+  display    : flex;
+  align-items: center;
+  gap        : 6px;
+  flex-shrink: 0;
+}
+
+.mobile-icon-btn {
+  width          : 32px;
+  height         : 32px;
+  display        : inline-flex;
+  align-items    : center;
+  justify-content: center;
+  padding        : 0;
+  border         : 1px solid var(--border-primary);
+  border-radius  : 8px;
+  background     : rgba(15, 23, 42, 0.55);
+  color          : var(--text-secondary);
+  font-size      : 13px;
+  text-decoration: none;
+  cursor         : pointer;
+  transition     : all 0.2s var(--ease-smooth);
+}
+
+.mobile-icon-btn:hover,
+.mobile-icon-btn:focus-visible {
+  color       : #fff;
+  border-color: var(--primary-blue);
+  background  : rgba(37, 99, 235, 0.28);
+}
+
+.mobile-logout-form {
+  margin : 0;
+  display: inline-flex;
+}
+
+.mobile-login-btn {
+  display        : flex;
+  align-items    : center;
+  justify-content: center;
+  gap            : 8px;
+  width          : 100%;
+  padding        : 9px 12px;
+  border-radius  : 9px;
+  background     : linear-gradient(135deg, var(--primary-blue), var(--accent-light-blue));
+  color          : #fff;
+  font-size      : 13px;
+  font-weight    : 600;
+  text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-account {
+    display    : flex;
+    align-items: center;
+    gap        : 8px;
+    margin-bottom: 10px;
+    padding    : 7px 10px;
+    border     : 1px solid var(--border-primary);
+    border-radius: 10px;
+    background : rgba(148, 163, 184, 0.08);
+    flex-shrink: 0;
+  }
+
+  .mobile-account .role-badge {
+    font-size     : 9px;
+    padding       : 1px 6px;
+    letter-spacing: 0.3px;
+    flex-shrink   : 0;
+  }
+
+  .readonly-banner {
+    padding    : 8px 12px;
+    font-size  : 12px;
+    line-height: 1.45;
+    gap        : 8px;
+    align-items: flex-start;
+  }
+
+  .readonly-banner i {
+    margin-top: 2px;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobile-account .role-badge {
+    display: none;
+  }
+
+  .mobile-icon-btn {
+    width : 30px;
+    height: 30px;
+  }
+}
+
+/* Compact the desktop editor header before it overflows */
+@media (min-width: 769px) and (max-width: 1240px) {
+  .editor-header {
+    padding: 12px 18px;
+    gap    : 10px;
+  }
+
+  .editor-header .env-switch-text,
+  .editor-header .history-btn-text {
+    display: none;
+  }
+
+  .editor-header .account-chip {
+    max-width: 170px;
+  }
+
+  .editor-header .env-switch-btn,
+  .editor-header .history-btn {
+    padding: 9px 11px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1000px) {
+  .editor-header .account-name {
+    display: none;
+  }
+
+  .editor-header .connection-status span {
+    display: none;
+  }
+
+  .editor-header .connection-status {
+    padding: 8px;
+  }
+
+  .editor-header .clear-btn,
+  .editor-header .logout-form .clear-btn {
+    font-size: 0;
+    padding  : 9px 11px;
+  }
+
+  .editor-header .clear-btn i,
+  .editor-header .logout-form .clear-btn i {
+    font-size: 13px;
+  }
+}

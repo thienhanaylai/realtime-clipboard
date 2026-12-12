@@ -3178,13 +3178,21 @@ const cleanupAllEmptyEnvironments = () => {
 
 setInterval(cleanupAllEmptyEnvironments, 5 * 60 * 1000); // Run every 5 minutes
 
-server.listen(port, host, () => {
-  console.log(`Server is running on http://${host}:${port}`);
-  if (host === '0.0.0.0') {
-    const localIP = getLocalIPAddress();
-    console.log(`Access it using http://${localIP}:${port}`);
-  }
-  console.log(`Data directory: ${dataDir}`);
-});
+// Only listen when this file is executed directly (`node server.js`). Tests
+// import the app and create their own ephemeral listener, which must not
+// collide with a running development server on port 8088.
+const isDirectRun = Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isDirectRun) {
+  server.listen(port, host, () => {
+    console.log(`Server is running on http://${host}:${port}`);
+    if (host === '0.0.0.0') {
+      const localIP = getLocalIPAddress();
+      console.log(`Access it using http://${localIP}:${port}`);
+    }
+    console.log(`Data directory: ${dataDir}`);
+  });
+}
 
 export default app; // Export the app for testing
