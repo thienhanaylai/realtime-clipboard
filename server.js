@@ -628,6 +628,13 @@ const io = new SocketIoServer(server);
 let nextHandler = null;
 
 async function startNext() {
+  // Server components call the Express JSON API over loopback. Point them at
+  // the port this process actually listens on (`-p` / PORT / default), not at
+  // a hard-coded 8088, so `node server.js -p 9000` keeps working.
+  if (!process.env.INTERNAL_BASE_URL) {
+    const loopback = host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host;
+    process.env.INTERNAL_BASE_URL = `http://${loopback}:${port}`;
+  }
   const { default: next } = await import('next');
   const nextApp = next({
     dev: process.env.NODE_ENV !== 'production',
@@ -3155,9 +3162,14 @@ io.use((socket, next) => {
   }
   const cookies = parseCookies((socket.handshake.headers && socket.handshake.headers.cookie) || '');
   const user = auth.verifySession(cookies[SESSION_COOKIE]);
-  if (!user) return next(new Error('unauthorized'));
+  const shareGrants = auth.readShareGrants(cookies[SHARE_COOKIE]);
+  // Share-link guests have no account but still need live text for the
+  // workspace they were invited to; resolveAccess validates every grant.
+  if (!user && Object.keys(shareGrants).length === 0) {
+    return next(new Error('unauthorized'));
+  }
   socket.user = user;
-  socket.shareGrants = auth.readShareGrants(cookies[SHARE_COOKIE]);
+  socket.shareGrants = shareGrants;
   next();
 });
 
