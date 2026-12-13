@@ -3492,3 +3492,37 @@ body.sidebar-collapsed .sidebar-toggle:hover {
     padding-bottom: 64px;
   }
 }
+
+/* Full-width bottom toggle without hover glow */
+@media (min-width: 769px) {
+  .sidebar-toggle {
+    width: calc(var(--sidebar-current-width, 30vw) - 36px);
+    min-width: 120px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #0c1f13, #07130b);
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: none;
+  }
+
+  .sidebar-toggle:hover {
+    transform: none;
+    box-shadow: none;
+    background: #16371f;
+    color: #e7f8ec;
+    border-color: rgba(150, 226, 175, 0.45);
+  }
+
+  body.sidebar-collapsed .sidebar-toggle {
+    width: 160px;
+    transform: none;
+  }
+
+  body.sidebar-collapsed .sidebar-toggle:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}

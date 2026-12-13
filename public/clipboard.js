@@ -2506,6 +2506,11 @@
       return `${Math.max(320, Math.round(window.innerWidth * 0.3))}px`;
     }
 
+    function syncSidebarWidthVar() {
+      const width = Math.round(sidebar.getBoundingClientRect().width);
+      document.documentElement.style.setProperty('--sidebar-current-width', `${width}px`);
+    }
+
     function toggleSidebar() {
       const isCollapsed = document.body.classList.contains('sidebar-collapsed');
 
@@ -2536,6 +2541,7 @@
           if (!document.body.classList.contains('sidebar-collapsed')) {
             sidebar.style.minWidth = '';
             sidebar.classList.remove('sidebar-transitioning');
+            syncSidebarWidthVar();
           }
         }, 300);
       } else {
@@ -2590,6 +2596,7 @@
           icon.className = isMobileLayout() ? 'fas fa-chevron-down' : 'fas fa-chevron-left';
         }
       }
+      syncSidebarWidthVar();
     }
 
     // Enhanced resizer with better performance for VNC and touch support for mobile
@@ -2637,6 +2644,7 @@
         }
 
         previousLayoutWasMobile = currentlyMobile;
+        syncSidebarWidthVar();
       }
     }
 
@@ -2645,7 +2653,10 @@
     window.addEventListener('resize', function () {
       // Debounce the resize event
       clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(resetSidebarStyles, 100);
+      resizeTimeout = setTimeout(() => {
+        resetSidebarStyles();
+        syncSidebarWidthVar();
+      }, 100);
     });
 
     // Mouse events for desktop (horizontal resize)
@@ -2685,6 +2696,7 @@
       const maxWidth = Math.min(1400, window.innerWidth * 0.78);
       const newWidth = Math.max(minWidth, Math.min(maxWidth, e.clientX));
       sidebar.style.width = newWidth + "px";
+      syncSidebarWidthVar();
     }
 
     // Mobile vertical resize with mouse
@@ -2749,6 +2761,7 @@
         localStorage.setItem('sidebarWidth', finalWidth);
         sidebar.setAttribute('data-last-width', finalWidth);
       }
+      syncSidebarWidthVar();
     }
 
     function stopResizeMobile() {
