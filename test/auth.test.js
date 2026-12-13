@@ -363,6 +363,10 @@ describe('Authentication, roles and share links', function () {
   it('restricts the admin panel to admins', async () => {
     const admin = await request('GET', '/admin', { jar: jars.admin });
     expect(admin.status).to.equal(200);
+    expect(admin.text).to.contain('Quản trị hệ thống');
+    expect(admin.text).to.contain('Liên kết chia sẻ');
+    expect(admin.text).to.contain('Cấu hình cơ sở dữ liệu');
+    expect(admin.text).to.contain('Cấu hình S3');
 
     const member = await request('GET', '/admin', { jar: jars.bob });
     expect(member.status).to.equal(403);

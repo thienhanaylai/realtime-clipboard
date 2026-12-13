@@ -60,15 +60,19 @@ const auth = createAuth({
 
 // Optional S3 storage for shared files. Only active when a bucket and
 // credentials are provided; otherwise uploads stay on the local disk.
-const s3 = createS3Storage({
-  endpoint: process.env.S3_ENDPOINT,
-  region: process.env.S3_REGION,
-  bucket: process.env.S3_BUCKET,
-  accessKeyId: process.env.S3_ACCESS_KEY_ID,
-  secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
-  forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
-  prefix: process.env.S3_PREFIX,
-});
+function buildS3Storage() {
+  return createS3Storage({
+    endpoint: process.env.S3_ENDPOINT,
+    region: process.env.S3_REGION,
+    bucket: process.env.S3_BUCKET,
+    accessKeyId: process.env.S3_ACCESS_KEY_ID,
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+    forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
+    prefix: process.env.S3_PREFIX,
+  });
+}
+
+let s3 = buildS3Storage();
 if (s3.enabled) {
   const info = s3.info();
   console.log(`[s3] File storage enabled (bucket: ${info.bucket}${info.endpoint ? `, endpoint: ${info.endpoint}` : ''})`);
@@ -1109,6 +1113,11 @@ app.get('/api/admin', (req, res) => {
       auth: auth.getStorageInfo(),
       files: s3.info(),
     },
+    system: {
+      node: process.version,
+      uptimeSeconds: Math.round(process.uptime()),
+      memoryMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+    },
   });
 });
 
@@ -1499,22 +1508,113 @@ app.post('/environments/:environment/create', (req, res) => {
 
 /* ------------------------------- admin panel ---------------------------- */
 
+function maskMongoUri(uri) {
+  if (!uri) return '';
+  return uri.replace(/\/\/([^/@]+)@/, '//***@');
+}
+
+function updateEnvFile(values) {
+  const file = path.join(__dirname, '.env');
+  const keys = new Set(Object.keys(values));
+  const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split(/\r?\n/) : [];
+  const next = lines.map((line) => {
+    const match = line.match(/^\s*([A-Z0-9_]+)\s*=/);
+    if (!match || !keys.has(match[1])) return line;
+    const key = match[1];
+    keys.delete(key);
+    return `${key}=${values[key] ?? ''}`;
+  });
+  for (const key of keys) next.push(`${key}=${values[key] ?? ''}`);
+  fs.writeFileSync(file, `${next.join('\n').replace(/\n+$/, '')}\n`, { mode: 0o600 });
+}
+
+function adminShareList(req) {
+  const shares = [];
+  for (const env of auth.listEnvironments()) {
+    const owner = env.ownerId ? auth.findUserById(env.ownerId) : null;
+    for (const share of auth.listShares(env.name)) {
+      const creator = share.createdBy ? auth.findUserById(share.createdBy) : null;
+      shares.push({
+        ...share,
+        environment: env.name,
+        ownerName: owner
+          ? owner.displayName || owner.username
+          : env.ownerId && env.ownerId.startsWith('guest_')
+            ? 'Khách (dùng ngay)'
+            : '—',
+        createdByName: creator
+          ? creator.displayName || creator.username
+          : share.createdBy && share.createdBy.startsWith('guest_')
+            ? 'Khách (dùng ngay)'
+            : '—',
+        url: `${currentBaseUrl(req)}/s/${encodeURIComponent(share.slug || share.token)}`,
+        expired: Boolean(share.expiresAt && Date.parse(share.expiresAt) <= Date.now()),
+        exhausted: Boolean(share.maxUses && share.uses >= share.maxUses),
+      });
+    }
+  }
+  return shares.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
+
 function adminContext(req, extra = {}) {
+  const shares = adminShareList(req);
   const environments = auth.listEnvironments()
     .map((env) => {
       const owner = env.ownerId ? auth.findUserById(env.ownerId) : null;
       return {
         ...env,
-        ownerName: owner ? owner.displayName || owner.username : '—',
+        ownerName: owner
+          ? owner.displayName || owner.username
+          : env.ownerId && env.ownerId.startsWith('guest_')
+            ? 'Khách (dùng ngay)'
+            : '—',
         memberCount: Object.keys(env.members).length,
-        shareCount: auth.listShares(env.name).length,
+        shareCount: shares.filter((share) => share.environment === env.name).length,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  const users = auth.listUsers().map((user) => ({
+    ...user,
+    ownedEnvironmentCount: environments.filter((env) => env.ownerId === user.id).length,
+    shareCount: shares.filter((share) => share.createdBy === user.id).length,
+  }));
+
+  const activeShares = shares.filter(
+    (share) => !share.disabled && !share.expired && !share.exhausted
+  ).length;
+
   return {
-    users: auth.listUsers(),
+    users,
     environments,
+    shares,
+    stats: {
+      users: users.length,
+      admins: users.filter((user) => user.role === 'admin').length,
+      disabledUsers: users.filter((user) => user.disabled).length,
+      environments: environments.length,
+      guestEnvironments: environments.filter((env) => String(env.ownerId || '').startsWith('guest_'))
+        .length,
+      shares: shares.length,
+      activeShares,
+    },
+    config: {
+      mongo: {
+        uri: maskMongoUri(process.env.MONGODB_URI || ''),
+        dbName: process.env.MONGODB_DB || 'realtime_clipboard',
+      },
+      s3: {
+        endpoint: process.env.S3_ENDPOINT || '',
+        region: process.env.S3_REGION || '',
+        bucket: process.env.S3_BUCKET || '',
+        accessKeyId: process.env.S3_ACCESS_KEY_ID
+          ? `${process.env.S3_ACCESS_KEY_ID.slice(0, 4)}••••`
+          : '',
+        hasSecret: Boolean(process.env.S3_SECRET_ACCESS_KEY),
+        forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
+        prefix: process.env.S3_PREFIX || '',
+      },
+    },
     ok: req.query.ok || null,
     error: req.query.err || null,
     ...extra,
@@ -1587,6 +1687,80 @@ app.post('/admin/environments/:environment/owner', (req, res) => {
   }
   auth.setEnvironmentOwner(env, ownerId || null);
   redirectWith(res, '/admin', 'ok', `Đã cập nhật chủ sở hữu môi trường ${env}.`);
+});
+
+app.post('/admin/shares/:environment/:shareId/delete', (req, res) => {
+  const env = sanitizeFilename(req.params.environment) || 'default';
+  try {
+    auth.deleteShare(env, req.params.shareId);
+    redirectWith(res, '/admin', 'ok', `Đã thu hồi liên kết trong môi trường ${env}.`);
+  } catch (error) {
+    redirectWith(res, '/admin', 'err', authErrorMessage(error, 'Không thu hồi được liên kết.'));
+  }
+});
+
+app.post('/admin/storage', (req, res) => {
+  const body = req.body || {};
+  const form = body.form === 'mongo' ? 'mongo' : body.form === 's3' ? 's3' : '';
+  if (!form) {
+    return redirectWith(res, '/admin', 'err', 'Cấu hình không hợp lệ.');
+  }
+
+  const values = {};
+  if (form === 'mongo') {
+    if (body.disableMongo === '1') {
+      values.MONGODB_URI = '';
+      values.MONGODB_DB = body.mongoDb?.trim() || process.env.MONGODB_DB || 'realtime_clipboard';
+    } else {
+      const uri = String(body.mongoUri || '').trim();
+      if (!/^mongodb(\+srv)?:\/\/.+/.test(uri)) {
+        return redirectWith(res, '/admin', 'err', 'Chuỗi kết nối MongoDB không hợp lệ.');
+      }
+      values.MONGODB_URI = uri;
+      values.MONGODB_DB = String(body.mongoDb || '').trim() || 'realtime_clipboard';
+    }
+    Object.assign(process.env, values);
+    updateEnvFile(values);
+    return redirectWith(
+      res,
+      '/admin',
+      'ok',
+      'Đã lưu cấu hình MongoDB vào .env. Khởi động lại server để áp dụng.'
+    );
+  }
+
+  if (body.clearS3 === '1') {
+    values.S3_ENDPOINT = '';
+    values.S3_REGION = '';
+    values.S3_BUCKET = '';
+    values.S3_ACCESS_KEY_ID = '';
+    values.S3_SECRET_ACCESS_KEY = '';
+    values.S3_FORCE_PATH_STYLE = 'false';
+    values.S3_PREFIX = '';
+  } else {
+    values.S3_ENDPOINT = String(body.s3Endpoint || '').trim();
+    values.S3_REGION = String(body.s3Region || '').trim();
+    values.S3_BUCKET = String(body.s3Bucket || '').trim();
+    values.S3_FORCE_PATH_STYLE = body.s3ForcePathStyle === '1' ? 'true' : 'false';
+    values.S3_PREFIX = String(body.s3Prefix || '').trim();
+    const accessKeyId = String(body.s3AccessKeyId || '').trim();
+    const secretAccessKey = String(body.s3SecretAccessKey || '').trim();
+    if (accessKeyId) values.S3_ACCESS_KEY_ID = accessKeyId;
+    if (secretAccessKey) values.S3_SECRET_ACCESS_KEY = secretAccessKey;
+  }
+
+  Object.assign(process.env, values);
+  updateEnvFile(values);
+  s3 = buildS3Storage();
+  const info = s3.info();
+  redirectWith(
+    res,
+    '/admin',
+    'ok',
+    info.enabled
+      ? `Đã lưu cấu hình S3 cho bucket ${info.bucket}.`
+      : 'Đã lưu cấu hình. S3 đang tắt vì thiếu bucket hoặc thông tin đăng nhập.'
+  );
 });
 
 /* ------------------------------- sharing & permissions ------------------ */
