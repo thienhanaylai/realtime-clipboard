@@ -4771,3 +4771,87 @@ html[data-theme="light"] .section-title {
   -webkit-text-fill-color: #0968c9 !important;
   color: #0968c9 !important;
 }
+
+/* Connection state in the editor header (moved out of the site header). */
+.editor-header .editor-connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.1);
+  background-image: none;
+  background-clip: border-box;
+  color: #86efac;
+  -webkit-text-fill-color: currentColor;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.editor-header .editor-connection-status span {
+  display: inline !important;
+}
+
+.editor-header .editor-connection-status .status-dot {
+  width: 8px;
+  height: 8px;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
+  animation: none;
+}
+
+.editor-header .editor-connection-status.reconnecting {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fcd34d;
+}
+
+.editor-header .editor-connection-status.reconnecting .status-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+
+.editor-header .editor-connection-status.offline {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
+}
+
+.editor-header .editor-connection-status.offline .status-dot {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
+html[data-theme="light"] .editor-header .editor-connection-status {
+  border-color: rgba(22, 163, 74, 0.28);
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+}
+
+html[data-theme="light"] .editor-header .editor-connection-status .status-dot {
+  background: #16a34a;
+}
+
+html[data-theme="light"] .editor-header .editor-connection-status.reconnecting {
+  border-color: rgba(217, 119, 6, 0.3);
+  background: rgba(217, 119, 6, 0.1);
+  color: #b45309;
+}
+
+html[data-theme="light"] .editor-header .editor-connection-status.reconnecting .status-dot {
+  background: #d97706;
+}
+
+html[data-theme="light"] .editor-header .editor-connection-status.offline {
+  border-color: rgba(220, 38, 38, 0.3);
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+}
+
+html[data-theme="light"] .editor-header .editor-connection-status.offline .status-dot {
+  background: #dc2626;
+}

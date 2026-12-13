@@ -70,21 +70,11 @@ html[data-theme="light"] {
   --color-rose-400: #dc2626;
 }
 
-/* The site header stays navy in light mode, like the reference app. */
+/* In light mode the site header follows the light surfaces too. */
 html[data-theme="light"] .app-header {
-  color: #f1f6fb;
-  --color-slate-950: #05080d;
-  --color-slate-900: #0b1017;
-  --color-slate-800: #121a24;
-  --color-slate-700: #1b2632;
-  --color-slate-600: #2a3a4a;
-  --color-slate-500: #5f7185;
-  --color-slate-400: #8fa3b8;
-  --color-slate-300: #c2d2e2;
-  --color-slate-200: #dbe7f2;
-  --color-slate-100: #f1f6fb;
-  --color-blue-100: #cfe8ff;
-  --color-blue-300: #7cc4ff;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(148, 163, 184, 0.3);
 }
 
 html[data-theme="light"] body {

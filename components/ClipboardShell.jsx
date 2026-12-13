@@ -79,22 +79,6 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         <i className="fas fa-history text-blue-300" />
         <span className="header-action-label">Lịch sử</span>
       </button>
-      <div className="connection-status" title="Trạng thái kết nối">
-        <div className="status-dot" />
-        <span>Đã kết nối</span>
-      </div>
-      {canEdit && (
-        <button
-          type="button"
-          onClick={() => window.clearClipboard?.()}
-          title="Xoá toàn bộ nội dung"
-          aria-label="Xoá toàn bộ nội dung"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 text-xs font-semibold text-rose-200 transition hover:border-rose-400/60 hover:bg-rose-500/20"
-        >
-          <i className="fas fa-eraser" />
-          <span className="header-action-label">Xoá</span>
-        </button>
-      )}
     </div>
   );
 
@@ -402,9 +386,10 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
                   <i className="fas fa-keyboard" />
                   Trình soạn thảo
                 </div>
-                <span className="hidden text-xs font-medium text-slate-500 sm:inline">
-                  Đồng bộ thời gian thực
-                </span>
+                <div className="connection-status editor-connection-status" title="Trạng thái kết nối">
+                  <div className="status-dot" />
+                  <span>Đã kết nối</span>
+                </div>
               </div>
 
               <EditorTabs
