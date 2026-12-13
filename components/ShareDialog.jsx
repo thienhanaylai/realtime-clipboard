@@ -130,7 +130,17 @@ export default function ShareDialog({
                   <p className="text-xs font-semibold text-emerald-300">
                     {createdUpload ? 'Đã tạo liên kết nhận tệp' : 'Đã tạo liên kết'}
                   </p>
-                  <p className="mt-2 break-all font-mono text-[11px] text-slate-200">{createdUrl}</p>
+                  <div className="mt-2 flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-slate-950/60 py-1.5 pl-3 pr-1.5">
+                    <input
+                      readOnly
+                      value={createdUrl}
+                      onFocus={(event) => event.target.select()}
+                      spellCheck={false}
+                      aria-label="Liên kết chia sẻ"
+                      className="min-w-0 flex-1 truncate bg-transparent font-mono text-[11px] text-slate-200 outline-none"
+                    />
+                    <CopyButton value={createdUrl} iconOnly label="Sao chép liên kết" />
+                  </div>
                   {createdExpiry && (
                     <p className="mt-2 text-[11px] text-slate-400">
                       Hết hạn: {new Date(createdExpiry).toLocaleString('vi-VN')}
@@ -143,13 +153,12 @@ export default function ShareDialog({
                     </p>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <CopyButton value={createdUrl} label="Sao chép liên kết" />
+                <div className="grid grid-cols-2 gap-2">
                   <a
                     href={createdUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-md border border-slate-700 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+                    className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
                   >
                     Mở thử
                   </a>
@@ -160,7 +169,7 @@ export default function ShareDialog({
                       setSlug('');
                       setError('');
                     }}
-                    className="rounded-md border border-slate-700 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+                    className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
                   >
                     Tạo liên kết khác
                   </button>
@@ -248,7 +257,7 @@ export default function ShareDialog({
                       type="submit"
                       value="share"
                       disabled={busy}
-                      className="w-full rounded-lg bg-blue-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2"
+                      className="h-10 w-full rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {busy ? 'Đang tạo…' : 'Tạo liên kết'}
                     </button>
@@ -256,7 +265,7 @@ export default function ShareDialog({
                       type="submit"
                       value="upload"
                       disabled={busy}
-                      className="w-full rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-3 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2"
+                      className="h-10 w-full rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       Tạo link nhận tệp
                     </button>
@@ -265,7 +274,7 @@ export default function ShareDialog({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full rounded-lg bg-blue-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2"
+                    className="h-10 w-full rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {busy ? 'Đang tạo…' : 'Tạo liên kết'}
                   </button>
