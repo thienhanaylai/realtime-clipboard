@@ -27,6 +27,14 @@ import { createMailer } from './lib/mailer.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const APP_VERSION = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+})();
+
 // Optional local configuration. Real environment variables keep precedence.
 try {
   process.loadEnvFile?.(path.join(__dirname, '.env'));
@@ -53,6 +61,20 @@ if (!fs.existsSync(dataDir)) {
 const authEnabled = process.env.AUTH_ENABLED !== 'false';
 const registrationEnabled = process.env.ALLOW_REGISTRATION !== 'false';
 const mongoUri = process.env.MONGODB_URI || '';
+// Docker always runs in production mode. Require an explicit database target
+// there so a missing .env cannot silently fall back to local JSON files.
+const productionRequiresMongo =
+  process.env.NODE_ENV === 'production' &&
+  !mongoUri &&
+  process.env.ALLOW_JSON_STORAGE !== 'true';
+
+function reportMissingMongo() {
+  console.error('[db] MONGODB_URI is required when NODE_ENV=production.');
+  console.error('[db] Use MongoDB Atlas, or start the bundled MongoDB with:');
+  console.error('[db]   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d');
+  console.error('[db] For a throwaway instance only, set ALLOW_JSON_STORAGE=true.');
+}
+
 const auth = createAuth({
   dataDir,
   enabled: authEnabled,
@@ -650,6 +672,21 @@ const storage = multer.diskStorage({
 });
 
 const app = express();
+
+// Behind Cloudflare Tunnel/nginx, Express must read X-Forwarded-For or every
+// client shares the tunnel's IP and the login/reset rate limits collide.
+const trustProxy = String(process.env.TRUST_PROXY || '').trim();
+if (trustProxy) {
+  const value =
+    /^\d+$/.test(trustProxy)
+      ? Number(trustProxy)
+      : trustProxy === 'true'
+        ? true
+        : trustProxy;
+  app.set('trust proxy', value);
+  console.log(`[config] Trust proxy: ${trustProxy}`);
+}
+
 const server = http.createServer(app);
 const io = new SocketIoServer(server);
 
@@ -865,6 +902,11 @@ app.use((req, res, next) => {
     !req.user &&
     !((hasShareGrants || hasGuestGrants) && !accountOnlyPath)
   ) {
+    // A browser, curl or an uptime monitor asking for the homepage should get
+    // the login page instead of a JSON error. API clients keep the JSON 401.
+    if (p === '/' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return res.redirect('/login?next=%2F');
+    }
     if (!wantsHtml(req)) {
       res.status(401).json({
         error: 'Authentication required',
@@ -1250,6 +1292,7 @@ app.get('/api/admin', (req, res) => {
       files: s3.info(),
     },
     system: {
+      version: APP_VERSION,
       node: process.version,
       uptimeSeconds: Math.round(process.uptime()),
       memoryMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
@@ -4109,17 +4152,71 @@ setInterval(cleanupAllEmptyEnvironments, 5 * 60 * 1000); // Run every 5 minutes
 const isDirectRun = Boolean(process.argv[1]) &&
   path.resolve(process.argv[1]) === path.resolve(__filename);
 
-if (isDirectRun) {
+async function runCreateAdmin() {
+  const flag = args['create-admin'] ?? args.createAdmin;
+  const username = String((typeof flag === 'string' ? flag : args.username) || '').trim();
+  const password = String(args.password || args._[0] || '');
+  const email = String(args.email || '').trim();
+  const displayName = String(args['display-name'] || args.name || '').trim();
+
+  if (!username || !password) {
+    console.error('Usage: node server.js --create-admin <username> <password> [--email <email>] [--display-name <name>]');
+    console.error('   or: node server.js --create-admin --username <username> --password <password>');
+    process.exit(1);
+  }
+
+  if (productionRequiresMongo) {
+    reportMissingMongo();
+    process.exit(1);
+  }
+
+  await auth.init();
+  if (auth.findUserByUsername(username)) {
+    throw new Error(`Tài khoản "${username}" đã tồn tại.`);
+  }
+
+  const user = auth.createUser({ username, password, email, displayName, role: 'admin' });
+  // The first administrator owns the default environment; if it already has
+  // an owner this leaves that ownership unchanged.
+  auth.ensureEnvironment('default', user.id);
+  await auth.flush();
+
+  console.log(`[admin] Created administrator "${user.username}".`);
+  console.log(`[admin] Username: ${user.username}`);
+  console.log(`[admin] Password: ${password}`);
+  if (user.email) console.log(`[admin] Email: ${user.email}`);
+  console.log('[admin] Open /login and change the password after the first sign-in.');
+}
+
+const wantsCreateAdmin = Boolean(args['create-admin'] || args.createAdmin);
+
+if (isDirectRun && wantsCreateAdmin) {
+  runCreateAdmin()
+    .then(() => process.exit(0))
+    .catch((error) => {
+      console.error('[admin]', error.message);
+      process.exit(1);
+    });
+} else if (isDirectRun) {
   (async () => {
+    if (productionRequiresMongo) {
+      reportMissingMongo();
+      process.exit(1);
+    }
     try {
       await auth.init();
     } catch (error) {
       console.error('Failed to initialise the database:', error.message);
-      console.error('Check MONGODB_URI / MONGODB_DB and make sure MongoDB is running.');
+      if (mongoUri) {
+        console.error('Check MONGODB_URI, the Atlas Network Access allowlist (server public IP), and the cluster status.');
+      } else {
+        console.error('Check MONGODB_URI / MONGODB_DB or set ALLOW_JSON_STORAGE=true for local testing.');
+      }
       process.exit(1);
     }
     await startNext();
     server.listen(port, host, () => {
+      console.log(`AnySync v${APP_VERSION}`);
       console.log(`Server is running on http://${host}:${port}`);
       if (host === '0.0.0.0') {
         const localIP = getLocalIPAddress();

@@ -111,14 +111,17 @@ React 19 + Tailwind CSS 4
 
 ### Cài đặt trực tiếp
 
+Repo là **private**. Trên server mới, dùng SSH deploy key hoặc PAT (không ghi token vào lịch sử shell):
+
 ```bash
-git clone https://github.com/thienhanaylai/realtime-clipboard.git
+git clone git@github.com:thienhanaylai/realtime-clipboard.git
+# hoặc: git clone https://<TOKEN>@github.com/thienhanaylai/realtime-clipboard.git
 cd realtime-clipboard
 npm install
 cp .env.example .env
 ```
 
-Mở `.env` và điền cấu hình cần dùng. Có thể để trống MongoDB/S3/email để chạy ở chế độ đơn giản nhất.
+Mở `.env` và điền cấu hình cần dùng. Khi chạy trực tiếp bằng `npm start` (không đặt `NODE_ENV=production`), có thể để trống MongoDB để dùng JSON trong `DATA_DIR/auth`; production bắt buộc có MongoDB, trừ khi đặt `ALLOW_JSON_STORAGE=true` cho môi trường thử nghiệm.
 
 ```bash
 npm start
@@ -128,9 +131,11 @@ Mở [http://localhost:8088](http://localhost:8088). Lần đầu truy cập, An
 
 Chạy production:
 
+Production cần `MONGODB_URI` (Atlas hoặc MongoDB tự host):
+
 ```bash
 npm run build
-NODE_ENV=production npm start
+MONGODB_URI='mongodb+srv://...' NODE_ENV=production npm start
 ```
 
 PowerShell:
@@ -144,22 +149,29 @@ npm start
 
 ## Docker
 
-Docker Compose khởi động AnySync cùng MongoDB 8:
+Compose mặc định chỉ chạy **app** và dùng MongoDB bên ngoài (Atlas hoặc server Mongo riêng). Toàn bộ biến trong `.env` được truyền vào container qua `env_file`, không cần sửa compose khi thêm cấu hình mới.
 
 ```bash
 cp .env.example .env
-# sửa .env trước khi khởi động
+# sửa MONGODB_URI, MONGODB_DB, COOKIE_SECURE... trước khi chạy
 docker compose up -d --build
 ```
 
-Mở [http://localhost:8088](http://localhost:8088).
+Mở [http://localhost:8088](http://localhost:8088). Mặc định cổng chỉ bind `127.0.0.1` để dùng với Cloudflare Tunnel/nginx; đặt `BIND_ADDR=0.0.0.0` nếu muốn truy cập trực tiếp trong LAN.
 
 | Thành phần | Mặc định | Ghi chú |
 | --- | --- | --- |
-| Cổng ứng dụng | `8088` | Đổi bằng `APP_PORT` nếu bị chiếm |
-| MongoDB | `mongo:27017` | Chỉ trong mạng nội bộ Docker |
-| Dữ liệu ứng dụng | volume `clipboard-data` | Lưu `DATA_DIR` |
-| Dữ liệu MongoDB | volume `mongo-data` | Lưu database |
+| Cổng ứng dụng | `127.0.0.1:8088` | Đổi bằng `BIND_ADDR` / `APP_PORT` |
+| MongoDB | ngoài container | `MONGODB_URI` bắt buộc trong production |
+| Dữ liệu ứng dụng | volume `anysync_clipboard-data` | Mount tại `/app/data` |
+
+Nếu chưa có MongoDB bên ngoài, chạy thêm MongoDB tự host:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+```
+
+Compose local đặt `MONGODB_URI=mongodb://mongo:27017` và thêm volume `mongo-data`. Image `mongo:8` cần CPU có **AVX**; máy cũ bị `exit 132` thì đặt `MONGO_IMAGE=mongo:4.4` trong `.env`.
 
 Lệnh thường dùng:
 
@@ -167,16 +179,97 @@ Lệnh thường dùng:
 docker compose logs -f app
 docker compose ps
 docker compose down
-docker compose down -v   # xoá luôn dữ liệu
-```
-
-Đổi cổng máy chủ:
-
-```bash
+docker compose down -v   # xoá luôn volume dữ liệu
 APP_PORT=9090 docker compose up -d
 ```
 
 MongoDB và S3 được đọc từ `.env` **trước khi** container khởi động. Trang `/admin` chỉ hiển thị trạng thái, không cho sửa cấu hình.
+
+### Tạo admin đầu tiên không cần trình duyệt
+
+Khi container đã chạy:
+
+```bash
+docker compose exec app node server.js --create-admin admin 'MatKhauManh123' --email admin@example.com
+```
+
+Lệnh tạo tài khoản `role: admin`, gán môi trường `default` nếu chưa có chủ, in tên đăng nhập/mật khẩu và thoát. Nếu username đã tồn tại, lệnh trả mã lỗi `1`.
+
+## Triển khai Linux + Atlas + Cloudflare Tunnel
+
+Quy trình đã kiểm tra trên Ubuntu, Docker Engine 29 / Compose v5, domain `https://anysync.io.vn` trỏ qua `cloudflared` về `http://localhost:8088`.
+
+### 1. Atlas
+
+1. Tạo cluster Atlas và database `realtime_clipboard`.
+2. Vào **Network Access**, thêm public IP của server dưới dạng `/32`. Nếu không thêm, app sẽ báo `Server selection timed out`.
+3. Lấy connection string `mongodb+srv://...` và URL-encode ký tự đặc biệt trong mật khẩu.
+
+### 2. Cấu hình `.env`
+
+```dotenv
+MONGODB_URI=mongodb+srv://user:password@cluster0.xxxxx.mongodb.net/
+MONGODB_DB=realtime_clipboard
+
+BIND_ADDR=127.0.0.1
+APP_PORT=8088
+COOKIE_SECURE=true
+TRUST_PROXY=1
+
+RESEND_API_KEY=re_...
+RESEND_FROM=AnySync <no-reply@anysync.io.vn>
+```
+
+- `TRUST_PROXY=1` cho một lớp `cloudflared`; dùng `2` nếu thêm nginx phía trước app.
+- Chỉ bật `TRUST_PROXY` khi thật sự có proxy, vì header `X-Forwarded-For` có thể bị giả mạo.
+- `COOKIE_SECURE=true` chỉ bật sau khi trình duyệt đã truy cập bằng HTTPS.
+
+### 3. Khởi động
+
+```bash
+git clone git@github.com:thienhanaylai/realtime-clipboard.git
+cd realtime-clipboard
+cp .env.example .env
+# sửa .env như trên
+docker compose up -d --build
+docker compose exec app node server.js --create-admin admin 'MatKhauManh123' --email admin@example.com
+```
+
+Kiểm tra nhanh:
+
+```bash
+curl -fsS http://127.0.0.1:8088/ping
+docker compose ps
+docker compose logs --tail=100 app
+```
+
+### 4. Cloudflare Tunnel
+
+Trong dashboard Cloudflare hoặc `config.yml` của `cloudflared`, thêm public hostname:
+
+```yaml
+- hostname: anysync.io.vn
+  service: http://localhost:8088
+```
+
+Không mở cổng `8088` ra Internet. Sau khi tunnel chạy, mở `https://anysync.io.vn/login`. Healthcheck/monitor nên dùng `/ping` (trả `200` công khai) thay vì `/`, vì `/` chuyển người chưa đăng nhập tới `/login`.
+
+### 5. Sao lưu
+
+Dữ liệu nằm ở hai nơi: tài khoản/liên kết trong MongoDB và tệp trong volume `anysync_clipboard-data`.
+
+```bash
+# Atlas: dùng mongodump với connection string
+mongodump --uri="mongodb+srv://..." --db=realtime_clipboard --out=./backup-mongo
+
+# Volume tệp
+docker run --rm \
+  -v anysync_clipboard-data:/data:ro \
+  -v "$PWD/backup-files":/backup \
+  alpine tar czf /backup/clipboard-data.tar.gz -C /data .
+```
+
+Khôi phục bằng `mongorestore` và giải nén volume tương ứng. Nên sao lưu định kỳ cả hai.
 
 ## Cấu hình
 
@@ -192,17 +285,22 @@ AnySync đọc `.env` một lần khi khởi động. Sau khi sửa, cần khở
 | `AUTH_ENABLED` | `true` | `false` để tắt đăng nhập (chỉ dùng khi thử nghiệm) |
 | `ALLOW_REGISTRATION` | `true` | `false` để đóng đăng ký công khai |
 | `COOKIE_SECURE` | `false` | Đặt `true` khi chạy sau HTTPS |
+| `TRUST_PROXY` | trống | Số hop proxy tin cậy: `1` cho cloudflared, `2` cho Cloudflare + nginx |
+| `ALLOW_JSON_STORAGE` | `false` | Chỉ dùng khi thử nghiệm: cho phép lưu JSON nếu thiếu MongoDB trong production |
+| `BIND_ADDR` | `127.0.0.1` | Địa chỉ bind cổng Docker; `0.0.0.0` để mở trong LAN |
 | `APP_PORT` | `8088` | Cổng công khai của Docker Compose |
 
 ### MongoDB
 
 | Biến | Mặc định | Mô tả |
 | --- | --- | --- |
-| `MONGODB_URI` | trống | Ví dụ `mongodb://127.0.0.1:27017` |
+| `MONGODB_URI` | bắt buộc khi production | Atlas `mongodb+srv://...` hoặc `mongodb://127.0.0.1:27017` |
 | `MONGODB_DB` | `realtime_clipboard` | Tên database |
+| `MONGO_IMAGE` | `mongo:8` | Image cho `docker-compose.local.yml`; dùng `mongo:4.4` nếu CPU thiếu AVX |
 
-- Trong Docker, nếu để trống `MONGODB_URI`, ứng dụng dùng `mongodb://mongo:27017`.
-- Ngoài Docker, để trống sẽ lưu JSON trong `DATA_DIR/auth`.
+- Docker/production **không tự fallback** sang MongoDB trong container. Thiếu `MONGODB_URI` thì app dừng với hướng dẫn; dùng `docker-compose.local.yml` nếu muốn MongoDB tự host.
+- Với Atlas, phải thêm IP public của server vào **Network Access** trước khi khởi động.
+- Chạy trực tiếp không đặt `NODE_ENV=production` có thể dùng JSON trong `DATA_DIR/auth`; đặt `ALLOW_JSON_STORAGE=true` nếu thật sự cần JSON trong production.
 - Khi MongoDB trống và đã có dữ liệu JSON, AnySync tự nhập một lần.
 - Khoá ký phiên cũng được lưu trong MongoDB, nên phiên đăng nhập không mất khi đổi máy.
 
@@ -244,6 +342,19 @@ node server.js --port 9000
 node server.js --host 127.0.0.1
 node server.js --datadir /srv/anysync-data
 ```
+
+Tạo quản trị viên không cần mở trình duyệt:
+
+```bash
+node server.js --create-admin admin 'MatKhauManh123' --email admin@example.com
+# hoặc
+node server.js --create-admin --username admin --password 'MatKhauManh123'
+
+# Trong Docker
+docker compose exec app node server.js --create-admin admin 'MatKhauManh123'
+```
+
+Lệnh trả mã `1` nếu username đã tồn tại. Mật khẩu chỉ được in trong phần tổng kết của lần tạo đầu tiên; hãy đổi lại sau khi đăng nhập.
 
 ## Sử dụng
 
@@ -376,7 +487,8 @@ realtime-clipboard/
 ├── test/                 # Mocha + Chai
 ├── server.js             # Express, Socket.IO, xác thực, API
 ├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml          # app + MongoDB bên ngoài (Atlas)
+├── docker-compose.local.yml    # thêm MongoDB tự host
 └── .env.example
 ```
 
@@ -407,9 +519,10 @@ npx mocha --timeout 20000 --exit
 - Liên kết chia sẻ có token ngẫu nhiên, thời hạn, số lượt và có thể thu hồi.
 - Giới hạn đăng nhập và yêu cầu OTP được áp dụng phía máy chủ.
 - Khi chạy công khai, hãy đặt sau HTTPS (Caddy/Nginx/Cloudflare) rồi bật `COOKIE_SECURE=true`.
+- Sau proxy, đặt `TRUST_PROXY` đúng số hop để rate limit dùng IP thật. Không bật nếu client kết nối trực tiếp.
 - Không commit `.env`, dữ liệu trong `data/`, log hay khoá bí mật.
 - Tệp tải lên được phục vụ cùng tên miền; không nên mở công khai các tệp HTML/SVG do người lạ tải lên nếu chưa có biện pháp cách ly.
-- Nên sao lưu MongoDB và volume `clipboard-data` định kỳ.
+- Nên sao lưu MongoDB (Atlas `mongodump`) và volume `anysync_clipboard-data` định kỳ.
 
 ## Khắc phục sự cố
 
@@ -425,9 +538,28 @@ lsof -i :8088
 Get-NetTCPConnection -LocalPort 8088
 ```
 
-**MongoDB báo lỗi kết nối**
+**Không clone được repo private**
 
-Kiểm tra `MONGODB_URI`, dịch vụ Mongo đã chạy chưa và cổng 27017 có mở trong mạng Docker không.
+Dùng SSH deploy key hoặc PAT có quyền đọc. Kiểm tra bằng `ssh -T git@github.com` trước khi `git clone`.
+
+**MongoDB báo lỗi kết nối / server selection timed out**
+
+- Kiểm tra `MONGODB_URI` và `MONGODB_DB`.
+- Với Atlas, thêm IP public của server vào **Network Access** (`/32`).
+- Nếu dùng MongoDB trong Docker, chạy kèm `-f docker-compose.local.yml`.
+- Production thiếu `MONGODB_URI` sẽ dừng ngay; đây là chủ ý, không còn fallback `mongo:27017`.
+
+**Container mongo lặp restart, exit 132**
+
+CPU không có AVX. Dùng Atlas hoặc đặt `MONGO_IMAGE=mongo:4.4` trong `.env` trước khi chạy compose local.
+
+**`curl /` trả 302 thay vì 401**
+
+Đúng thiết kế: người chưa đăng nhập được chuyển tới `/login`. Dùng `/ping` cho uptime monitor/healthcheck.
+
+**Cloudflare Tunnel trả 502**
+
+Kiểm tra app đang nghe đúng cổng (`docker compose ps`), `BIND_ADDR=127.0.0.1`, và `service: http://localhost:8088` trong cấu hình tunnel. Không cần publish `0.0.0.0`.
 
 **Không nhận được email OTP**
 

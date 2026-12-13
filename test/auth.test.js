@@ -107,6 +107,7 @@ describe('Authentication, roles and share links', function () {
         COOKIE_SECURE: 'false',
         // Keep tests on the JSON store inside the temporary data directory.
         MONGODB_URI: '',
+        ALLOW_JSON_STORAGE: 'true',
         S3_BUCKET: '',
         // Password reset emails are written to the child log in tests.
         RESEND_API_KEY: '',
@@ -335,6 +336,12 @@ describe('Authentication, roles and share links', function () {
     const res = await request('GET', '/demo/files?json=true', { jar: jars.anon, html: false });
     expect(res.status).to.equal(401);
     expect(res.text).to.contain('Authentication required');
+  });
+
+  it('redirects non-browser homepage requests to the login page', async () => {
+    const res = await request('GET', '/', { jar: jars.anon, html: false });
+    expect(res.status).to.equal(302);
+    expect(res.location).to.equal('/login?next=%2F');
   });
 
   it('registers a member who cannot read the admin environment', async () => {
@@ -630,5 +637,52 @@ describe('Authentication, roles and share links', function () {
     });
     expect(login.status).to.equal(302);
     expect(login.location).to.equal('/');
+  });
+
+  it('creates an administrator headlessly with --create-admin', async () => {
+    const cliDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rtc-cli-test-'));
+    const run = () =>
+      new Promise((resolve) => {
+        const child = spawn(
+          process.execPath,
+          ['server.js', '--create-admin', 'cliadmin', 'clipass123', '--email', 'cli@example.com'],
+          {
+            cwd: path.join(__dirname, '..'),
+            env: {
+              ...process.env,
+              NODE_ENV: 'production',
+              DATA_DIR: cliDir,
+              MONGODB_URI: '',
+              ALLOW_JSON_STORAGE: 'true',
+              S3_BUCKET: '',
+              RESEND_API_KEY: '',
+              SMTP_HOST: '',
+            },
+            stdio: ['ignore', 'pipe', 'pipe'],
+          }
+        );
+        let output = '';
+        child.stdout.on('data', (chunk) => { output += chunk; });
+        child.stderr.on('data', (chunk) => { output += chunk; });
+        child.on('close', (code) => resolve({ code, output }));
+      });
+
+    try {
+      const first = await run();
+      expect(first.code, first.output).to.equal(0);
+      expect(first.output).to.contain('cliadmin');
+      expect(first.output).to.contain('Password: clipass123');
+
+      const users = JSON.parse(fs.readFileSync(path.join(cliDir, 'auth', 'users.json'), 'utf8'));
+      const created = users.find((user) => user.username === 'cliadmin');
+      expect(created?.role).to.equal('admin');
+      expect(created?.email).to.equal('cli@example.com');
+
+      const second = await run();
+      expect(second.code).to.equal(1);
+      expect(second.output).to.contain('đã tồn tại');
+    } finally {
+      fs.rmSync(cliDir, { recursive: true, force: true });
+    }
   });
 });

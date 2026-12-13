@@ -1,0 +1,30 @@
+# Optional self-hosted MongoDB for machines without an external database.
+# Use it together with the default file:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+#
+# MongoDB 5+ needs a CPU with AVX. On older CPUs set MONGO_IMAGE=mongo:4.4 in
+# .env (the healthcheck below falls back to the legacy `mongo` shell).
+services:
+  mongo:
+    image: ${MONGO_IMAGE:-mongo:8}
+    restart: on-failure:3
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mongosh --quiet --eval "db.adminCommand('ping').ok" >/dev/null 2>&1 || mongo --quiet --eval "db.adminCommand('ping').ok" >/dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  app:
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

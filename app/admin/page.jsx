@@ -798,7 +798,11 @@ SMTP_FROM=`}</code>
         </Card>
 
         <Card title="Thông tin máy chủ" description="Tình trạng tiến trình AnySync đang chạy.">
-          <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+              <dt className="text-[11px] uppercase tracking-wide text-slate-500">AnySync</dt>
+              <dd className="mt-1 font-mono text-slate-200">v{system.version || '—'}</dd>
+            </div>
             <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
               <dt className="text-[11px] uppercase tracking-wide text-slate-500">Node.js</dt>
               <dd className="mt-1 font-mono text-slate-200">{system.node || '—'}</dd>

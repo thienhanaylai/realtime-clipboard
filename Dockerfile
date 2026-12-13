@@ -4,7 +4,7 @@
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 # ---- Build -----------------------------------------------------------------
 FROM node:22-bookworm-slim AS builder
