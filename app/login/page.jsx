@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { apiJson } from '@/lib/api';
 import { Alert } from '@/components/Shell';
+import GuestStartButton from '@/components/GuestStartButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -108,13 +109,7 @@ export default async function LoginPage({ searchParams }) {
           </div>
 
           <div className="space-y-2.5">
-            <a
-              href="/"
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-800"
-            >
-              <i className="fas fa-bolt text-xs text-emerald-400" aria-hidden="true" />
-              Dùng ngay không cần đăng nhập
-            </a>
+            <GuestStartButton className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-800 disabled:cursor-wait disabled:opacity-70" />
             {session.registrationOpen && (
               <Link
                 href="/register"
@@ -131,7 +126,7 @@ export default async function LoginPage({ searchParams }) {
         </div>
 
         <p className="mt-5 text-center text-[11px] text-slate-600">
-          Chưa có tài khoản? Dùng ngay hoặc đăng ký — mỗi lần mở trang chủ sẽ tạo một bảng tạm riêng.
+          Chưa có tài khoản? Bấm <strong>Dùng ngay</strong> để tạo một bảng tạm riêng ngay lập tức.
         </p>
       </main>
     </div>

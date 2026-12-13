@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { apiJson } from '@/lib/api';
 import { Alert } from '@/components/Shell';
+import GuestStartButton from '@/components/GuestStartButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -144,13 +145,7 @@ export default async function RegisterPage({ searchParams }) {
               Đã có tài khoản? Đăng nhập
             </Link>
             {session.registrationOpen && (
-              <a
-                href="/"
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 px-4 py-3 text-sm font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
-              >
-                <i className="fas fa-bolt text-xs text-emerald-400" aria-hidden="true" />
-                Dùng ngay không cần đăng nhập
-              </a>
+              <GuestStartButton className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 px-4 py-3 text-sm font-medium text-slate-300 transition hover:border-slate-600 hover:text-white disabled:cursor-wait disabled:opacity-70" />
             )}
           </div>
         </div>
