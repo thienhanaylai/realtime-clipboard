@@ -1,3 +1,5 @@
+# MongoDB and S3 are configured in .env before `docker compose up`.
+# /admin only shows their status; it cannot change these values.
 name: realtime-clipboard
 
 services:

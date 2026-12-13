@@ -397,6 +397,8 @@ describe('Authentication, roles and share links', function () {
     expect(admin.text).to.contain('Liên kết chia sẻ');
     expect(admin.text).to.contain('Cấu hình cơ sở dữ liệu');
     expect(admin.text).to.contain('Cấu hình S3');
+    expect(admin.text).to.contain('Đặt trong .env');
+    expect(admin.text).not.to.contain('action="/admin/storage"');
 
     const member = await request('GET', '/admin', { jar: jars.bob });
     expect(member.status).to.equal(403);

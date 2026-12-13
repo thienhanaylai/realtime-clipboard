@@ -152,7 +152,7 @@ After setup:
 - `/register` lets visitors create a `member` account (enabled by default; set `ALLOW_REGISTRATION=false` to close it)
 - `/account` lets a user change their password and lists the environments they own
 - `/links` lists every share link the user created, including active, expired and used-up links
-- `/admin` lets an administrator create users, change roles, reset passwords, lock accounts and assign environment owners
+- `/admin` lets an administrator create users, change roles, reset passwords, lock accounts and assign environment owners; MongoDB and S3 settings are read-only there because they are configured in `.env` before startup
 
 ### Accounts and Permissions
 
@@ -248,7 +248,8 @@ Requirements on the Linux machine:
 git clone https://github.com/thienhanaylai/realtime-clipboard.git
 cd realtime-clipboard
 
-# Optional: configure S3, registration, cookies, host port...
+# Configure MongoDB, S3, cookies and host port before starting.
+# Edit .env now; storage settings are not changed from /admin.
 cp .env.example .env
 
 docker compose up -d --build
@@ -563,8 +564,9 @@ Accounts, environment permissions, share links and the cookie signing key are st
 
 - On first start with an empty database, any existing JSON data is imported automatically.
 - With no `MONGODB_URI`, the app keeps working with the JSON files only (useful for tests and offline demos).
-- The bundled `docker-compose.yml` starts a `mongo:8` service and points the app at it.
+- The bundled `docker-compose.yml` starts a `mongo:8` service and points the app at it. Set `MONGODB_URI` and `MONGODB_DB` in `.env` before `docker compose up -d`; Compose falls back to `mongodb://mongo:27017` when the variable is unset.
 - A local MongoDB installation is enough for development: `mongodb://127.0.0.1:27017`.
+- MongoDB settings are read at startup. `/admin` only shows the active connection; change `.env` and restart the app container to apply a new URI.
 
 Share links created from the clipboard dialog or the access page can expire at an exact date/time or after a number of days. Expiry, usage limits, roles and upload permission are all persisted in MongoDB.
 
@@ -578,6 +580,8 @@ When `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` are set, every u
 ```
 
 Downloads are served through short-lived presigned URLs, so the browser fetches the file directly from S3 while the app keeps local metadata for listings, previews and versions. If S3 is not configured, everything stays on the local disk. Keep the bucket private: access is granted only through the signed URLs.
+
+Set the `S3_*` variables in `.env` before starting the container. S3 is read at startup, `/admin` only displays the current configuration, and editing `.env` requires `docker compose up -d` to recreate the app.
 
 Example for MinIO:
 

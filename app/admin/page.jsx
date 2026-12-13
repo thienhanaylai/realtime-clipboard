@@ -1,13 +1,6 @@
 import Link from 'next/link';
 import { apiJson } from '@/lib/api';
-import Shell, {
-  Alert,
-  Card,
-  Field,
-  inputClass,
-  buttonClass,
-  secondaryButtonClass,
-} from '@/components/Shell';
+import Shell, { Alert, Card, Field, inputClass, buttonClass } from '@/components/Shell';
 import { RoleBadge } from '@/components/Nav';
 
 export const dynamic = 'force-dynamic';
@@ -627,118 +620,85 @@ export default async function AdminPage() {
         <div id="storage" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
           <Card
             title="Cấu hình cơ sở dữ liệu"
-            description="Lưu vào .env; cần khởi động lại server để áp dụng."
+            description="Đặt trong .env trước khi chạy docker compose; cần khởi động lại để áp dụng."
             actions={
               <StoragePill on={mongoActive}>
                 {mongoActive ? `MongoDB · ${data.storage?.auth?.database || mongo.dbName}` : 'Tệp JSON cục bộ'}
               </StoragePill>
             }
           >
-            <form action="/admin/storage" method="post" className="space-y-4">
-              <input type="hidden" name="form" value="mongo" />
-              <Field label="Chuỗi kết nối MongoDB" htmlFor="mongoUri">
-                <input
-                  id="mongoUri"
-                  name="mongoUri"
-                  className={inputClass}
-                  placeholder={mongo.uri || 'mongodb://127.0.0.1:27017'}
-                  autoComplete="off"
-                />
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Để trống để giữ nguyên. Định dạng: mongodb://user:pass@host:27017
-                </p>
-              </Field>
-              <Field label="Tên database" htmlFor="mongoDb">
-                <input
-                  id="mongoDb"
-                  name="mongoDb"
-                  className={inputClass}
-                  defaultValue={mongo.dbName || 'realtime_clipboard'}
-                />
-              </Field>
-              <label className="flex items-start gap-2 text-xs text-slate-400">
-                <input type="checkbox" name="disableMongo" value="1" className="mt-0.5 h-4 w-4" />
-                <span>Tắt MongoDB, quay lại lưu bằng tệp JSON (sau khi khởi động lại)</span>
-              </label>
-              <button type="submit" className={`${buttonClass} w-full`}>
-                Lưu cấu hình database
-              </button>
-            </form>
+            <dl className="grid gap-3 text-sm">
+              <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+                <dt className="text-[11px] uppercase tracking-wide text-slate-500">Chuỗi kết nối</dt>
+                <dd className="mt-1 break-all font-mono text-xs text-slate-300">
+                  {mongo.uri || 'Chưa đặt — dùng tệp JSON trong DATA_DIR/auth'}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+                <dt className="text-[11px] uppercase tracking-wide text-slate-500">Tên database</dt>
+                <dd className="mt-1 font-mono text-xs text-slate-300">{mongo.dbName || 'realtime_clipboard'}</dd>
+              </div>
+            </dl>
+            <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">.env</p>
+              <pre className="mt-2 overflow-x-auto text-xs leading-6 text-slate-300">
+                <code>{`MONGODB_URI=mongodb://mongo:27017
+MONGODB_DB=realtime_clipboard`}</code>
+              </pre>
+            </div>
+            <p className="mt-3 text-[11px] leading-5 text-slate-500">
+              Cấu hình được đọc khi khởi động. Sửa <code>.env</code> rồi chạy lại{' '}
+              <code>docker compose up -d</code>.
+            </p>
           </Card>
 
           <Card
             title="Cấu hình S3"
-            description="Áp dụng ngay, không cần khởi động lại."
+            description="Đặt trong .env trước khi chạy docker compose; cần khởi động lại để áp dụng."
             actions={
               <StoragePill on={s3Active}>
                 {s3Active ? `Đã bật · ${data.storage.files.bucket}` : 'Chưa cấu hình'}
               </StoragePill>
             }
           >
-            <form action="/admin/storage" method="post" className="space-y-3">
-              <input type="hidden" name="form" value="s3" />
-              <Field label="Endpoint" htmlFor="s3Endpoint">
-                <input
-                  id="s3Endpoint"
-                  name="s3Endpoint"
-                  className={inputClass}
-                  defaultValue={s3.endpoint || ''}
-                  placeholder="https://s3.amazonaws.com"
-                />
-              </Field>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Region" htmlFor="s3Region">
-                  <input id="s3Region" name="s3Region" className={inputClass} defaultValue={s3.region || ''} />
-                </Field>
-                <Field label="Bucket" htmlFor="s3Bucket">
-                  <input id="s3Bucket" name="s3Bucket" className={inputClass} defaultValue={s3.bucket || ''} />
-                </Field>
+            <dl className="grid gap-3 text-sm">
+              <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+                <dt className="text-[11px] uppercase tracking-wide text-slate-500">Bucket</dt>
+                <dd className="mt-1 break-all font-mono text-xs text-slate-300">
+                  {s3.bucket || 'Chưa đặt — lưu tệp trên ổ đĩa cục bộ'}
+                </dd>
               </div>
-              <Field label="Access key ID" htmlFor="s3AccessKeyId">
-                <input
-                  id="s3AccessKeyId"
-                  name="s3AccessKeyId"
-                  className={inputClass}
-                  placeholder={s3.accessKeyId || 'AKIA...'}
-                  autoComplete="off"
-                />
-              </Field>
-              <Field label="Secret access key" htmlFor="s3SecretAccessKey">
-                <input
-                  id="s3SecretAccessKey"
-                  name="s3SecretAccessKey"
-                  type="password"
-                  className={inputClass}
-                  placeholder={s3.hasSecret ? 'Đã cấu hình — để trống để giữ nguyên' : 'Nhập secret key'}
-                  autoComplete="new-password"
-                />
-              </Field>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Tiền tố (prefix)" htmlFor="s3Prefix">
-                  <input id="s3Prefix" name="s3Prefix" className={inputClass} defaultValue={s3.prefix || ''} />
-                </Field>
-                <label className="flex items-end gap-2 pb-2 text-xs text-slate-400">
-                  <input
-                    type="checkbox"
-                    name="s3ForcePathStyle"
-                    value="1"
-                    defaultChecked={s3.forcePathStyle}
-                    className="h-4 w-4"
-                  />
-                  Force path style (MinIO)
-                </label>
+                <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+                  <dt className="text-[11px] uppercase tracking-wide text-slate-500">Endpoint</dt>
+                  <dd className="mt-1 break-all font-mono text-xs text-slate-300">{s3.endpoint || 'AWS mặc định'}</dd>
+                </div>
+                <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+                  <dt className="text-[11px] uppercase tracking-wide text-slate-500">Region</dt>
+                  <dd className="mt-1 font-mono text-xs text-slate-300">{s3.region || '—'}</dd>
+                </div>
               </div>
-              <button type="submit" className={`${buttonClass} w-full`}>
-                Lưu và áp dụng S3
-              </button>
-            </form>
-            <form action="/admin/storage" method="post" className="mt-3">
-              <input type="hidden" name="form" value="s3" />
-              <input type="hidden" name="clearS3" value="1" />
-              <button type="submit" className={`${secondaryButtonClass} w-full text-xs`}>
-                Tắt S3 và quay lại ổ đĩa cục bộ
-              </button>
-            </form>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+                <dt className="text-[11px] uppercase tracking-wide text-slate-500">Access key</dt>
+                <dd className="mt-1 font-mono text-xs text-slate-300">
+                  {s3.accessKeyId || 'Chưa đặt'} · {s3.hasSecret ? 'secret đã đặt' : 'chưa có secret'}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">.env</p>
+              <pre className="mt-2 overflow-x-auto text-xs leading-6 text-slate-300">
+                <code>{`S3_BUCKET=realtime-clipboard
+S3_REGION=ap-southeast-1
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+S3_FORCE_PATH_STYLE=false`}</code>
+              </pre>
+            </div>
+            <p className="mt-3 text-[11px] leading-5 text-slate-500">
+              Để trống <code>S3_BUCKET</code> nếu muốn lưu tệp trên ổ đĩa. Sửa <code>.env</code> rồi chạy lại{' '}
+              <code>docker compose up -d</code>.
+            </p>
           </Card>
         </div>
 
@@ -758,8 +718,8 @@ export default async function AdminPage() {
             </div>
           </dl>
           <p className="mt-3 text-[11px] text-slate-500">
-            Cấu hình được ghi vào tệp <code className="text-slate-400">.env</code> với quyền hạn chế. Không
-            chia sẻ tệp này ra ngoài.
+            MongoDB và S3 chỉ được cấu hình trong tệp <code className="text-slate-400">.env</code> trước khi
+            chạy <code className="text-slate-400">docker compose</code>. Không chia sẻ tệp này ra ngoài.
           </p>
         </Card>
       </div>
