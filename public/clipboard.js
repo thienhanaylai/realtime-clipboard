@@ -249,9 +249,9 @@
       }
 
       if (targetState === 'offline' && previousState !== 'offline') {
-        showNotification("⚠️ Connection lost. Changes will sync when you're back online.", 'warning');
+        showNotification("⚠️ Mất kết nối. Nội dung sẽ đồng bộ khi có mạng lại.", 'warning');
       } else if (targetState === 'online' && previousState && previousState !== 'online') {
-        showNotification('✅ Reconnected to AnySync.', 'success');
+        showNotification('✅ Đã kết nối lại AnySync.', 'success');
       }
     }
 
@@ -526,7 +526,7 @@
     }
 
     // Custom Confirmation Dialog System
-    function showConfirm(message, title = 'Confirm Action', type = 'warning') {
+    function showConfirm(message, title = 'Xác nhận thao tác', type = 'warning') {
       return new Promise((resolve) => {
         const overlay = document.getElementById('confirm-overlay');
         const dialog = document.querySelector('.confirm-dialog');
@@ -546,12 +546,12 @@
           case 'danger':
             iconEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
             okBtn.className = 'confirm-btn danger';
-            okBtn.textContent = 'Delete';
+            okBtn.textContent = 'Xoá';
             break;
           case 'warning':
             iconEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
             okBtn.className = 'confirm-btn primary';
-            okBtn.textContent = 'Confirm';
+            okBtn.textContent = 'Đồng ý';
             break;
           case 'info':
             iconEl.innerHTML = '<i class="fas fa-info-circle"></i>';
@@ -561,7 +561,7 @@
           default:
             iconEl.innerHTML = '<i class="fas fa-question-circle"></i>';
             okBtn.className = 'confirm-btn primary';
-            okBtn.textContent = 'Confirm';
+            okBtn.textContent = 'Đồng ý';
         }
 
         // Show dialog with animation
@@ -706,19 +706,19 @@
                 <div class="history-item-header">
                   <span class="history-item-number">#${versionIndex + 1}</span>
                   <span class="history-item-badge ${isCurrentVersion ? 'badge-current' : ''}">
-                    ${isCurrentVersion ? '✓ Current' : ''}
+                    ${isCurrentVersion ? '✓ Hiện tại' : ''}
                   </span>
                 </div>
                 <div class="history-item-preview">${escapeHtml(displayText)}</div>
                 <div class="history-item-size">
-                  <span>${formatBytes(versionText.length)} • ${versionText.split('\n').length} lines</span>
+                  <span>${formatBytes(versionText.length)} • ${versionText.split('\n').length} dòng</span>
                 </div>
               </div>
               <div class="history-item-actions">
-                ${!isCurrentVersion ? `<button class="btn btn-secondary" onclick="event.stopPropagation(); restoreTextVersion(${versionIndex})" title="Restore this version">
+                ${!isCurrentVersion ? `<button class="btn btn-secondary" onclick="event.stopPropagation(); restoreTextVersion(${versionIndex})" title="Khôi phục phiên bản này">
                   <i class="fas fa-undo"></i>
                 </button>` : ''}
-                <button class="btn btn-danger" onclick="event.stopPropagation(); deleteTextVersion(${versionIndex})" title="Delete this version">
+                <button class="btn btn-danger" onclick="event.stopPropagation(); deleteTextVersion(${versionIndex})" title="Xoá phiên bản này">
                   <i class="fas fa-trash"></i>
                 </button>
               </div>
@@ -742,7 +742,7 @@
     function showTextVersionPreview(versionIndex) {
       const versionText = localVersionControl.versions[versionIndex];
       if (versionText === undefined) {
-        showNotification('Version not found', 'error');
+        showNotification('Không tìm thấy phiên bản', 'error');
         return;
       }
 
@@ -753,8 +753,8 @@
       const previewInfo = document.getElementById('text-modal-info');
 
       // Set content
-      previewFilename.textContent = `Text Version #${versionIndex + 1}`;
-      previewInfo.innerHTML = `<span style="font-size: 12px; color: var(--text-muted);">${formatBytes(versionText.length)} • ${versionText.split('\n').length} lines</span>`;
+      previewFilename.textContent = `Bản văn bản #${versionIndex + 1}`;
+      previewInfo.innerHTML = `<span style="font-size: 12px; color: var(--text-muted);">${formatBytes(versionText.length)} • ${versionText.split('\n').length} dòng</span>`;
       previewContent.textContent = versionText;
 
       // Show preview modal
@@ -765,7 +765,7 @@
     function restoreTextVersion(versionIndex) {
       const versionText = localVersionControl.versions[versionIndex];
       if (versionText === undefined) {
-        showNotification('Version not found', 'error');
+        showNotification('Không tìm thấy phiên bản', 'error');
         return;
       }
       if (!CAN_EDIT) {
@@ -775,7 +775,7 @@
 
       // Check if it's different from current
       if (versionIndex === localVersionControl.currentIndex) {
-        showNotification('This is already the current version', 'info');
+        showNotification('Đây đã là phiên bản hiện tại', 'info');
         return;
       }
 
@@ -790,7 +790,7 @@
 
       // Show confirmation
       const info = localVersionControl.getVersionInfo();
-      showNotification(`✓ Restored version #${versionIndex + 1}/${info.total}`, 'success');
+      showNotification(`✓ Đã khôi phục phiên bản #${versionIndex + 1}/${info.total}`, 'success');
 
       // Allow saving new changes after navigation
       setTimeout(() => localVersionControl.finishNavigation(), 100);
@@ -805,14 +805,14 @@
 
       const confirmed = await showConfirm(
         `Delete this version?\n\n"${escapeHtml(previewText)}${versionText.length > 50 ? '...' : ''}"`,
-        'Delete Version',
+        'Xoá phiên bản',
         'danger'
       );
 
       if (confirmed) {
         // Check if deleting current version
         if (versionIndex === localVersionControl.currentIndex) {
-          showNotification('Cannot delete the current version', 'warning');
+          showNotification('Không thể xoá phiên bản hiện tại', 'warning');
           return;
         }
 
@@ -827,7 +827,7 @@
         // Save to storage
         localVersionControl.saveToStorage();
 
-        showNotification('Version deleted successfully', 'success');
+        showNotification('Đã xoá phiên bản', 'success');
 
         // Refresh history modal
         showTextHistory();
@@ -1299,7 +1299,7 @@
       }
       if (textarea.value.trim()) {
         const confirmed = await showConfirm(
-          'This will permanently clear all clipboard content.\n\nThis action cannot be undone.',
+          'This will permanently clear all clipboard content.\n\nKhông thể hoàn tác.',
           'Clear Clipboard',
           'warning'
         );
@@ -1307,7 +1307,7 @@
         if (confirmed) {
           textarea.value = '';
           socket.emit("textChange", '');
-          showNotification('Clipboard cleared successfully', 'success');
+          showNotification('Đã xoá toàn bộ nội dung', 'success');
         }
       }
     }
@@ -1369,7 +1369,7 @@
 
         // Optional: Show a warning if user tries to leave during upload
         event.preventDefault();
-        event.returnValue = 'Upload in progress. Are you sure you want to leave?';
+        event.returnValue = 'Đang tải tệp lên. Bạn có chắc muốn rời trang?';
         return event.returnValue;
       }
     });
@@ -1468,13 +1468,13 @@
     socket.on("userConnected", (data) => {
       connectedUsers = data.userCount || connectedUsers + 1;
       if (usersCount) usersCount.textContent = connectedUsers;
-      showNotification(`👋 User joined (${connectedUsers} total)`, 'info');
+      showNotification(`👋 Người dùng đã tham gia (${connectedUsers})`, 'info');
     });
 
     socket.on("userDisconnected", (data) => {
       connectedUsers = data.userCount || Math.max(1, connectedUsers - 1);
       if (usersCount) usersCount.textContent = connectedUsers;
-      showNotification(`👋 User left (${connectedUsers} total)`, 'info');
+      showNotification(`👋 Người dùng đã rời đi (${connectedUsers})`, 'info');
     });
 
     // Real-time input handling - no debounce for instant synchronization
@@ -1505,7 +1505,7 @@
         })
         .catch((error) => {
           console.error('Error updating file list:', error);
-          showNotification('Failed to update file list', 'error');
+          showNotification('Không cập nhật được danh sách tệp', 'error');
 
           // Fallback to HTML method
           fetch(window.location.pathname)
@@ -1526,7 +1526,7 @@
               }
             })
             .catch(() => {
-              showNotification('Failed to update file list', 'error');
+              showNotification('Không cập nhật được danh sách tệp', 'error');
             });
         });
     }
@@ -1536,8 +1536,8 @@
         fileList.innerHTML = `
             <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
               <i class="fas fa-folder-open" style="font-size: 48px; margin-bottom: 15px; display: block; opacity: 0.5;"></i>
-              <p>No files uploaded yet</p>
-              <p style="font-size: 12px; margin-top: 8px;">💡 Paste images directly with Ctrl+V</p>
+              <p>Chưa có tệp nào</p>
+              <p style="font-size: 12px; margin-top: 8px;">💡 Dán ảnh bằng Ctrl+V</p>
             </div>
           `;
         return;
@@ -1661,8 +1661,8 @@
                   ${hasMultipleVersions ? `
                     <div class="version-info">
                       <i class="fas fa-history"></i>
-                      <span class="version-count">${totalVersions} versions</span>
-                      <button class="btn-versions" onclick="showVersions('${escapedFileName}')" title="View all versions">
+                      <span class="version-count">${totalVersions} phiên bản</span>
+                      <button class="btn-versions" onclick="showVersions('${escapedFileName}')" title="Xem tất cả phiên bản">
                         <i class="fas fa-chevron-down"></i>
                       </button>
                     </div>
@@ -1675,7 +1675,7 @@
                   <button type="button"
                           class="versions-button btn btn-secondary"
                           style="padding: 8px 12px; font-size: 12px; margin-right: 8px;"
-                          title="Manage versions"
+                          title="Quản lý phiên bản"
                           onclick="showVersions('${escapedFileName}')">
                     <i class="fas fa-history"></i>
                   </button>
@@ -1683,7 +1683,7 @@
                 <button type="button"
                         class="delete-button btn btn-danger"
                         style="padding: 8px 12px; font-size: 12px;"
-                        title="Delete file">
+                        title="Xoá tệp">
                   <i class="fas fa-trash"></i>
                 </button>
               </div>
@@ -1711,7 +1711,7 @@
           const displayNames = fileNames.length > 3
             ? fileNames.slice(0, 3).join(', ') + ` and ${fileNames.length - 3} more`
             : fileNames.join(', ');
-          showNotification(`📁 Uploading: ${displayNames}`, 'info');
+          showNotification(`📁 Đang tải lên: ${displayNames}`, 'info');
 
           // Automatically upload selected files
           uploadFiles(files);
@@ -1820,13 +1820,13 @@
       const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
       if (diffMins < 1) {
-        return 'Just now';
+        return 'Vừa xong';
       } else if (diffMins < 60) {
-        return `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
+        return `${diffMins} phút trước`;
       } else if (diffHours < 24) {
-        return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+        return `${diffHours} giờ trước`;
       } else if (diffDays < 7) {
-        return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
+        return `${diffDays} ngày trước`;
       } else {
         return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       }
@@ -1863,7 +1863,7 @@
       try {
         const response = await fetch(`${environmentPath}/files/${fileName}/versions`);
         if (!response.ok) {
-          throw new Error('Failed to load versions');
+          throw new Error('Không tải được phiên bản');
         }
 
         const versionData = await response.json();
@@ -1873,7 +1873,7 @@
 
         title.innerHTML = `
             <i class="fas fa-history"></i>
-            Versions of "${escapeHtml(fileName)}"
+            Phiên bản của "${escapeHtml(fileName)}"
           `;
 
         const versionsHtml = versionData.versions.map(version => {
@@ -1885,7 +1885,7 @@
                 <div class="version-details">
                   <div class="version-id">
                     ${escapedVersionId}
-                    ${isCurrentVersion ? '<span class="current-badge">Current</span>' : ''}
+                    ${isCurrentVersion ? '<span class="current-badge">Hiện tại</span>' : ''}
                   </div>
                   <div class="version-date">
                     <i class="fas fa-calendar-alt"></i>
@@ -1898,20 +1898,20 @@
                   </div>
                 </div>
                 <div class="version-actions">
-                  <button class="version-btn" onclick="downloadVersion('${escapedFileName}', '${escapedVersionId}')" title="Download this version">
+                  <button class="version-btn" onclick="downloadVersion('${escapedFileName}', '${escapedVersionId}')" title="Tải phiên bản này">
                     <i class="fas fa-download"></i>
-                    Download
+                    Tải xuống
                   </button>
                   ${!isCurrentVersion && CAN_EDIT ? `
-                    <button class="version-btn primary" onclick="promoteVersion('${escapedFileName}', '${escapedVersionId}')" title="Make this the current version">
+                    <button class="version-btn primary" onclick="promoteVersion('${escapedFileName}', '${escapedVersionId}')" title="Đặt làm phiên bản hiện tại">
                       <i class="fas fa-arrow-up"></i>
-                      Promote
+                      Đặt làm hiện tại
                     </button>
                   ` : ''}
                   ${CAN_EDIT ? `
-                  <button class="version-btn danger" onclick="deleteVersion('${escapedFileName}', '${escapedVersionId}', ${isCurrentVersion})" title="Delete this version">
+                  <button class="version-btn danger" onclick="deleteVersion('${escapedFileName}', '${escapedVersionId}', ${isCurrentVersion})" title="Xoá phiên bản này">
                     <i class="fas fa-trash"></i>
-                    Delete
+                    Xoá
                   </button>
                   ` : ''}
                 </div>
@@ -1925,7 +1925,7 @@
 
       } catch (error) {
         console.error('Error loading versions:', error);
-        showNotification('Failed to load file versions', 'error');
+        showNotification('Không tải được phiên bản tệp', 'error');
       }
     }
 
@@ -1959,7 +1959,7 @@
           });
 
           if (response.ok) {
-            showNotification('Version promoted successfully', 'success');
+            showNotification('Đã đặt làm phiên bản hiện tại', 'success');
             updateFileList();
             closeVersionModal();
             socket.emit('fileUpdate');
@@ -1969,17 +1969,17 @@
           }
         } catch (error) {
           console.error('Error promoting version:', error);
-          showNotification('Failed to promote version: ' + error.message, 'error');
+          showNotification('Không đặt được phiên bản: ' + error.message, 'error');
         }
       }
     }
 
     async function deleteVersion(fileName, versionId, isCurrentVersion) {
       const message = isCurrentVersion
-        ? `Delete the current version of "${fileName}"?\n\nThe next most recent version will become the current version.`
-        : `Delete this version of "${fileName}"?\n\nThis action cannot be undone.`;
+        ? `Xoá phiên bản hiện tại của "${fileName}"?\n\nPhiên bản gần nhất tiếp theo sẽ trở thành phiên bản hiện tại.`
+        : `Xoá phiên bản này của "${fileName}"?\n\nKhông thể hoàn tác.`;
 
-      const confirmed = await showConfirm(message, 'Delete Version', 'danger');
+      const confirmed = await showConfirm(message, 'Xoá phiên bản', 'danger');
 
       if (confirmed) {
         try {
@@ -1990,10 +1990,10 @@
           if (response.ok) {
             const responseText = await response.text();
             if (responseText.includes('completely deleted')) {
-              showNotification('File completely deleted (all versions removed)', 'success');
+              showNotification('Đã xoá tệp và toàn bộ phiên bản', 'success');
               closeVersionModal();
             } else {
-              showNotification('Version deleted successfully', 'success');
+              showNotification('Đã xoá phiên bản', 'success');
               showVersions(fileName); // Refresh the version modal
             }
             updateFileList();
@@ -2003,7 +2003,7 @@
           }
         } catch (error) {
           console.error('Error deleting version:', error);
-          showNotification('Failed to delete version: ' + error.message, 'error');
+          showNotification('Không xoá được phiên bản: ' + error.message, 'error');
         }
       }
     }
@@ -2011,7 +2011,7 @@
     // Function to cancel all active uploads
     async function cancelAllUploads() {
       if (activeUploads.size === 0) {
-        showNotification('No active uploads to cancel.', 'info');
+        showNotification('Không có tệp nào đang tải lên.', 'info');
         return;
       }
 
@@ -2049,7 +2049,7 @@
         chunkPercentage.textContent = "0%";
         chunkProgressSection.style.display = "none";
 
-        showNotification('Uploads canceled successfully. Files will be cleaned up shortly.', 'success');
+        showNotification('Đã huỷ tải lên. Tệp sẽ được dọn dẹp.', 'success');
       }
     }
 
@@ -2112,7 +2112,7 @@
         progressContainer.style.display = "block";
         progressText.innerHTML = `
             <i class="fas fa-upload" style="margin-right: 8px;"></i>
-            Uploading ${files.length} file${files.length !== 1 ? 's' : ''} (${formatFileSize(totalSize)})...
+            Đang tải ${files.length} tệp (${formatFileSize(totalSize)})...
           `;
         chunkProgressSection.style.display = "none";
       };
@@ -2121,25 +2121,25 @@
         if (xhr.status === 200) {
           progressText.innerHTML = `
               <i class="fas fa-check-circle" style="margin-right: 8px; color: var(--success-green);"></i>
-              Upload completed successfully!
+              Tải lên hoàn tất!
             `;
           overallProgressBar.classList.add('success');
-          showNotification('Files uploaded successfully!', 'success');
+          showNotification('Đã tải tệp lên thành công!', 'success');
         } else {
           progressText.innerHTML = `
               <i class="fas fa-exclamation-circle" style="margin-right: 8px; color: var(--danger-red);"></i>
               Upload failed!
             `;
-          showNotification('Upload failed! Please try again.', 'error');
+          showNotification('Tải lên thất bại. Vui lòng thử lại.', 'error');
         }
       };
 
       xhr.onerror = function () {
         progressText.innerHTML = `
             <i class="fas fa-exclamation-triangle" style="margin-right: 8px; color: var(--warning-yellow);"></i>
-            Network error during upload!
+            Lỗi kết nối khi tải lên!
           `;
-        showNotification('Network error! Check your connection.', 'error');
+        showNotification('Lỗi kết nối! Kiểm tra mạng của bạn.', 'error');
       };
 
       xhr.onloadend = function () {
@@ -2167,13 +2167,13 @@
 
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
-          const fileProgress = `File ${i + 1}/${totalFiles}: `;
+          const fileProgress = `Tệp ${i + 1}/${totalFiles}: `;
 
           if (file.size > CHUNK_SIZE) {
-            progressText.textContent = `${fileProgress}Uploading "${file.name}" (${formatFileSize(file.size)})`;
+            progressText.textContent = `${fileProgress}Đang tải "${file.name}" (${formatFileSize(file.size)})`;
             await uploadFileInChunks(file, CHUNK_SIZE, i, totalFiles);
           } else {
-            progressText.textContent = `${fileProgress}Uploading "${file.name}" (${formatFileSize(file.size)})`;
+            progressText.textContent = `${fileProgress}Đang tải "${file.name}" (${formatFileSize(file.size)})`;
             chunkProgressSection.style.display = "none";
             await uploadSingleFile(file);
 
@@ -2184,7 +2184,7 @@
           }
         }
 
-        progressText.textContent = "✅ All uploads completed successfully!";
+        progressText.textContent = "✅ Đã tải lên tất cả tệp!";
         overallProgressBar.style.width = "100%";
         overallPercentage.textContent = "100%";
         chunkProgressSection.style.display = "none";
@@ -2215,14 +2215,14 @@
           });
           activeUploads.clear();
 
-          alert('Upload failed: ' + error.message);
+          alert('Tải lên thất bại: ' + error.message);
           setTimeout(() => {
             progressText.textContent = "";
           }, 3000);
         } else {
           // This was a cancellation - just clean up silently
-          console.log('Upload canceled by user, cleaning up silently...');
-          progressText.textContent = "Upload canceled";
+          console.log('Đã huỷ tải lên by user, cleaning up silently...');
+          progressText.textContent = "Đã huỷ tải lên";
           chunkProgressSection.style.display = "none";
           setTimeout(() => {
             progressText.textContent = "";
@@ -2360,7 +2360,7 @@
       }
 
       // Complete upload
-      progressText.textContent = progressText.textContent.replace(/Uploading/, 'Finalizing');
+      progressText.textContent = progressText.textContent.replace(/Đang tải/, 'Đang hoàn tất');
       chunkLabel.textContent = "Combining chunks...";
       chunkProgressBar.style.width = "100%";
       chunkPercentage.textContent = "100%";
@@ -2399,8 +2399,8 @@
 
       // Skip confirmation if Alt key is pressed
       const confirmed = e.altKey ? true : await showConfirm(
-        `This will permanently delete "${filename}".\n\nThis action cannot be undone.`,
-        'Delete File',
+        `Thao tác này sẽ xoá vĩnh viễn "${filename}".\n\nKhông thể hoàn tác.`,
+        'Xoá tệp',
         'danger'
       );
 
@@ -2423,18 +2423,18 @@
               }, 300);
 
               socket.emit("fileUpdate");
-              showNotification(`"${filename}" deleted successfully`, 'success');
+              showNotification(`Đã xoá "${filename}"`, 'success');
             } else {
               button.innerHTML = originalHTML;
               button.disabled = false;
-              showNotification(`Failed to delete "${filename}"`, 'error');
+              showNotification(`Không xoá được "${filename}"`, 'error');
             }
           })
           .catch((error) => {
             console.error("Delete error:", error);
             button.innerHTML = originalHTML;
             button.disabled = false;
-            showNotification(`Error deleting "${filename}"`, 'error');
+            showNotification(`Lỗi khi xoá "${filename}"`, 'error');
           });
       }
     }
@@ -2731,7 +2731,7 @@
             // Check file size before processing (50MB limit)
             const maxSize = 50 * 1024 * 1024; // 50MB in bytes
             if (blob.size > maxSize) {
-              showNotification('❌ Image too large. Maximum size is 50MB.', 'error');
+              showNotification('❌ Ảnh quá lớn. Tối đa 50MB.', 'error');
               return;
             }
 
@@ -2749,7 +2749,7 @@
               console.log('Base64 data length:', base64Data.length);
 
               try {
-                showNotification('📋 Uploading pasted image...', 'info');
+                showNotification('📋 Đang tải ảnh đã dán...', 'info');
 
                 // Use root endpoint for better compatibility
                 const pasteUrl = environmentPath ? `${environmentPath}/paste-image` : '/paste-image';
@@ -2766,7 +2766,7 @@
 
                 if (response.ok) {
                   const result = await response.json();
-                  showNotification(`✅ Image pasted successfully as "${result.filename}"`, 'success');
+                  showNotification(`✅ Đã dán ảnh "${result.filename}"`, 'success');
                   socket.emit("fileUpdate");
                 } else {
                   // Handle both JSON and HTML error responses
@@ -2788,12 +2788,12 @@
                     }
                   }
                   console.error('Paste image error:', errorMessage);
-                  showNotification(`❌ Failed to paste image: ${errorMessage}`, 'error');
+                  showNotification(`❌ Không dán được ảnh: ${errorMessage}`, 'error');
                 }
 
               } catch (error) {
                 console.error('Error uploading pasted image:', error);
-                showNotification('❌ Network error while uploading image', 'error');
+                showNotification('❌ Lỗi kết nối khi tải ảnh', 'error');
               }
             };
 
@@ -2821,11 +2821,11 @@
           // Emit to sync with other clients
           socket.emit("textChange", previousVersion);
           const info = localVersionControl.getVersionInfo();
-          showNotification(`⏪ Restored version ${info.current}/${info.total}`, 'info');
+          showNotification(`⏪ Đã khôi phục phiên bản ${info.current}/${info.total}`, 'info');
           // Allow saving new changes after navigation
           setTimeout(() => localVersionControl.finishNavigation(), 100);
         } else {
-          showNotification('⚠️ No more versions to undo', 'warning');
+          showNotification('⚠️ Không còn phiên bản để hoàn tác', 'warning');
         }
         return;
       }
@@ -2843,11 +2843,11 @@
           // Emit to sync with other clients
           socket.emit("textChange", nextVersion);
           const info = localVersionControl.getVersionInfo();
-          showNotification(`⏩ Restored version ${info.current}/${info.total}`, 'info');
+          showNotification(`⏩ Đã khôi phục phiên bản ${info.current}/${info.total}`, 'info');
           // Allow saving new changes after navigation
           setTimeout(() => localVersionControl.finishNavigation(), 100);
         } else {
-          showNotification('⚠️ No more versions to redo', 'warning');
+          showNotification('⚠️ Không còn phiên bản để làm lại', 'warning');
         }
         return;
       }
@@ -2872,7 +2872,7 @@
 
       // Ctrl/Cmd + V for paste (hint for users)
       if ((e.ctrlKey || e.metaKey) && e.key === 'v' && e.target === document.body) {
-        showNotification('💡 Tip: You can paste images directly anywhere on this page!', 'info');
+        showNotification('💡 Mẹo: Bạn có thể dán ảnh trực tiếp ở bất kỳ đâu trên trang!', 'info');
       }
 
       // ESC to cancel uploads

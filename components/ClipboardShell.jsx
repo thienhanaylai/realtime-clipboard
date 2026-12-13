@@ -5,24 +5,7 @@ import Script from 'next/script';
 import Nav from './Nav';
 import ShareDialog from './ShareDialog';
 
-const PLACEHOLDER = `🚀 Welcome to AnySync!
-
-Start typing your shared content here...
-
-✨ Features:
-• Real-time synchronization across all connected devices
-• File sharing with drag & drop support
-• Large file upload with chunked processing
-• Clean, performance-optimized design
-• Different environments (use /any-url-you-want in URL to create/join)
-
-💡 Tips:
-• Use Ctrl/Cmd + A to select all text
-• Drag files directly into the sidebar to upload
-• Hold Alt while clicking Delete to skip confirmation
-• Content is automatically saved and synced
-• In case of disaster, wait 10 seconds and use Ctrl + Alt + Z to undo changes or Ctrl + Alt + Y to redo changes
-`;
+const PLACEHOLDER = 'Nhập nội dung cần chia sẻ...';
 
 export default function ClipboardShell({ context, authEnabled }) {
   const {
@@ -80,7 +63,7 @@ export default function ClipboardShell({ context, authEnabled }) {
       </button>
       <div className="connection-status">
         <div className="status-dot" />
-        <span>Connected</span>
+        <span>Đã kết nối</span>
       </div>
       {canEdit && (
         <button
@@ -187,24 +170,24 @@ export default function ClipboardShell({ context, authEnabled }) {
               <button
                 className="env-switch-btn mobile-only"
                 onClick={() => window.showEnvironmentSwitcher?.()}
-                title="Switch Environment"
+                title="Đổi môi trường"
               >
                 <i className="fas fa-exchange-alt" />
-                <span>Switch Environment</span>
+                <span>Đổi môi trường</span>
               </button>
               <button
                 className="history-btn mobile-only"
                 onClick={() => window.showTextHistory?.()}
-                title="View text history"
+                title="Lịch sử nội dung"
               >
                 <i className="fas fa-history" />
-                <span>History</span>
+                <span>Lịch sử</span>
               </button>
             </div>
 
             {environment !== 'default' && (
               <div className="environment-badge md:hidden">
-                <div className="environment-label">Environment</div>
+                <div className="environment-label">Môi trường</div>
                 <div className="environment-name">{environment}</div>
               </div>
             )}
@@ -213,7 +196,7 @@ export default function ClipboardShell({ context, authEnabled }) {
               <div className="sidebar-section">
                 <h3 className="section-title">
                   <i className="fas fa-cloud-upload-alt" />
-                  File Upload
+                  Tải tệp lên
                 </h3>
 
                 <form
@@ -229,10 +212,10 @@ export default function ClipboardShell({ context, authEnabled }) {
                     <div className="upload-icon">
                       <i className="fas fa-plus-circle" />
                     </div>
-                    <div className="upload-text">Drop files here or click to browse</div>
+                    <div className="upload-text">Kéo thả tệp vào đây hoặc bấm để chọn</div>
                     <div className="upload-subtext">
-                      Files upload automatically • Supports multiple files and large uploads
-                      {!authenticated && ' • tối đa 50MB mỗi tệp khi chưa đăng nhập'}
+                      Tự động tải lên • Nhiều tệp cùng lúc
+                      {!authenticated && ' • Tối đa 50MB mỗi tệp khi chưa đăng nhập'}
                     </div>
                     <input id="file-input" type="file" name="files" multiple style={{ display: 'none' }} />
                   </div>
@@ -242,12 +225,12 @@ export default function ClipboardShell({ context, authEnabled }) {
                   <div className="progress-card">
                     <div id="progress-text" className="progress-label mb-2">
                       <i className="fas fa-spinner fa-spin" style={{ marginRight: 8 }} />
-                      Processing...
+                      Đang xử lý...
                     </div>
 
                     <div className="progress-section">
                       <div className="progress-header">
-                        <span className="progress-label">Overall Progress</span>
+                        <span className="progress-label">Tiến trình tổng</span>
                         <span id="overall-percentage" className="progress-percentage">
                           0%
                         </span>
@@ -260,7 +243,7 @@ export default function ClipboardShell({ context, authEnabled }) {
                     <div id="chunk-progress-section" style={{ display: 'none' }} className="progress-section">
                       <div className="progress-header">
                         <span className="progress-label" id="chunk-label">
-                          Current Chunk
+                          Phần hiện tại
                         </span>
                         <div className="flex items-center gap-2">
                           <span id="chunk-percentage" className="progress-percentage">
@@ -271,7 +254,7 @@ export default function ClipboardShell({ context, authEnabled }) {
                             className="btn btn-danger"
                             style={{ padding: '4px 8px', fontSize: 11 }}
                             onClick={() => window.cancelAllUploads?.()}
-                            title="Cancel upload"
+                            title="Huỷ tải lên"
                           >
                             <i className="fas fa-times" />
                           </button>
@@ -290,7 +273,7 @@ export default function ClipboardShell({ context, authEnabled }) {
               <div className="flex items-center justify-between mb-4">
                 <h3 className="section-title">
                   <i className="fas fa-folder-open" />
-                  Shared Files
+                  Tệp đã chia sẻ
                 </h3>
                 <span id="file-count" className="stat-value">
                   0
@@ -303,8 +286,8 @@ export default function ClipboardShell({ context, authEnabled }) {
                     className="fas fa-folder-open"
                     style={{ fontSize: 48, marginBottom: 15, display: 'block', opacity: 0.5 }}
                   />
-                  <p>No files uploaded yet</p>
-                  <p style={{ fontSize: 12, marginTop: 8 }}>💡 Paste images directly with Ctrl+V</p>
+                  <p>Chưa có tệp nào</p>
+                  <p style={{ fontSize: 12, marginTop: 8 }}>💡 Dán ảnh bằng Ctrl+V</p>
                 </div>
               </div>
             </div>
@@ -327,7 +310,7 @@ export default function ClipboardShell({ context, authEnabled }) {
               <div className="editor-header">
                 <div className="editor-title">
                   <i className="fas fa-keyboard" />
-                  Live Editor
+                  Trình soạn thảo
                 </div>
                 <span className="hidden text-xs font-medium text-slate-500 sm:inline">
                   Đồng bộ thời gian thực
@@ -355,8 +338,8 @@ export default function ClipboardShell({ context, authEnabled }) {
               <div id="textarea-loading-overlay" className="textarea-loading-overlay">
                 <div className="loading-spinner-container">
                   <div className="loading-spinner" />
-                  <div className="loading-text">Loading your data...</div>
-                  <div className="loading-subtext">Connecting and synchronizing content</div>
+                  <div className="loading-text">Đang tải dữ liệu...</div>
+                  <div className="loading-subtext">Đang kết nối và đồng bộ nội dung</div>
                 </div>
               </div>
             </div>
@@ -370,8 +353,8 @@ export default function ClipboardShell({ context, authEnabled }) {
             <div className="drop-zone-icon">
               <i className="fas fa-cloud-upload-alt" />
             </div>
-            <div className="drop-zone-title">Drop Files Here</div>
-            <div className="drop-zone-text">Release to upload your files instantly</div>
+            <div className="drop-zone-title">Thả tệp để tải lên</div>
+            <div className="drop-zone-text">Thả ra để bắt đầu tải lên ngay</div>
           </div>
         </div>
       )}
@@ -383,18 +366,18 @@ export default function ClipboardShell({ context, authEnabled }) {
               <i className="fas fa-question-circle" />
             </div>
             <h3 id="confirm-title" className="confirm-title">
-              Confirm Action
+              Xác nhận thao tác
             </h3>
           </div>
           <div id="confirm-message" className="confirm-message">
-            Are you sure you want to proceed?
+            Bạn có chắc muốn tiếp tục?
           </div>
           <div className="confirm-buttons">
             <button id="confirm-cancel" className="confirm-btn secondary">
-              Cancel
+              Huỷ
             </button>
             <button id="confirm-ok" className="confirm-btn primary">
-              Confirm
+              Đồng ý
             </button>
           </div>
         </div>
@@ -416,39 +399,39 @@ export default function ClipboardShell({ context, authEnabled }) {
             >
               <i className="fas fa-exchange-alt" />
             </div>
-            <h3 className="confirm-title">Switch Environment</h3>
+            <h3 className="confirm-title">Đổi môi trường</h3>
           </div>
           <div className="env-switcher-body">
             <p className="env-switcher-description">
-              Enter the name of the environment you want to switch to:
+              Nhập tên môi trường bạn muốn chuyển tới:
             </p>
             <div className="env-input-wrapper">
               <input
                 type="text"
                 id="env-name-input"
                 className="env-name-input"
-                placeholder="e.g., project-name, team-workspace"
+                placeholder="vd: nhom-cua-toi, du-an-moi"
                 autoComplete="off"
               />
               <div className="env-input-hint">
                 <i className="fas fa-info-circle" />
-                Leave empty for default environment
+                Để trống để dùng môi trường mặc định
               </div>
             </div>
             <div className="env-current">
               <i className="fas fa-map-marker-alt" />
               <span>
-                Current: <strong id="current-env-name">default</strong>
+                Hiện tại: <strong id="current-env-name">default</strong>
               </span>
             </div>
           </div>
           <div className="confirm-buttons">
             <button id="env-cancel-btn" className="confirm-btn secondary">
-              Cancel
+              Huỷ
             </button>
             <button id="env-switch-btn" className="confirm-btn primary">
               <i className="fas fa-arrow-right" />
-              Switch
+              Chuyển
             </button>
           </div>
         </div>
@@ -528,7 +511,7 @@ export default function ClipboardShell({ context, authEnabled }) {
               }}
             >
               <i className="fas fa-history" />
-              File Versions
+              Phiên bản tệp
             </h3>
             <div id="version-list" className="version-list" />
           </div>
@@ -551,9 +534,9 @@ export default function ClipboardShell({ context, authEnabled }) {
               }}
             >
               <i className="fas fa-history" />
-              Text History
+              Lịch sử nội dung
               <span style={{ color: 'gray', width: '90%' }}>
-                History is stored locally and does not sync across devices
+                Lịch sử được lưu trên thiết bị này và không đồng bộ giữa các máy
               </span>
             </h3>
             <div id="text-history-list" className="text-history-list" />
@@ -565,8 +548,8 @@ export default function ClipboardShell({ context, authEnabled }) {
                 className="fas fa-inbox"
                 style={{ fontSize: 48, marginBottom: 15, display: 'block', opacity: 0.5 }}
               />
-              <p>No history available yet</p>
-              <p style={{ fontSize: 12, marginTop: 8 }}>💡 Start typing to build your history</p>
+              <p>Chưa có lịch sử</p>
+              <p style={{ fontSize: 12, marginTop: 8 }}>💡 Bắt đầu nhập để tạo lịch sử</p>
             </div>
           </div>
         </div>

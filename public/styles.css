@@ -3133,3 +3133,107 @@ body.sidebar-collapsed .sidebar-toggle:hover {
     display: inline;
   }
 }
+
+/* Compact workspace UI aligned with the AnySync landing pages */
+.main-editor {
+  padding: 18px 20px;
+}
+
+.editor-wrapper {
+  min-height: 0;
+  border-radius: 16px;
+}
+
+.editor-header {
+  padding: 10px 16px;
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.editor-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: #e2e8f0;
+}
+
+.editor-title i {
+  font-size: 12px;
+}
+
+#textarea {
+  padding: 20px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+#textarea::placeholder {
+  font-style: normal;
+}
+
+.sidebar-section {
+  margin-bottom: 22px;
+}
+
+.sidebar-section .section-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: #94a3b8;
+}
+
+.sidebar-section .section-title::after {
+  display: none;
+}
+
+.upload-area {
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px dashed rgba(59, 130, 246, 0.4);
+}
+
+.upload-area:hover,
+.upload-area.dragover {
+  transform: none;
+  box-shadow: none;
+  background: rgba(30, 58, 138, 0.16);
+  border-color: #3b82f6;
+}
+
+.upload-icon {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: #60a5fa;
+}
+
+.upload-icon i {
+  font-size: 22px;
+}
+
+.upload-text {
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.upload-subtext {
+  font-size: 11px;
+  line-height: 1.45;
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .main-editor {
+    padding: 12px;
+  }
+
+  #textarea {
+    font-size: 16px;
+    padding: 16px;
+  }
+}
