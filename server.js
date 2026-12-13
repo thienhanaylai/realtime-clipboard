@@ -704,6 +704,8 @@ const PUBLIC_PREFIXES = [
   '/robots.txt',
   '/auth.css',
   '/clipboard.js',
+  '/brand-icon.svg',
+  '/icon.svg',
 ];
 
 function isPublicPath(p) {

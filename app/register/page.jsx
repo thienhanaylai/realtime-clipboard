@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { apiJson } from '@/lib/api';
 import { Alert } from '@/components/Shell';
 import GuestStartButton from '@/components/GuestStartButton';
+import BrandMark from '@/components/BrandMark';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,9 +28,7 @@ export default async function RegisterPage({ searchParams }) {
 
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
         <a href="/" className="flex items-center gap-2.5 text-slate-100 no-underline">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-500 text-white shadow-lg shadow-blue-500/20">
-            <i className="fas fa-clipboard" aria-hidden="true" />
-          </span>
+          <BrandMark className="h-9 w-9" />
           <span className="text-sm font-semibold tracking-tight sm:text-base">AnySync</span>
         </a>
         <a

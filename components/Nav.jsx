@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import BrandMark from './BrandMark';
 
 const roleLabels = {
   admin: 'Quản trị',
@@ -36,13 +37,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
         }`}
       >
         <a href="/" className="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-blue-900/40">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
-              <rect x="9" y="3" width="6" height="4" rx="1" />
-              <path d="M9 12h6M9 16h4" />
-            </svg>
-          </span>
+          <BrandMark className="h-8 w-8" />
           <span className="inline">AnySync</span>
         </a>
 
