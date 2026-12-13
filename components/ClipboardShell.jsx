@@ -36,6 +36,19 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
 
   const canPushFiles = canEdit || canUpload;
 
+  const expandFromRail = () => {
+    if (typeof document === 'undefined') return;
+    if (document.body.classList.contains('sidebar-collapsed')) {
+      window.toggleSidebar?.();
+    }
+  };
+
+  const uploadFromRail = () => {
+    if (typeof document === 'undefined') return;
+    expandFromRail();
+    window.setTimeout(() => document.getElementById('file-input')?.click(), 60);
+  };
+
   const headerActions = (
     <div className="header-actions items-center gap-1.5">
       <ShareDialog
@@ -302,12 +315,42 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
             </div>
           </div>
 
-          <div className="sidebar-rail" aria-hidden="true">
-            <i className="fas fa-folder-open sidebar-rail-icon" />
-            <span id="sidebar-rail-count" className="sidebar-rail-count">
-              0
-            </span>
-            <span className="sidebar-rail-label">Tệp</span>
+          <div className="sidebar-rail">
+            <button
+              type="button"
+              className="sidebar-rail-brand"
+              onClick={expandFromRail}
+              title="Mở thanh tệp"
+              aria-label="Mở thanh tệp"
+            >
+              <i className="fas fa-folder-open" />
+            </button>
+            <span className="sidebar-rail-separator" aria-hidden="true" />
+            <div className="sidebar-rail-stack">
+              {canPushFiles && (
+                <button
+                  type="button"
+                  className="sidebar-rail-btn"
+                  onClick={uploadFromRail}
+                  title="Tải tệp lên"
+                  aria-label="Tải tệp lên"
+                >
+                  <i className="fas fa-arrow-up-from-bracket" />
+                </button>
+              )}
+              <button
+                type="button"
+                className="sidebar-rail-btn"
+                onClick={expandFromRail}
+                title="Tệp đã chia sẻ"
+                aria-label="Tệp đã chia sẻ"
+              >
+                <i className="fas fa-file-lines" />
+                <span id="sidebar-rail-count" className="sidebar-rail-count">
+                  0
+                </span>
+              </button>
+            </div>
           </div>
 
           <button
