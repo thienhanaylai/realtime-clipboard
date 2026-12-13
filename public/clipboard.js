@@ -856,6 +856,16 @@
       return text.replace(/[&<>"']/g, m => map[m]);
     }
 
+    // Keep long file names compact while preserving the extension.
+    function shortenFileName(name, maxLength = 36) {
+      if (!name || name.length <= maxLength) return name;
+      const dotIndex = name.lastIndexOf('.');
+      const extension = dotIndex > 0 && name.length - dotIndex <= 10 ? name.slice(dotIndex) : '';
+      const keep = maxLength - 1 - extension.length;
+      if (keep < 8) return name.slice(0, maxLength - 1) + '…';
+      return name.slice(0, keep) + '…' + extension;
+    }
+
     // Helper function to format bytes
     function formatBytes(bytes) {
       if (bytes === 0) return '0 Bytes';
@@ -1616,6 +1626,8 @@
       const fileItems = sortedFiles.map(file => {
         const fileName = file.originalFileName;
         const escapedFileName = escapeHtml(fileName);
+        const displayFileName = shortenFileName(fileName);
+        const escapedDisplayFileName = escapeHtml(displayFileName);
         const isImage = file.isImageFile;
         const isText = file.isTextFile;
         // Check isPDFFile property first, then fall back to file extension check for older files
@@ -1701,7 +1713,7 @@
                      download
                      class="file-name"
                      title="${escapedFileName}">
-                    ${escapedFileName}
+                    ${escapedDisplayFileName}
                   </a>
                   <div class="file-metadata">
                     <span class="file-date" title="${uploadDate}">
@@ -1721,25 +1733,30 @@
                   ` : ''}
                 </div>
               </div>
-              ${CAN_EDIT ? `
               <div class="file-actions">
-                ${hasMultipleVersions ? `
+                ${CAN_EDIT && hasMultipleVersions ? `
                   <button type="button"
                           class="versions-button btn btn-secondary"
-                          style="padding: 8px 12px; font-size: 12px; margin-right: 8px;"
                           title="Quản lý phiên bản"
                           onclick="showVersions('${escapedFileName}')">
                     <i class="fas fa-history"></i>
                   </button>
                 ` : ''}
-                <button type="button"
-                        class="delete-button btn btn-danger"
-                        style="padding: 8px 12px; font-size: 12px;"
-                        title="Xoá tệp">
-                  <i class="fas fa-trash"></i>
-                </button>
+                <a href="${environmentPath}/files/${escapedFileName}"
+                   download
+                   class="download-button"
+                   title="Tải xuống"
+                   aria-label="Tải xuống ${escapedFileName}">
+                  <i class="fas fa-download"></i>
+                </a>
+                ${CAN_EDIT ? `
+                  <button type="button"
+                          class="delete-button btn btn-danger"
+                          title="Xoá tệp">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                ` : ''}
               </div>
-              ` : ''}
             </div>
           `;
       }).join('');
