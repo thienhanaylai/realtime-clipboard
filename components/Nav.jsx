@@ -36,7 +36,12 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
           workspace ? 'max-w-none' : 'max-w-6xl'
         }`}
       >
-        <a href="/" className="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight">
+        <a
+          href="/"
+          className={`nav-brand flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight ${
+            workspace ? 'workspace-brand' : ''
+          }`}
+        >
           <BrandMark className="h-8 w-8" />
           <span className="nav-brand-text inline">AnySync</span>
         </a>

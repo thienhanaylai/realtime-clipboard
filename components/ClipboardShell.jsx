@@ -133,6 +133,11 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
       <div className="flex main-container" style={{ minHeight: '100%' }}>
         <div className="sidebar">
           <div className="sidebar-content">
+            <div className="sidebar-brand">
+              <BrandMark className="h-8 w-8" />
+              <span className="sidebar-brand-name">AnySync</span>
+            </div>
+
             {(currentUser || authEnabled) && (
               <div className="mobile-account">
                 {currentUser ? (
@@ -317,6 +322,16 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
           </div>
 
           <div className="sidebar-rail">
+            <button
+              type="button"
+              className="sidebar-rail-brand"
+              onClick={expandFromRail}
+              title="AnySync — mở thanh tệp"
+              aria-label="Mở thanh tệp"
+            >
+              <BrandMark className="h-7 w-7" />
+            </button>
+            <span className="sidebar-rail-separator" aria-hidden="true" />
             <div className="sidebar-rail-stack">
               {canPushFiles && (
                 <button
@@ -344,12 +359,24 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
             </div>
             <button
               type="button"
-              className="sidebar-rail-brand"
+              className="sidebar-rail-btn sidebar-rail-expand"
               onClick={expandFromRail}
-              title="Mở thanh tệp"
-              aria-label="Mở thanh tệp"
+              title="Mở rộng thanh bên"
+              aria-label="Mở rộng thanh bên"
             >
-              <BrandMark className="h-7 w-7" />
+              <svg
+                className="sidebar-rail-expand-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                <path d="M9 4v16" />
+              </svg>
             </button>
           </div>
 

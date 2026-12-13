@@ -4146,20 +4146,28 @@ button:focus-visible {
     color: #96e2af;
   }
 
-  /* Logo sits at the bottom; clicking it expands the sidebar again. */
+  /* Logo sits at the top of the rail, like the reference app rail. */
   body.sidebar-collapsed .sidebar-rail-brand {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 40px;
     height: 40px;
-    margin-top: auto;
+    margin-top: 0;
     padding: 0;
     border: none;
     border-radius: 10px;
     background: transparent;
     cursor: pointer;
     transition: background-color 0.15s ease;
+  }
+
+  body.sidebar-collapsed .sidebar-rail-separator {
+    display: block;
+    width: 32px;
+    height: 1px;
+    margin: 10px 0 12px;
+    background: rgba(150, 226, 175, 0.14);
   }
 
   body.sidebar-collapsed .sidebar-rail-brand:hover {
@@ -4192,6 +4200,23 @@ button:focus-visible {
   body.sidebar-collapsed .sidebar-rail-btn:hover {
     background: rgba(150, 226, 175, 0.08);
     color: #c8f0d6;
+  }
+
+  body.sidebar-collapsed .sidebar-rail-expand {
+    margin-top: auto;
+    border-color: rgba(150, 226, 175, 0.18);
+    background: rgba(150, 226, 175, 0.06);
+    color: #c8f0d6;
+  }
+
+  body.sidebar-collapsed .sidebar-rail-expand:hover {
+    border-color: rgba(150, 226, 175, 0.35);
+    background: rgba(150, 226, 175, 0.12);
+  }
+
+  body.sidebar-collapsed .sidebar-rail-expand-icon {
+    width: 18px;
+    height: 18px;
   }
 
   body.sidebar-collapsed .sidebar-rail-count {
@@ -4230,5 +4255,32 @@ button:focus-visible {
     height: 100% !important;
     min-height: 0 !important;
     max-height: none !important;
+  }
+}
+
+/* Brand lives in the workspace sidebar instead of the site header. */
+.sidebar-brand {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .clipboard-with-header header .workspace-brand {
+    display: none !important;
+  }
+
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 2px 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(150, 226, 175, 0.12);
+  }
+
+  .sidebar-brand-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #e7f8ec;
   }
 }
