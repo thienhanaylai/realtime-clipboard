@@ -4271,16 +4271,24 @@ button:focus-visible {
   .sidebar-brand {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 10px;
-    padding: 0 2px 12px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid rgba(150, 226, 175, 0.12);
+    height: 54px;
+    padding: 0 14px;
+    margin: 0 0 18px;
+    border: 1px solid rgba(150, 226, 175, 0.16);
+    border-radius: 14px;
+    background: #0b1c11;
+  }
+
+  .sidebar-brand .brand-mark {
+    flex: 0 0 auto;
   }
 
   .sidebar-brand-name {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: 0.01em;
     color: #e7f8ec;
   }
 }

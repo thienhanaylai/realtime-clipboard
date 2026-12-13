@@ -6,7 +6,7 @@ export default function BrandMark({ className = 'h-8 w-8' }) {
       aria-hidden="true"
       width="64"
       height="64"
-      className={`${className} rounded-xl object-contain`}
+      className={`brand-mark ${className} rounded-xl object-contain`}
     />
   );
 }
