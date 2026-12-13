@@ -376,9 +376,15 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
       )}
 
       <div id="confirm-overlay" className="confirm-overlay">
-        <div className="confirm-dialog">
+        <div
+          className="confirm-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-title"
+          aria-describedby="confirm-message"
+        >
           <div className="confirm-header">
-            <div id="confirm-icon" className="confirm-icon">
+            <div id="confirm-icon" className="confirm-icon warning">
               <i className="fas fa-question-circle" />
             </div>
             <h3 id="confirm-title" className="confirm-title">
@@ -389,10 +395,10 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
             Bạn có chắc muốn tiếp tục?
           </div>
           <div className="confirm-buttons">
-            <button id="confirm-cancel" className="confirm-btn secondary">
+            <button id="confirm-cancel" className="confirm-btn secondary" type="button">
               Huỷ
             </button>
-            <button id="confirm-ok" className="confirm-btn primary">
+            <button id="confirm-ok" className="confirm-btn primary" type="button">
               Đồng ý
             </button>
           </div>
@@ -409,10 +415,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
             ×
           </button>
           <div className="confirm-header">
-            <div
-              className="confirm-icon"
-              style={{ background: 'linear-gradient(135deg, var(--primary-blue), var(--accent-light-blue))' }}
-            >
+            <div className="confirm-icon info">
               <i className="fas fa-exchange-alt" />
             </div>
             <h3 className="confirm-title">Đổi môi trường</h3>
