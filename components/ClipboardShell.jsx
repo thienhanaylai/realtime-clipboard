@@ -108,6 +108,14 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         actions={headerActions}
       />
 
+      {/* Apply the saved sidebar width and collapsed state before the first paint,
+          so the layout does not resize after hydration. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html:
+            "try{var w=localStorage.getItem('sidebarWidth');if(w){document.documentElement.style.setProperty('--sidebar-initial-width',w);document.documentElement.style.setProperty('--sidebar-current-width',w);}if(localStorage.getItem('sidebarCollapsed')==='true'){document.body.classList.add('sidebar-collapsed');}}catch(e){}",
+        }}
+      />
       <div className="flex main-container" style={{ minHeight: '100%' }}>
         <div className="sidebar">
           <div className="sidebar-content">

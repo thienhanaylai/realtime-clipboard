@@ -3345,7 +3345,7 @@ body.sidebar-collapsed .sidebar-toggle:hover {
 /* Sidebar width, drag handle and clearer collapse control */
 @media (min-width: 769px) {
   .sidebar {
-    width: 30%;
+    width: var(--sidebar-initial-width, 30%);
     min-width: 320px;
     max-width: 78%;
     padding: 20px 18px;
