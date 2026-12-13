@@ -2502,6 +2502,10 @@
     }
 
     // Sidebar Collapse & Toggle System functions
+    function defaultSidebarWidth() {
+      return `${Math.max(320, Math.round(window.innerWidth * 0.3))}px`;
+    }
+
     function toggleSidebar() {
       const isCollapsed = document.body.classList.contains('sidebar-collapsed');
 
@@ -2517,7 +2521,7 @@
           sidebar.style.width = '';
           sidebar.style.minWidth = '';
         } else {
-          const lastWidth = sidebar.getAttribute('data-last-width') || '400px';
+          const lastWidth = sidebar.getAttribute('data-last-width') || defaultSidebarWidth();
           sidebar.style.width = lastWidth;
         }
 
@@ -2537,7 +2541,7 @@
       } else {
         // Collapse
         if (!isMobileLayout()) {
-          const currentWidth = sidebar.style.width || '400px';
+          const currentWidth = sidebar.style.width || `${Math.round(sidebar.getBoundingClientRect().width)}px`;
           sidebar.setAttribute('data-last-width', currentWidth);
         }
 
@@ -2561,13 +2565,13 @@
 
     function initializeSidebarState() {
       const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-      const savedWidth = localStorage.getItem('sidebarWidth') || '400px';
+      const savedWidth = localStorage.getItem('sidebarWidth');
 
       if (isCollapsed) {
         document.body.classList.add('sidebar-collapsed');
         sidebar.style.width = '0px';
         sidebar.style.minWidth = '0px';
-        sidebar.setAttribute('data-last-width', savedWidth);
+        sidebar.setAttribute('data-last-width', savedWidth || defaultSidebarWidth());
         const icon = document.getElementById('sidebar-toggle-icon');
         if (icon) {
           icon.className = isMobileLayout() ? 'fas fa-chevron-up' : 'fas fa-chevron-right';
@@ -2578,9 +2582,9 @@
           sidebar.style.width = '';
           sidebar.style.minWidth = '';
         } else {
-          sidebar.style.width = savedWidth;
+          sidebar.style.width = savedWidth || '';
         }
-        sidebar.setAttribute('data-last-width', savedWidth);
+        sidebar.setAttribute('data-last-width', savedWidth || defaultSidebarWidth());
         const icon = document.getElementById('sidebar-toggle-icon');
         if (icon) {
           icon.className = isMobileLayout() ? 'fas fa-chevron-down' : 'fas fa-chevron-left';
@@ -2677,8 +2681,8 @@
     function resize(e) {
       if (!isResizing) return;
 
-      const minWidth = 300;
-      const maxWidth = Math.min(1200, window.innerWidth * 0.75);
+      const minWidth = 260;
+      const maxWidth = Math.min(1400, window.innerWidth * 0.78);
       const newWidth = Math.max(minWidth, Math.min(maxWidth, e.clientX));
       sidebar.style.width = newWidth + "px";
     }

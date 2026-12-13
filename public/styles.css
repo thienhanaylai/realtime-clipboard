@@ -3341,3 +3341,114 @@ body.sidebar-collapsed .sidebar-toggle:hover {
     max-width: 120px;
   }
 }
+
+/* Sidebar width, drag handle and clearer collapse control */
+@media (min-width: 769px) {
+  .sidebar {
+    width: 30%;
+    min-width: 320px;
+    max-width: 78%;
+    padding: 20px 18px;
+  }
+}
+
+.resizer {
+  width: 16px;
+  right: -8px;
+  background: transparent;
+  z-index: 30;
+}
+
+.resizer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  background: linear-gradient(180deg, #2563eb, #4f46e5);
+  opacity: 0.35;
+  border-radius: 2px;
+  transition: opacity 0.2s ease;
+}
+
+.resizer::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #60a5fa, #818cf8);
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.45);
+  opacity: 0.8;
+  transition: opacity 0.2s ease, height 0.2s ease;
+}
+
+.resizer:hover,
+.resizer:active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.resizer:hover::before,
+.resizer:active::before {
+  opacity: 0.85;
+}
+
+.resizer:hover::after,
+.resizer:active::after {
+  opacity: 1;
+  height: 52px;
+}
+
+.sidebar-toggle {
+  top: 50%;
+  left: 0;
+  width: 38px;
+  height: 46px;
+  border-radius: 0 12px 12px 0;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  border-left: 0;
+  background: linear-gradient(180deg, #1e293b, #0f172a);
+  color: #93c5fd;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transform: translateY(-50%);
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.sidebar-toggle:hover {
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #ffffff;
+  border-color: #3b82f6;
+  box-shadow: 0 0 18px rgba(37, 99, 235, 0.55);
+  transform: translateY(-50%) scale(1.04);
+}
+
+body.sidebar-collapsed .sidebar-toggle {
+  top: 50%;
+  left: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border-left: 1px solid rgba(59, 130, 246, 0.45);
+  transform: translateY(-50%);
+}
+
+body.sidebar-collapsed .sidebar-toggle:hover {
+  transform: translateY(-50%) scale(1.06);
+}
+
+@media (max-width: 768px) {
+  .resizer::before,
+  .resizer::after {
+    display: none;
+  }
+
+  .resizer {
+    width: 8px;
+    right: -4px;
+  }
+}
