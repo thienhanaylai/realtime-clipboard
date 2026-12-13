@@ -3526,3 +3526,104 @@ body.sidebar-collapsed .sidebar-toggle:hover {
     box-shadow: none;
   }
 }
+
+/* Flat controls: one solid color, no gradients, shadows or motion */
+button,
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-danger,
+.env-switch-btn,
+.history-btn,
+.sidebar-toggle,
+.clear-btn,
+.mobile-icon-btn,
+.btn-versions,
+.version-btn,
+.modal-close {
+  background-image: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.btn-primary,
+.env-switch-btn,
+.history-btn {
+  background-color: #248278 !important;
+  border-color: #248278 !important;
+  color: #ffffff !important;
+}
+
+.btn-primary:hover,
+.env-switch-btn:hover,
+.history-btn:hover {
+  background-color: #2f9c8f !important;
+  border-color: #2f9c8f !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.btn-danger {
+  background-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+.btn-danger:hover {
+  background-color: #dc2626 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.btn-secondary {
+  background-color: #0c1f13 !important;
+  border: 1px solid rgba(150, 226, 175, 0.35) !important;
+  color: #e7f8ec !important;
+}
+
+.sidebar-toggle {
+  background: #0c1f13 !important;
+  border: 1px solid rgba(150, 226, 175, 0.45) !important;
+  color: #96e2af !important;
+}
+
+.sidebar-toggle:hover,
+body.sidebar-collapsed .sidebar-toggle,
+body.sidebar-collapsed .sidebar-toggle:hover {
+  background: #16371f !important;
+  color: #e7f8ec !important;
+  border-color: rgba(150, 226, 175, 0.55) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.upload-area,
+.upload-area:hover,
+.upload-area.dragover {
+  background: #0c1f13 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.upload-area:hover,
+.upload-area.dragover {
+  background: #16371f !important;
+}
+
+.clear-btn,
+.mobile-icon-btn {
+  background-color: transparent !important;
+}
+
+.clear-btn:hover,
+.mobile-icon-btn:hover,
+.mobile-icon-btn:focus-visible {
+  background-color: rgba(150, 226, 175, 0.12) !important;
+  box-shadow: none !important;
+}
+
+button:hover,
+button:active,
+button:focus-visible {
+  transform: none !important;
+}
