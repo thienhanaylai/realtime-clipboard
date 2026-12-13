@@ -391,18 +391,21 @@ realtime-clipboard/
 ├── components/              # Shared React UI (Nav, Shell, ClipboardShell, ...)
 ├── lib/
 │   ├── auth.js              # Users, sessions, roles, environments and share links
+│   ├── mongo-store.js       # MongoDB persistence (accounts, environments, shares)
+│   ├── s3-storage.js        # Optional S3 mirror and presigned downloads
 │   └── api.js               # Server-side JSON API client used by pages
 ├── public/
 │   ├── clipboard.js         # Realtime clipboard client logic
 │   ├── styles.css           # Clipboard layout and widget styles
 │   └── tailwind.min.css     # Legacy utility layer kept for the clipboard UI
+├── .env.example             # MongoDB, S3 and server configuration template
 ├── next.config.mjs          # Next.js configuration
 ├── postcss.config.mjs       # Tailwind CSS v4 PostCSS plugin
 ├── package.json             # Project dependencies and scripts
-├── docker-compose.yml       # Docker Compose configuration
+├── docker-compose.yml       # App + MongoDB + optional S3 configuration
 ├── Dockerfile               # Docker container configuration
 ├── data/
-│   ├── auth/               # Users, environments, shares and signing key
+│   ├── auth/               # Local mirror/backup of accounts and shares
 │   │   ├── users.json
 │   │   ├── environments.json
 │   │   ├── shares.json
@@ -442,15 +445,61 @@ realtime-clipboard/
 ```bash
 HOST=0.0.0.0          # Server host (default: 0.0.0.0)
 PORT=8088             # Server port (default: 8088)
-DATA_DIR=./data       # Data directory for uploads, text and auth data (default: ./data)
+DATA_DIR=./data       # Local data directory for uploads, text and backups (default: ./data)
 AUTH_ENABLED=true     # Require accounts and access control (default: true)
 ALLOW_REGISTRATION=false # Allow self-service sign-up at /register (default: false)
 COOKIE_SECURE=false   # Send session cookies with the Secure flag (default: false)
+
+MONGODB_URI=mongodb://127.0.0.1:27017 # MongoDB connection string
+MONGODB_DB=realtime_clipboard         # Database name (default: realtime_clipboard)
+
+S3_ENDPOINT=          # Optional custom endpoint (MinIO, R2, B2...)
+S3_REGION=ap-southeast-1
+S3_BUCKET=            # Leave empty to keep files on local disk
+S3_ACCESS_KEY_ID=
+S3_SECRET_ACCESS_KEY=
+S3_FORCE_PATH_STYLE=false # true for MinIO and some S3-compatible providers
+S3_PREFIX=            # Optional key prefix, e.g. realtime-clipboard/
 ```
 
-Set `AUTH_ENABLED=false` to run in the original open mode, where every environment is readable and writable without signing in. `COOKIE_SECURE=true` is recommended whenever the app is served over HTTPS; when the server runs behind a reverse proxy, restart it to apply the new data directory and signing key.
+The server reads a local `.env` file automatically; copy `.env.example` to `.env` and adjust it. Real environment variables always win over the file.
 
-Reset an administrator password: stop the server, delete or edit `DATA_DIR/auth/users.json`, or run the server with a fresh data directory to reach `/setup` again. Sessions are signed with `DATA_DIR/auth/secret.key`; deleting that file signs every user out.
+Set `AUTH_ENABLED=false` to run in the original open mode, where every environment is readable and writable without signing in. `COOKIE_SECURE=true` is recommended whenever the app is served over HTTPS; restart the server after changing configuration.
+
+### MongoDB
+
+Accounts, environment permissions, share links and the cookie signing key are stored in MongoDB. The JSON files in `DATA_DIR/auth` are kept as a local backup/mirror, but the database is the source of truth once `MONGODB_URI` is set.
+
+- On first start with an empty database, any existing JSON data is imported automatically.
+- With no `MONGODB_URI`, the app keeps working with the JSON files only (useful for tests and offline demos).
+- The bundled `docker-compose.yml` starts a `mongo:8` service and points the app at it.
+- A local MongoDB installation is enough for development: `mongodb://127.0.0.1:27017`.
+
+Share links created from the clipboard dialog or the access page can expire at an exact date/time or after a number of days. Expiry, usage limits, roles and upload permission are all persisted in MongoDB.
+
+### S3 file storage
+
+When `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` are set, every uploaded file and file version is mirrored to S3 under:
+
+```text
+<prefix><environment>/files/<filename>
+<prefix><environment>/versions/<filename>/<version-file>
+```
+
+Downloads are served through short-lived presigned URLs, so the browser fetches the file directly from S3 while the app keeps local metadata for listings, previews and versions. If S3 is not configured, everything stays on the local disk. Keep the bucket private: access is granted only through the signed URLs.
+
+Example for MinIO:
+
+```bash
+S3_ENDPOINT=http://127.0.0.1:9000
+S3_REGION=us-east-1
+S3_BUCKET=realtime-clipboard
+S3_ACCESS_KEY_ID=minioadmin
+S3_SECRET_ACCESS_KEY=minioadmin
+S3_FORCE_PATH_STYLE=true
+```
+
+Reset an administrator password: use another admin account in `/admin`, or remove the user document from MongoDB (`users` collection). With MongoDB disabled, edit/delete `DATA_DIR/auth/users.json`. Sessions are signed with a key stored in MongoDB (`settings` collection) and mirrored to `DATA_DIR/auth/secret.key`; deleting both signs every user out.
 
 ### Command Line Options
 
@@ -499,6 +548,8 @@ The legacy API suite runs with `AUTH_ENABLED=false` so it keeps exercising the o
 - **Password Hashing**: scrypt with per-user salts; passwords are never stored or logged in clear text
 - **Signed Sessions**: HMAC-SHA256 cookies with expiry and a per-user session version, so password, role or status changes sign old sessions out
 - **Share-Link Grants**: Signed per-environment grants that are revalidated against the share store on every request
+- **Persistent Accounts**: Passwords and permissions live in MongoDB; the JSON files in `data/auth` are only a local backup
+- **Private S3 Downloads**: Files are served through short-lived presigned URLs, so the bucket never needs to be public
 - **Login Rate Limiting**: 10 failed attempts per IP and username within 15 minutes
 - **MIME Type Detection**: Proper content-type headers for secure file serving
 - **Isolated Environments**: Each environment has completely separate storage

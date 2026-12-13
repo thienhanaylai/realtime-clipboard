@@ -161,7 +161,7 @@ export default async function AccessView({ environment }) {
                     name="expiresInDays"
                     type="number"
                     min="0"
-                    max="365"
+                    max="3650"
                     className={inputClass}
                     defaultValue="0"
                   />
@@ -178,6 +178,17 @@ export default async function AccessView({ environment }) {
                   />
                 </Field>
               </div>
+              <Field label="Hoặc chọn thời điểm hết hạn" htmlFor="share-expires-at">
+                <input
+                  id="share-expires-at"
+                  name="expiresAt"
+                  type="datetime-local"
+                  className={inputClass}
+                />
+                <span className="mt-1 block text-[11px] text-slate-500">
+                  Nếu nhập, thời điểm này được dùng thay cho số ngày ở trên.
+                </span>
+              </Field>
               <Field label="Mật khẩu (tuỳ chọn)" htmlFor="share-password">
                 <input
                   id="share-password"

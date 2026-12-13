@@ -17,10 +17,12 @@ export default function ShareDialog({
   const [slug, setSlug] = useState('');
   const [role, setRole] = useState('viewer');
   const [allowUpload, setAllowUpload] = useState(false);
+  const [expiresAt, setExpiresAt] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [createdUrl, setCreatedUrl] = useState('');
   const [createdUpload, setCreatedUpload] = useState(false);
+  const [createdExpiry, setCreatedExpiry] = useState('');
 
   useEffect(() => {
     if (!open) return undefined;
@@ -35,9 +37,11 @@ export default function ShareDialog({
     setSlug('');
     setRole('viewer');
     setAllowUpload(false);
+    setExpiresAt('');
     setError('');
     setCreatedUrl('');
     setCreatedUpload(false);
+    setCreatedExpiry('');
     setBusy(false);
     setOpen(true);
   }
@@ -59,6 +63,7 @@ export default function ShareDialog({
           slug,
           role: effectiveRole,
           allowUpload: wantsUpload,
+          expiresAt: expiresAt ? new Date(expiresAt).toISOString() : '',
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -67,6 +72,7 @@ export default function ShareDialog({
       } else {
         setCreatedUrl(data.url);
         setCreatedUpload(Boolean(data.allowUpload));
+        setCreatedExpiry(data.expiresAt || '');
       }
     } catch {
       setError('Không kết nối được máy chủ, hãy thử lại.');
@@ -124,6 +130,11 @@ export default function ShareDialog({
                     {createdUpload ? 'Đã tạo liên kết nhận tệp' : 'Đã tạo liên kết'}
                   </p>
                   <p className="mt-2 break-all font-mono text-[11px] text-slate-200">{createdUrl}</p>
+                  {createdExpiry && (
+                    <p className="mt-2 text-[11px] text-slate-400">
+                      Hết hạn: {new Date(createdExpiry).toLocaleString('vi-VN')}
+                    </p>
+                  )}
                   {createdUpload && (
                     <p className="mt-2 text-[11px] text-emerald-200/80">
                       Người nhận có thể xem và tải tệp lên. Khách chưa đăng nhập chỉ tải được tệp dưới
@@ -177,6 +188,19 @@ export default function ShareDialog({
                   </div>
                   <span className="mt-1 block text-[11px] font-normal text-slate-500">
                     Chỉ chữ, số và dấu gạch ngang (3–48 ký tự). Để trống để dùng mã ngẫu nhiên.
+                  </span>
+                </label>
+
+                <label className="block text-xs font-medium text-slate-300">
+                  Hết hạn (tuỳ chọn)
+                  <input
+                    type="datetime-local"
+                    value={expiresAt}
+                    onChange={(event) => setExpiresAt(event.target.value)}
+                    className={inputClass}
+                  />
+                  <span className="mt-1 block text-[11px] font-normal text-slate-500">
+                    Để trống nếu muốn liên kết dùng mãi.
                   </span>
                 </label>
 

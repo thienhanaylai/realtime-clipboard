@@ -47,6 +47,30 @@ export default async function AdminPage() {
         <Alert tone="success">{ok}</Alert>
         <Alert tone="error">{error}</Alert>
 
+        <Card
+          title="Lưu trữ"
+          description="Cấu hình bằng biến môi trường; khởi động lại server sau khi thay đổi."
+        >
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div className="rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2">
+              <dt className="text-xs text-slate-500">Cơ sở dữ liệu</dt>
+              <dd className="mt-1 text-slate-200">
+                {data.storage?.auth?.mode === 'mongodb'
+                  ? `MongoDB · ${data.storage.auth.database || 'realtime_clipboard'}`
+                  : 'Tệp JSON cục bộ'}
+              </dd>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2">
+              <dt className="text-xs text-slate-500">Lưu tệp S3</dt>
+              <dd className="mt-1 text-slate-200">
+                {data.storage?.files?.enabled
+                  ? `Đã bật · ${data.storage.files.bucket}`
+                  : 'Chưa cấu hình (dùng ổ đĩa cục bộ)'}
+              </dd>
+            </div>
+          </dl>
+        </Card>
+
         <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
           <Card title="Tạo người dùng" description="Mật khẩu tối thiểu 8 ký tự.">
             <form action="/admin/users" method="post" className="space-y-4">

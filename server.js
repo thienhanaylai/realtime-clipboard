@@ -18,10 +18,20 @@ import {
   SESSION_COOKIE,
   SHARE_COOKIE,
 } from './lib/auth.js';
+import { createS3Storage } from './lib/s3-storage.js';
 
 // Fix __dirname and __filename in ES Modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Optional local configuration. Real environment variables keep precedence.
+try {
+  process.loadEnvFile?.(path.join(__dirname, '.env'));
+} catch (error) {
+  if (error.code !== 'ENOENT') {
+    console.warn('[config] Cannot load .env:', error.message);
+  }
+}
 
 // Parse command-line arguments
 const args = minimist(process.argv.slice(2));
@@ -38,7 +48,28 @@ if (!fs.existsSync(dataDir)) {
 // Authentication is on by default. Set AUTH_ENABLED=false to restore the old
 // fully-open behaviour (useful for throwaway local instances and legacy tests).
 const authEnabled = process.env.AUTH_ENABLED !== 'false';
-const auth = createAuth({ dataDir, enabled: authEnabled });
+const mongoUri = process.env.MONGODB_URI || '';
+const auth = createAuth({
+  dataDir,
+  enabled: authEnabled,
+  mongo: mongoUri ? { uri: mongoUri, dbName: process.env.MONGODB_DB || 'realtime_clipboard' } : null,
+});
+
+// Optional S3 storage for shared files. Only active when a bucket and
+// credentials are provided; otherwise uploads stay on the local disk.
+const s3 = createS3Storage({
+  endpoint: process.env.S3_ENDPOINT,
+  region: process.env.S3_REGION,
+  bucket: process.env.S3_BUCKET,
+  accessKeyId: process.env.S3_ACCESS_KEY_ID,
+  secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+  forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
+  prefix: process.env.S3_PREFIX,
+});
+if (s3.enabled) {
+  const info = s3.info();
+  console.log(`[s3] File storage enabled (bucket: ${info.bucket}${info.endpoint ? `, endpoint: ${info.endpoint}` : ''})`);
+}
 
 const uploadsDir = path.join(dataDir, 'uploads');
 if (!fs.existsSync(uploadsDir)) {
@@ -433,10 +464,18 @@ const createNewVersion = (environmentName, originalFileName, fileSize, sourceFil
     if (!fs.existsSync(oldVersionPath)) {
       fs.copyFileSync(currentFilePath, oldVersionPath);
     }
+    if (s3.enabled) {
+      s3.uploadFile(s3.versionKey(environmentName, originalFileName, oldVersionFileName), oldVersionPath, originalFileName)
+        .catch((error) => console.error('[s3] Cannot mirror old version:', error.message));
+    }
   }
   
   // Copy new file to current position
   fs.copyFileSync(sourceFilePath, currentFilePath);
+  if (s3.enabled) {
+    s3.uploadFile(s3.fileKey(environmentName, originalFileName), currentFilePath, originalFileName)
+      .catch((error) => console.error('[s3] Cannot mirror file:', error.message));
+  }
   
   // Create version info
   const versionInfo = {
@@ -1111,7 +1150,14 @@ app.get('/api/admin', (req, res) => {
   if (!req.user || req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Chỉ quản trị viên mới truy cập được.' });
   }
-  res.json({ ...adminContext(req), currentUser: publicUserOf(req) });
+  res.json({
+    ...adminContext(req),
+    currentUser: publicUserOf(req),
+    storage: {
+      auth: auth.getStorageInfo(),
+      files: s3.info(),
+    },
+  });
 });
 
 app.get('/api/access/:environment', (req, res) => {
@@ -1205,6 +1251,21 @@ function currentBaseUrl(req) {
 
 function authErrorMessage(error, fallback) {
   return error && error.message ? error.message : fallback;
+}
+
+/**
+ * Link lifetime comes either from an exact datetime (`expiresAt`, as produced by
+ * <input type="datetime-local">) or from a number of days. Returns an ISO string.
+ */
+function parseShareExpiry(body = {}) {
+  if (body.expiresAt) {
+    const timestamp = Date.parse(body.expiresAt);
+    if (!Number.isFinite(timestamp)) throw new Error('Thời điểm hết hạn không hợp lệ.');
+    if (timestamp <= Date.now()) throw new Error('Thời điểm hết hạn phải ở tương lai.');
+    return new Date(timestamp).toISOString();
+  }
+  const days = Math.max(0, Math.min(3650, Number(body.expiresInDays) || 0));
+  return days ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString() : null;
 }
 
 /* ------------------------------- setup ---------------------------------- */
@@ -1491,7 +1552,6 @@ app.post(['/access/shares', '/:environment/access/shares'], (req, res) => {
 
   try {
     const role = req.body.role === 'editor' ? 'editor' : 'viewer';
-    const days = Math.max(0, Math.min(365, Number(req.body.expiresInDays) || 0));
     const maxUses = Math.max(0, Math.min(100000, Number(req.body.maxUses) || 0));
     const share = auth.createShare({
       environment: env,
@@ -1501,7 +1561,7 @@ app.post(['/access/shares', '/:environment/access/shares'], (req, res) => {
       label: req.body.label,
       slug: req.body.slug,
       password: req.body.password,
-      expiresAt: days ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString() : null,
+      expiresAt: parseShareExpiry(req.body),
       maxUses: maxUses || null,
     });
     redirectWith(res, base, 'ok', `Đã tạo liên kết chia sẻ quyền ${share.role}.`);
@@ -1562,6 +1622,8 @@ app.post(['/share-links', '/:environment/share-links'], (req, res) => {
       createdBy: req.user ? req.user.id : null,
       slug: req.body.slug,
       label: req.body.label,
+      expiresAt: parseShareExpiry(req.body),
+      maxUses: Math.max(0, Math.min(100000, Number(req.body.maxUses) || 0)) || null,
     });
     const path = `/s/${encodeURIComponent(share.slug || share.token)}`;
     res.json({
@@ -1570,6 +1632,7 @@ app.post(['/share-links', '/:environment/share-links'], (req, res) => {
       token: share.token,
       role: share.role,
       allowUpload: share.allowUpload,
+      expiresAt: share.expiresAt,
       path,
       url: `${currentBaseUrl(req)}${path}`,
     });
@@ -1710,13 +1773,39 @@ app.get('/:environment/files', (req, res) => {
   }
 });
 
-app.get('/:environment/files/:filename', (req, res) => {
+async function tryS3Download(res, environmentName, fileName, versionId, { attachment = true } = {}) {
+  if (!s3.enabled) return false;
+  try {
+    let key;
+    if (versionId) {
+      const metadata = readFileMetadata(environmentName, fileName);
+      const version = (metadata.versions || []).find((item) => item.versionId === versionId);
+      if (!version) return false;
+      key =
+        version.versionId === metadata.currentVersion?.versionId
+          ? s3.fileKey(environmentName, fileName)
+          : s3.versionKey(environmentName, fileName, version.fileName);
+    } else {
+      key = s3.fileKey(environmentName, fileName);
+    }
+    if (!(await s3.exists(key))) return false;
+    const url = await s3.signedDownloadUrl(key, 600, attachment ? fileName : null);
+    res.redirect(302, url);
+    return true;
+  } catch (error) {
+    console.error('[s3] Cannot presign download, falling back to disk:', error.message);
+    return false;
+  }
+}
+
+app.get('/:environment/files/:filename', async (req, res) => {
   const environmentName = req.params.environment || 'default';
   const sanitizedEnv = sanitizeFilename(environmentName) || 'default';
   const filename = sanitizeFilename(req.params.filename);
   
   // Check if a specific version is requested
   const versionId = req.query.version;
+  if (await tryS3Download(res, sanitizedEnv, filename, versionId)) return;
   let filepath;
   
   if (versionId) {
@@ -1752,11 +1841,12 @@ app.get('/:environment/files/:filename', (req, res) => {
 });
 
 // Keep backward compatibility for root route
-app.get('/files/:filename', (req, res) => {
+app.get('/files/:filename', async (req, res) => {
   const filename = sanitizeFilename(req.params.filename);
   
   // Check if a specific version is requested
   const versionId = req.query.version;
+  if (await tryS3Download(res, 'default', filename, versionId)) return;
   let filepath;
   
   if (versionId) {
@@ -2759,6 +2849,12 @@ app.delete('/:environment/files/:filename', (req, res) => {
     for (const version of [...metadata.versions]) {
       deleteFileVersion(sanitizedEnv, filename, version.versionId);
     }
+
+    if (s3.enabled) {
+      s3.deleteFile(sanitizedEnv, filename).catch((error) =>
+        console.error('[s3] Cannot delete mirrored file:', error.message)
+      );
+    }
     
     io.to(sanitizedEnv).emit('fileUpdate');
     res.status(200).send('File deleted successfully (all versions removed)\n');
@@ -2786,6 +2882,12 @@ app.delete('/files/:filename', (req, res) => {
     // Delete all versions
     for (const version of [...metadata.versions]) {
       deleteFileVersion('default', filename, version.versionId);
+    }
+
+    if (s3.enabled) {
+      s3.deleteFile('default', filename).catch((error) =>
+        console.error('[s3] Cannot delete mirrored file:', error.message)
+      );
     }
     
     io.to('default').emit('fileUpdate');
@@ -3502,21 +3604,40 @@ const isDirectRun = Boolean(process.argv[1]) &&
   path.resolve(process.argv[1]) === path.resolve(__filename);
 
 if (isDirectRun) {
-  startNext()
-    .then(() => {
-      server.listen(port, host, () => {
-        console.log(`Server is running on http://${host}:${port}`);
-        if (host === '0.0.0.0') {
-          const localIP = getLocalIPAddress();
-          console.log(`Access it using http://${localIP}:${port}`);
-        }
-        console.log(`Data directory: ${dataDir}`);
-      });
-    })
-    .catch((error) => {
-      console.error('Failed to start Next.js:', error);
-      process.exitCode = 1;
+  (async () => {
+    try {
+      await auth.init();
+    } catch (error) {
+      console.error('Failed to initialise the database:', error.message);
+      console.error('Check MONGODB_URI / MONGODB_DB and make sure MongoDB is running.');
+      process.exit(1);
+    }
+    await startNext();
+    server.listen(port, host, () => {
+      console.log(`Server is running on http://${host}:${port}`);
+      if (host === '0.0.0.0') {
+        const localIP = getLocalIPAddress();
+        console.log(`Access it using http://${localIP}:${port}`);
+      }
+      console.log(`Data directory: ${dataDir}`);
+      const storage = auth.getStorageInfo();
+      console.log(`Auth storage: ${storage.mode}${storage.database ? ` (${storage.database})` : ''}`);
     });
+  })().catch((error) => {
+    console.error('Failed to start the server:', error);
+    process.exitCode = 1;
+  });
+}
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, async () => {
+    try {
+      await auth.flush();
+    } catch {
+      // ignore
+    }
+    process.exit(0);
+  });
 }
 
 // Anything not handled above (Next static assets, client-side routes) is

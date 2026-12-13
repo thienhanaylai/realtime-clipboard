@@ -87,6 +87,9 @@ describe('Authentication, roles and share links', function () {
         NODE_ENV: 'production',
         ALLOW_REGISTRATION: 'true',
         COOKIE_SECURE: 'false',
+        // Keep tests on the JSON store inside the temporary data directory.
+        MONGODB_URI: '',
+        S3_BUCKET: '',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
