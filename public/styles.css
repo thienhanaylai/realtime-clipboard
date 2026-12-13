@@ -3825,3 +3825,18 @@ button:focus-visible {
     text-align: center;
   }
 }
+
+/* Remove the glowing divider between the file sidebar and the editor. */
+.sidebar::before {
+  display: none !important;
+}
+
+.resizer::before {
+  display: none !important;
+}
+
+.resizer::after {
+  background: #46624f;
+  box-shadow: none;
+  opacity: 0.45;
+}
