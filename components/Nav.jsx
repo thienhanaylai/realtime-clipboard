@@ -38,7 +38,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
       >
         <a href="/" className="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight">
           <BrandMark className="h-8 w-8" />
-          <span className="inline">AnySync</span>
+          <span className="nav-brand-text inline">AnySync</span>
         </a>
 
         {workspace && (

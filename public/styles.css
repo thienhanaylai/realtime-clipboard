@@ -3627,3 +3627,201 @@ button:active,
 button:focus-visible {
   transform: none !important;
 }
+
+/* ============================================================
+   Mobile workspace: header on top, then upload + shared files
+   ============================================================ */
+@media (max-width: 768px) {
+  .clipboard-with-header .main-container {
+    height: auto !important;
+    min-height: calc(100dvh - var(--site-header-height)) !important;
+    overflow: visible !important;
+  }
+
+  /* The text editor is desktop-only; mobile shows files and uploads. */
+  .clipboard-with-header .content-area {
+    display: none !important;
+  }
+
+  .clipboard-with-header .sidebar {
+    order: 1;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 14px 14px calc(24px + env(safe-area-inset-bottom)) !important;
+    border-right: none;
+    overflow: visible !important;
+  }
+
+  .clipboard-with-header .sidebar-content {
+    height: auto;
+    min-height: 0;
+  }
+
+  /* These controls now live in the site header, so drop the duplicates. */
+  .clipboard-with-header .mobile-account,
+  .clipboard-with-header .mobile-action-buttons,
+  .clipboard-with-header .environment-badge {
+    display: none !important;
+  }
+
+  .clipboard-with-header .resizer,
+  .clipboard-with-header .sidebar-toggle {
+    display: none !important;
+  }
+
+  .clipboard-with-header .sidebar-section {
+    margin-bottom: 18px;
+  }
+
+  .clipboard-with-header .sidebar-section.flex-1 {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  .clipboard-with-header .file-list {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Header actions are usable without login on every phone width. */
+  .clipboard-with-header .header-actions {
+    display: flex !important;
+    gap: 4px;
+  }
+
+  .clipboard-with-header .header-actions button {
+    height: 34px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .clipboard-with-header header .connection-status {
+    padding: 7px;
+  }
+
+  .clipboard-with-header header .connection-status span {
+    display: none;
+  }
+
+  .clipboard-with-header header > div {
+    gap: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .clipboard-with-header header a[href="/"] {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .clipboard-with-header header > div > a[href="/"] span {
+    display: none;
+  }
+
+  .clipboard-with-header header .header-actions button[title="Xoá toàn bộ nội dung"] {
+    display: none;
+  }
+
+  .clipboard-with-header header a[href="/admin"] {
+    display: none;
+  }
+
+  .clipboard-with-header .header-actions button {
+    height: 32px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .clipboard-with-header header form[action="/logout"] button {
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Let the mobile workspace page scroll naturally instead of the fixed split view. */
+  body {
+    position: static !important;
+    height: auto !important;
+    min-height: 100dvh;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  .clipboard-with-header .sidebar-content {
+    overflow: visible;
+    height: auto;
+  }
+
+  .clipboard-with-header .sidebar-section.flex-1 {
+    overflow: visible;
+  }
+
+  .clipboard-with-header .file-list {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow: visible;
+    padding-bottom: 0 !important;
+    transform: none;
+  }
+
+  .clipboard-with-header .sidebar-section .section-title {
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+
+  .clipboard-with-header .upload-area {
+    padding: 14px 12px;
+  }
+
+  .clipboard-with-header .upload-text {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 768px) {
+  .clipboard-with-header .sidebar {
+    min-height: calc(100dvh - var(--site-header-height)) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .clipboard-with-header .nav-brand-text {
+    display: none !important;
+  }
+
+  .clipboard-with-header header > div {
+    gap: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .clipboard-with-header .header-actions {
+    gap: 2px;
+  }
+
+  .clipboard-with-header header a[href="/login"] {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+}
+
+@media (max-width: 768px) {
+  .clipboard-with-header .upload-area {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .clipboard-with-header .upload-text {
+    white-space: normal;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+}
