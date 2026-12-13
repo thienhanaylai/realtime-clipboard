@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   const { environment } = await params;
-  return { title: `${environment} · AnySync` };
+  return { title: `AnySync | ${environment}` };
 }
 
 export default async function EnvironmentPage({ params, searchParams }) {
