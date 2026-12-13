@@ -1025,6 +1025,14 @@ app.get('/ping', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
+// Serve the brand favicon directly. Next.js links it with a query string, and
+// the environment catch-all would otherwise swallow that request.
+app.get(['/icon.svg', '/favicon.ico'], (req, res) => {
+  if (req.path === '/favicon.ico') return res.redirect(302, '/icon.svg');
+  res.type('image/svg+xml').set('Cache-Control', 'public, max-age=3600');
+  return res.sendFile(path.join(__dirname, 'app', 'icon.svg'));
+});
+
 /* ============================================================================
  * JSON API FOR THE NEXT.JS PAGES
  * These endpoints are reachable without the guard, so each one enforces its

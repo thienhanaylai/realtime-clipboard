@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AnySync">
   <defs>
     <linearGradient id="anysync-left" x1="10" y1="18" x2="38" y2="46" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#0b3b2e" />
-      <stop offset="1" stop-color="#13a58f" />
+      <stop stop-color="#0b2f6b" />
+      <stop offset="1" stop-color="#1e8fff" />
     </linearGradient>
     <linearGradient id="anysync-right" x1="26" y1="18" x2="54" y2="46" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#16b8a0" />
-      <stop offset="1" stop-color="#43d9c2" />
+      <stop stop-color="#2b9bff" />
+      <stop offset="1" stop-color="#63c8ff" />
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="14" fill="#ffffff" />
@@ -31,9 +31,9 @@
     />
   </g>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5">
-    <path d="M26 12.5h10" stroke="#16b8a0" />
-    <path d="M33 9.5l3 3-3 3" stroke="#16b8a0" />
-    <path d="M38 51.5H28" stroke="#13a58f" />
-    <path d="M31 48.5l-3 3 3 3" stroke="#13a58f" />
+    <path d="M26 12.5h10" stroke="#2b9bff" />
+    <path d="M33 9.5l3 3-3 3" stroke="#2b9bff" />
+    <path d="M38 51.5H28" stroke="#1e8fff" />
+    <path d="M31 48.5l-3 3 3 3" stroke="#1e8fff" />
   </g>
 </svg>
