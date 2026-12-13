@@ -32,7 +32,7 @@ export default async function VerifyResetPage({ searchParams }) {
           <BrandMark className="h-9 w-9" />
           <span className="text-sm font-semibold tracking-tight sm:text-base">AnySync</span>
         </a>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4 sm:gap-6">
           <ThemeToggle />
           <a
             href="/"
