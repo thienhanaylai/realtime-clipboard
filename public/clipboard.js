@@ -271,7 +271,7 @@
           updateTextareaState();
           setConnectionStatus('online');
           // Re-join environment to ensure we receive updates
-          socket.emit('joinEnvironment', environmentName);
+          joinCurrentTab();
         }
       } catch (error) {
         // If connection test fails, stay in reconnecting
@@ -485,6 +485,8 @@
     const currentPath = window.location.pathname;
     const environmentName = currentPath === '/' ? 'default' : currentPath.slice(1);
     const environmentPath = currentPath === '/' ? '' : currentPath;
+    const initialTab = new URLSearchParams(window.location.search).get('tab');
+    let activeTabId = initialTab || 'main';
     // Server-provided access level: viewers may read but never write.
     const root = document.getElementById('clipboard-root');
     const CAN_EDIT = root?.dataset.canEdit === 'true';
@@ -496,8 +498,16 @@
       return SHARE_TOKEN ? { ...extra, 'X-Share-Token': SHARE_TOKEN } : extra;
     }
 
-    // Initialize Local Version Control for this environment
-    const localVersionControl = new LocalVersionControl(environmentName);
+    // Initialize Local Version Control for the active environment tab
+    let localVersionControl = new LocalVersionControl(`${environmentName}_${activeTabId}`);
+
+    function joinCurrentTab() {
+      socket.emit('joinEnvironment', { environment: environmentName, tab: activeTabId });
+    }
+
+    function emitTextChange(text) {
+      socket.emit('textChange', { tab: activeTabId, text });
+    }
 
     // Application state
     let connectedUsers = 1;
@@ -786,7 +796,7 @@
 
       // Update textarea
       textarea.value = versionText;
-      socket.emit("textChange", versionText);
+      emitTextChange(versionText);
 
       // Show confirmation
       const info = localVersionControl.getVersionInfo();
@@ -861,7 +871,7 @@
       updateTextareaState();
 
       // Join the appropriate environment room
-      socket.emit('joinEnvironment', environmentName);
+      joinCurrentTab();
 
       // Setup file icons
       updateFileIcons();
@@ -1306,7 +1316,7 @@
 
         if (confirmed) {
           textarea.value = '';
-          socket.emit("textChange", '');
+          emitTextChange('');
           showNotification('Đã xoá toàn bộ nội dung', 'success');
         }
       }
@@ -1396,8 +1406,50 @@
     // Track the last text we received from the server to detect local changes
     let lastServerText = null;
 
+    function switchEditorTab(tabId) {
+      if (!tabId || tabId === activeTabId) return;
+      activeTabId = tabId;
+      isDataLoading = true;
+      lastServerText = null;
+      textarea.value = '';
+      updateTextareaState();
+      localVersionControl = new LocalVersionControl(`${environmentName}_${activeTabId}`);
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', activeTabId);
+      window.history.replaceState(null, '', url);
+
+      joinCurrentTab();
+    }
+    window.switchEditorTab = switchEditorTab;
+
+    socket.on('tabsUpdate', (payload) => {
+      window.dispatchEvent(new CustomEvent('anySyncTabs', { detail: payload || {} }));
+    });
+
+    // The server falls back to the first tab when the URL points at a deleted
+    // tab; adopt its choice before the matching textUpdate arrives.
+    socket.on('accessInfo', (info) => {
+      if (!info || !Array.isArray(info.tabs) || !info.activeTab) return;
+      if (info.tabs.some((tab) => tab.id === activeTabId)) return;
+      activeTabId = info.activeTab;
+      isDataLoading = true;
+      lastServerText = null;
+      textarea.value = '';
+      updateTextareaState();
+      localVersionControl = new LocalVersionControl(`${environmentName}_${activeTabId}`);
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', activeTabId);
+      window.history.replaceState(null, '', url);
+    });
+
     // Socket event handlers
-    socket.on("textUpdate", (text) => {
+    socket.on("textUpdate", (payload) => {
+      let text = payload;
+      if (payload && typeof payload === 'object') {
+        if (payload.tab && payload.tab !== activeTabId) return;
+        text = payload.text ?? '';
+      }
       // If this is the first update (initial load)
       if (lastServerText === null) {
         lastServerText = text;
@@ -1413,7 +1465,7 @@
             console.log("Conflict detected on reconnect. Sending local changes.");
             // We have local changes that haven't been synced.
             // Send our local version to the server instead of overwriting it.
-            socket.emit("textChange", textarea.value);
+            emitTextChange(textarea.value);
             // Update lastServerText to match our local version, assuming server will accept it
             lastServerText = textarea.value;
             return;
@@ -1446,7 +1498,7 @@
             // Conflict: Server has 'text', we have 'textarea.value'.
             // We prioritize local changes to prevent data loss.
             console.log("Incoming update ignored due to local changes. Resyncing.");
-            socket.emit("textChange", textarea.value);
+            emitTextChange(textarea.value);
             lastServerText = textarea.value;
             return;
           }
@@ -1480,7 +1532,7 @@
     // Real-time input handling - no debounce for instant synchronization
     textarea.addEventListener("input", () => {
       if (!CAN_EDIT) return;
-      socket.emit("textChange", textarea.value);
+      emitTextChange(textarea.value);
       // Schedule auto-save to local storage (debounced)
       localVersionControl.scheduleAutoSave(textarea.value);
     });
@@ -2819,7 +2871,7 @@
         if (previousVersion !== null) {
           textarea.value = previousVersion;
           // Emit to sync with other clients
-          socket.emit("textChange", previousVersion);
+          emitTextChange(previousVersion);
           const info = localVersionControl.getVersionInfo();
           showNotification(`⏪ Đã khôi phục phiên bản ${info.current}/${info.total}`, 'info');
           // Allow saving new changes after navigation
@@ -2841,7 +2893,7 @@
         if (nextVersion !== null) {
           textarea.value = nextVersion;
           // Emit to sync with other clients
-          socket.emit("textChange", nextVersion);
+          emitTextChange(nextVersion);
           const info = localVersionControl.getVersionInfo();
           showNotification(`⏩ Đã khôi phục phiên bản ${info.current}/${info.total}`, 'info');
           // Allow saving new changes after navigation

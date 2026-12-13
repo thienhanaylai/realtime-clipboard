@@ -42,6 +42,7 @@ A powerful real-time web application built with Next.js, Express, and Socket.IO 
 - **Multiple Environments**: Create isolated workspaces using custom paths (e.g., `/myproject`, `/team`)
 - **Automatic Cleanup**: Empty environments are automatically cleaned up
 - **Per-Environment Files**: Each environment has its own text and file storage
+- **Named Editor Tabs**: Keep several named text tabs inside one workspace, each with its own real-time sync and local history
 - **Easy Switching**: Navigate between environments with simple URL paths
 - **Ownership & Roles**: Each environment has an owner plus `viewer` and `editor` members
 
@@ -332,6 +333,9 @@ curl http://localhost:8088
 curl http://localhost:8088/myproject
 ```
 
+Each workspace has named editor tabs. Without `?tab=`, the API reads the first
+tab; pass a tab id (from `GET /myproject/tabs`) to read another one.
+
 #### Update Shared Text
 
 ```bash
@@ -340,6 +344,27 @@ curl -X POST http://localhost:8088 -d "your text here"
 
 # Custom environment
 curl -X POST http://localhost:8088/myproject -d "your text here"
+
+# A specific editor tab
+curl -X POST "http://localhost:8088/myproject?tab=<tabId>" -d "your text here"
+```
+
+#### Editor Tabs
+
+```bash
+# List tabs
+curl -b cookies.txt http://localhost:8088/myproject/tabs
+
+# Create a named tab
+curl -b cookies.txt -X POST http://localhost:8088/myproject/tabs \
+  -H "Content-Type: application/json" -d '{"name":"Ghi chú"}'
+
+# Rename a tab
+curl -b cookies.txt -X POST http://localhost:8088/myproject/tabs/<tabId>/rename \
+  -H "Content-Type: application/json" -d '{"name":"Kế hoạch"}'
+
+# Delete a tab (the last tab cannot be deleted)
+curl -b cookies.txt -X POST http://localhost:8088/myproject/tabs/<tabId>/delete
 ```
 
 #### Create a Share Link
@@ -456,6 +481,7 @@ realtime-clipboard/
 │   ├── auth.js              # Users, sessions, roles, environments and share links
 │   ├── mongo-store.js       # MongoDB persistence (accounts, environments, shares)
 │   ├── s3-storage.js        # Optional S3 mirror and presigned downloads
+│   ├── text-store.js        # Named live-editor tabs per environment
 │   └── api.js               # Server-side JSON API client used by pages
 ├── public/
 │   ├── clipboard.js         # Realtime clipboard client logic
@@ -480,8 +506,8 @@ realtime-clipboard/
 │   │   └── [env-name]/     # Custom environment files
 │   ├── temp/               # Temporary storage for chunked uploads
 │   └── sharedText/         # Text content per environment
-│       ├── default.txt     # Default environment text
-│       └── [env-name].txt  # Custom environment text
+│       ├── default.txt     # Legacy single text (imported into the first tab)
+│       └── [env-name]/     # tabs.json plus one file per named editor tab
 ├── temp/                    # Temporary storage for chunked uploads
 ├── test/                    # Test suite
 │   ├── test.js             # Legacy API and real-time tests

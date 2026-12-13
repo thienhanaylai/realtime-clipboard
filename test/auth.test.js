@@ -48,7 +48,7 @@ describe('Authentication, roles and share links', function () {
     };
   }
 
-  async function request(method, url, { jar, body, html = true, json = null } = {}) {
+  async function request(method, url, { jar, body, html = true, json = null, text = null } = {}) {
     const res = await fetch(base + url, {
       method,
       redirect: 'manual',
@@ -56,9 +56,13 @@ describe('Authentication, roles and share links', function () {
         accept: html ? 'text/html,application/xhtml+xml' : 'application/json',
         ...(html ? { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' } : {}),
         ...(jar && jar.header ? { cookie: jar.header } : {}),
-        ...(json || body ? { 'content-type': json ? 'application/json' : 'application/x-www-form-urlencoded' } : {}),
+        ...(text !== null
+          ? { 'content-type': 'text/plain' }
+          : json || body
+            ? { 'content-type': json ? 'application/json' : 'application/x-www-form-urlencoded' }
+            : {}),
       },
-      body: json ? JSON.stringify(json) : body,
+      body: text !== null ? text : json ? JSON.stringify(json) : body,
     });
     jar?.capture(res);
     return { status: res.status, location: res.headers.get('location'), text: await res.text() };
@@ -456,6 +460,62 @@ describe('Authentication, roles and share links', function () {
     const page = await request('GET', `/${guestEnvironment}`, { jar: jars.restoredGuest });
     expect(page.status).to.equal(200);
     expect(page.text).to.contain('data-can-edit="true"');
+  });
+
+  it('creates named live editor tabs with isolated text', async () => {
+    const page = await request('GET', `/${homeEnvironment}`, { jar: jars.admin });
+    expect(page.status).to.equal(200);
+    expect(page.text).to.contain('Tab mới');
+    expect(page.text).to.contain('Trang 1');
+
+    const created = await request('POST', `/${homeEnvironment}/tabs`, {
+      jar: jars.admin,
+      html: false,
+      json: { name: 'Ghi chú' },
+    });
+    expect(created.status).to.equal(200);
+    const tab = JSON.parse(created.text).tab;
+    expect(tab.name).to.equal('Ghi chú');
+
+    const list = await request('GET', `/${homeEnvironment}/tabs`, {
+      jar: jars.admin,
+      html: false,
+    });
+    expect(JSON.parse(list.text).tabs.length).to.equal(2);
+
+    const write = await request('POST', `/${homeEnvironment}?tab=${tab.id}`, {
+      jar: jars.admin,
+      html: false,
+      text: 'nội dung tab phụ',
+    });
+    expect(write.status).to.equal(200);
+
+    const read = await request('GET', `/${homeEnvironment}?textonly=1&tab=${tab.id}`, {
+      jar: jars.admin,
+      html: false,
+    });
+    expect(read.text).to.contain('nội dung tab phụ');
+
+    const main = await request('GET', `/${homeEnvironment}?textonly=1`, {
+      jar: jars.admin,
+      html: false,
+    });
+    expect(main.text).not.to.contain('nội dung tab phụ');
+
+    const renamed = await request('POST', `/${homeEnvironment}/tabs/${tab.id}/rename`, {
+      jar: jars.admin,
+      html: false,
+      json: { name: 'Đã đổi tên' },
+    });
+    expect(renamed.status).to.equal(200);
+    expect(JSON.parse(renamed.text).tab.name).to.equal('Đã đổi tên');
+
+    const deleted = await request('POST', `/${homeEnvironment}/tabs/${tab.id}/delete`, {
+      jar: jars.admin,
+      html: false,
+    });
+    expect(deleted.status).to.equal(200);
+    expect(JSON.parse(deleted.text).tabs.length).to.equal(1);
   });
 
   it('logs out and logs back in', async () => {

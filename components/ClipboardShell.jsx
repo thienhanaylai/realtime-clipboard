@@ -4,10 +4,11 @@ import { useEffect } from 'react';
 import Script from 'next/script';
 import Nav from './Nav';
 import ShareDialog from './ShareDialog';
+import EditorTabs from './EditorTabs';
 
 const PLACEHOLDER = 'Nhập nội dung cần chia sẻ...';
 
-export default function ClipboardShell({ context, authEnabled }) {
+export default function ClipboardShell({ context, authEnabled, initialTab = 'main' }) {
   const {
     environment = 'default',
     environmentPath = '',
@@ -19,6 +20,7 @@ export default function ClipboardShell({ context, authEnabled }) {
     isAdmin = false,
     accessRole = 'viewer',
     currentUser = null,
+    tabs = [],
   } = context || {};
 
   // Remember the upload token on this device so a reload can keep uploading
@@ -316,6 +318,13 @@ export default function ClipboardShell({ context, authEnabled }) {
                   Đồng bộ thời gian thực
                 </span>
               </div>
+
+              <EditorTabs
+                initialTabs={tabs}
+                initialTab={initialTab}
+                environmentPath={environmentPath}
+                canEdit={canEdit}
+              />
 
               {!canEdit && (
                 <div className="readonly-banner">

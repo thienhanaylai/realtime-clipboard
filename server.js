@@ -20,6 +20,7 @@ import {
   GUEST_COOKIE,
 } from './lib/auth.js';
 import { createS3Storage } from './lib/s3-storage.js';
+import { createTextStore } from './lib/text-store.js';
 
 // Fix __dirname and __filename in ES Modules
 const __filename = fileURLToPath(import.meta.url);
@@ -83,6 +84,9 @@ const sharedTextDir = path.join(dataDir, 'sharedText');
 if (!fs.existsSync(sharedTextDir)) {
   fs.mkdirSync(sharedTextDir);
 }
+
+// Several named live-editor tabs can live inside one environment.
+const textStore = createTextStore({ dataDir, logger: console });
 
 // Create temporary directory for chunked uploads
 const tempDir = path.join(dataDir, 'temp');
@@ -195,7 +199,6 @@ const getEnvironmentTextFile = (environmentName) => {
 // Check if environment has any content (files or non-empty text)
 const hasEnvironmentContent = (environmentName) => {
   const envDir = getEnvironmentUploadsDir(environmentName, false);
-  const textFile = getEnvironmentTextFile(environmentName);
   
   // Check if upload directory exists and has files
   let hasFiles = false;
@@ -231,23 +234,9 @@ const hasEnvironmentContent = (environmentName) => {
     }
   }
   
-  // Check if text file exists and has content
-  let hasText = false;
-  if (fs.existsSync(textFile)) {
-    try {
-      const text = fs.readFileSync(textFile, 'utf8');
-      hasText = text.trim().length > 0;
-    } catch (err) {
-      console.error('Error reading text file:', err);
-    }
-  }
-  
-  // Also check cached text for environments that might have content in memory but no file yet
-  if (!hasText && sharedTextCache.has(environmentName)) {
-    const cachedText = sharedTextCache.get(environmentName);
-    hasText = cachedText.trim().length > 0;
-  }
-  
+  // Check if any live-editor tab has content
+  const hasText = textStore.hasText(environmentName);
+
   return hasFiles || hasText;
 };
 
@@ -344,7 +333,6 @@ const cleanupEmptyEnvironment = (environmentName) => {
   
   if (!hasEnvironmentContent(environmentName)) {
     const envDir = getEnvironmentUploadsDir(environmentName, false);
-    const textFile = getEnvironmentTextFile(environmentName);
     
     // Remove empty upload directory
     if (fs.existsSync(envDir)) {
@@ -358,27 +346,7 @@ const cleanupEmptyEnvironment = (environmentName) => {
         console.error('Error cleaning up environment directory:', err);
       }
     }
-    
-    // Remove empty text file
-    if (fs.existsSync(textFile)) {
-      try {
-        const text = fs.readFileSync(textFile, 'utf8');
-        if (text.trim().length === 0) {
-          fs.unlinkSync(textFile);
-          console.log(`Cleaned up empty text file: ${textFile}`);
-        }
-      } catch (err) {
-        console.error('Error cleaning up text file:', err);
-      }
-    }
-    
-    // Remove from cache if empty
-    if (sharedTextCache.has(environmentName)) {
-      const cachedText = sharedTextCache.get(environmentName);
-      if (cachedText.trim().length === 0) {
-        sharedTextCache.delete(environmentName);
-      }
-    }
+    // Live-editor tab metadata is kept so tab names survive an empty workspace.
   }
 };
 
@@ -1027,60 +995,19 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json({ limit: '50mb' })); // Increased limit for image paste data
 app.use(bodyParser.text());
 
-// Store shared text per environment
-const sharedTextCache = new Map();
+// Store shared text per environment and live-editor tab.
+const readSharedTextFromFile = (environmentName, tabId = textStore.DEFAULT_TAB_ID) =>
+  textStore.getText(environmentName, tabId);
 
-const readSharedTextFromFile = (environmentName) => {
-  const textFile = getEnvironmentTextFile(environmentName);
-  try {
-    const text = fs.readFileSync(textFile, 'utf8');
-    sharedTextCache.set(environmentName, text);
-    return text;
-  } catch (err) {
-    if (err.code === 'ENOENT') {
-      // Don't create empty file, just cache empty string
-      sharedTextCache.set(environmentName, '');
-      return '';
-    } else {
-      console.error('Error reading sharedText file:', err);
-      sharedTextCache.set(environmentName, '');
-      return '';
-    }
-  }
-};
+const writeSharedTextToFile = (environmentName, text, tabId = textStore.DEFAULT_TAB_ID) => {
+  textStore.setText(environmentName, tabId, text);
 
-const writeSharedTextToFile = (environmentName, text) => {
-  const textFile = getEnvironmentTextFile(environmentName);
-  
-  // Only create and write file if there's actual content
-  if (text.trim().length > 0) {
-    // Ensure the sharedText directory exists
-    if (!fs.existsSync(sharedTextDir)) {
-      fs.mkdirSync(sharedTextDir, { recursive: true });
-    }
-    fs.writeFileSync(textFile, text, 'utf8');
-  } else if (fs.existsSync(textFile)) {
-    // If text is empty but file exists, delete it
-    try {
-      fs.unlinkSync(textFile);
-      console.log(`Deleted empty text file: ${textFile}`);
-    } catch (err) {
-      console.error('Error deleting empty text file:', err);
-    }
-  }
-  
-  sharedTextCache.set(environmentName, text);
-  
   // Clean up empty environment after text update
   setTimeout(() => cleanupEmptyEnvironment(environmentName), 1000);
 };
 
-const getSharedText = (environmentName) => {
-  if (!sharedTextCache.has(environmentName)) {
-    return readSharedTextFromFile(environmentName);
-  }
-  return sharedTextCache.get(environmentName);
-};
+const getSharedText = (environmentName, tabId = textStore.DEFAULT_TAB_ID) =>
+  textStore.getText(environmentName, tabId);
 
 // Initialize default environment
 readSharedTextFromFile('default');
@@ -1135,6 +1062,9 @@ app.get('/api/context', (req, res) => {
     currentUser: publicUserOf(req),
     canClaim: Boolean(access.canClaim),
   };
+  if (access.canRead) {
+    base.tabs = textStore.listTabs(access.env);
+  }
 
   if (!access.canRead) {
     return res.status(access.canClaim ? 404 : 403).json({
@@ -3321,6 +3251,71 @@ function randomEnvironmentName() {
   return name;
 }
 
+// ---------------------------------------------------------------------------
+// Live editor tabs: one environment can hold several named text tabs.
+// ---------------------------------------------------------------------------
+function tabEnvironment(req) {
+  return (sanitizeFilename(req.params.environment || 'default') || 'default').toLowerCase();
+}
+
+app.get(['/tabs', '/:environment/tabs'], (req, res) => {
+  const environment = tabEnvironment(req);
+  const access = accessFor(environment, req);
+  if (!access.canRead) {
+    return res.status(403).json({ error: 'Không có quyền truy cập môi trường này.' });
+  }
+  res.json({ tabs: textStore.listTabs(environment) });
+});
+
+app.post(['/tabs', '/:environment/tabs'], (req, res) => {
+  const environment = tabEnvironment(req);
+  const access = accessFor(environment, req);
+  if (!access.canWrite) {
+    return res.status(403).json({ error: 'Bạn chỉ có quyền xem môi trường này.' });
+  }
+  try {
+    const tab = textStore.createTab(environment, req.body?.name);
+    io.to(environment).emit('tabsUpdate', { tabs: textStore.listTabs(environment) });
+    res.json({ ok: true, tab });
+  } catch (error) {
+    res.status(error.code === 'TOO_MANY_TABS' ? 409 : 400).json({ error: error.message });
+  }
+});
+
+app.post(['/tabs/:tabId/rename', '/:environment/tabs/:tabId/rename'], (req, res) => {
+  const environment = tabEnvironment(req);
+  const access = accessFor(environment, req);
+  if (!access.canWrite) {
+    return res.status(403).json({ error: 'Bạn chỉ có quyền xem môi trường này.' });
+  }
+  try {
+    const tab = textStore.renameTab(
+      environment,
+      textStore.safeTabId(req.params.tabId),
+      req.body?.name
+    );
+    io.to(environment).emit('tabsUpdate', { tabs: textStore.listTabs(environment) });
+    res.json({ ok: true, tab });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+app.post(['/tabs/:tabId/delete', '/:environment/tabs/:tabId/delete'], (req, res) => {
+  const environment = tabEnvironment(req);
+  const access = accessFor(environment, req);
+  if (!access.canWrite) {
+    return res.status(403).json({ error: 'Bạn chỉ có quyền xem môi trường này.' });
+  }
+  try {
+    const tabs = textStore.deleteTab(environment, textStore.safeTabId(req.params.tabId));
+    io.to(environment).emit('tabsUpdate', { tabs });
+    res.json({ ok: true, tabs });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Create a fresh, collision-free workspace and give it to the signed-in user.
 function createFreshEnvironment(ownerId) {
   for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -3346,7 +3341,7 @@ app.get('/:environment?', (req, res) => {
     userAgent.includes('PowerShell') ||
     req.query.textonly
   ) {
-    res.send(getSharedText(sanitizedEnv) + '\n');
+    res.send(getSharedText(sanitizedEnv, textStore.safeTabId(req.query.tab) || textStore.DEFAULT_TAB_ID) + '\n');
     return;
   }
 
@@ -3381,9 +3376,14 @@ app.post('/:environment?', (req, res) => {
     }
   }
 
-  writeSharedTextToFile(sanitizedEnv, newText);
-  // Emit only to the environment room: never leak text across environments.
-  io.to(sanitizedEnv).emit('textUpdate', newText);
+  const requestedTab = textStore.safeTabId(req.query.tab) || textStore.DEFAULT_TAB_ID;
+  const activeTab = textStore.hasTab(sanitizedEnv, requestedTab)
+    ? requestedTab
+    : textStore.listTabs(sanitizedEnv)[0].id;
+
+  writeSharedTextToFile(sanitizedEnv, newText, activeTab);
+  // Emit only to this tab's room: never leak text across tabs or environments.
+  io.to(`${sanitizedEnv}::${activeTab}`).emit('textUpdate', { tab: activeTab, text: newText });
   res.status(200).send('Text updated successfully\n');
 });
 
@@ -3494,18 +3494,23 @@ io.use((socket, next) => {
 io.on('connection', (socket) => {
   // Start with no environment - will be set when client calls joinEnvironment
   let currentEnvironment = null;
+  let currentTab = textStore.DEFAULT_TAB_ID;
+  let currentTabRoom = null;
 
   const accessFor = (env) =>
     auth.resolveAccess(env, socket.user, socket.shareGrants, socket.guestGrants);
   const deny = (env, message) => socket.emit('accessDenied', { environment: env, message });
 
-  socket.on('joinEnvironment', (environmentName) => {
-    const sanitizedEnv = (sanitizeFilename(environmentName) || 'default').toLowerCase();
+  socket.on('joinEnvironment', (payload) => {
+    const info = typeof payload === 'string' ? { environment: payload } : payload || {};
+    const sanitizedEnv = (sanitizeFilename(info.environment) || 'default').toLowerCase();
 
     // If already in an environment, leave it first
     if (currentEnvironment !== null) {
       socket.leave(currentEnvironment);
+      if (currentTabRoom) socket.leave(currentTabRoom);
       currentEnvironment = null;
+      currentTabRoom = null;
     }
 
     const access = accessFor(sanitizedEnv);
@@ -3514,9 +3519,18 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // Join the new environment
+    const tabs = textStore.listTabs(sanitizedEnv);
+    const requestedTab = textStore.safeTabId(info.tab);
+    const activeTab = tabs.some((tab) => tab.id === requestedTab)
+      ? requestedTab
+      : tabs[0].id;
+
+    // Join the environment room for file events and a per-tab room for text.
     socket.join(sanitizedEnv);
     currentEnvironment = sanitizedEnv;
+    currentTabRoom = `${sanitizedEnv}::${activeTab}`;
+    currentTab = activeTab;
+    socket.join(currentTabRoom);
 
     socket.emit('accessInfo', {
       environment: sanitizedEnv,
@@ -3524,23 +3538,34 @@ io.on('connection', (socket) => {
       canEdit: access.canWrite,
       canManage: access.canManage,
       source: access.source,
+      tabs,
+      activeTab,
     });
 
-    // Emit the text for this environment
-    socket.emit('textUpdate', getSharedText(sanitizedEnv));
+    // Emit the text for the active tab only
+    socket.emit('textUpdate', {
+      tab: activeTab,
+      text: getSharedText(sanitizedEnv, activeTab),
+    });
   });
 
-  socket.on('textChange', (text) => {
+  socket.on('textChange', (payload) => {
     // Ensure client has joined an environment before processing
-    if (currentEnvironment !== null) {
-      const access = accessFor(currentEnvironment);
-      if (!access.canWrite) {
-        deny(currentEnvironment, 'Bạn chỉ có quyền xem môi trường này.');
-        return;
-      }
-      writeSharedTextToFile(currentEnvironment, text);
-      socket.broadcast.to(currentEnvironment).emit('textUpdate', text);
+    if (currentEnvironment === null) return;
+    const access = accessFor(currentEnvironment);
+    if (!access.canWrite) {
+      deny(currentEnvironment, 'Bạn chỉ có quyền xem môi trường này.');
+      return;
     }
+    const tab = textStore.safeTabId(
+      payload && typeof payload === 'object' ? payload.tab : currentTab
+    );
+    const activeTab = textStore.hasTab(currentEnvironment, tab) ? tab : currentTab;
+    const text = payload && typeof payload === 'object' ? payload.text : payload;
+    writeSharedTextToFile(currentEnvironment, String(text ?? ''), activeTab);
+    socket.broadcast
+      .to(`${currentEnvironment}::${activeTab}`)
+      .emit('textUpdate', { tab: activeTab, text: String(text ?? '') });
   });
 
   socket.on('fileUpdate', () => {
