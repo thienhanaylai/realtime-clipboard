@@ -32,10 +32,17 @@ export default function EditorTabs({
     window.switchEditorTab?.(tabId);
   }
 
+  function nextTabName() {
+    const highestNumber = tabs.reduce((highest, tab) => {
+      const match = /^Trang\s+(\d+)$/i.exec(tab.name || '');
+      return match ? Math.max(highest, Number(match[1])) : highest;
+    }, 0);
+    return `Trang ${Math.max(highestNumber, tabs.length) + 1}`;
+  }
+
   async function createTab() {
     if (busy) return;
-    const name = window.prompt('Tên tab mới:', `Tab ${tabs.length + 1}`);
-    if (name === null) return;
+    const name = nextTabName();
     setBusy(true);
     try {
       const response = await fetch(`${environmentPath}/tabs`, {
