@@ -4273,12 +4273,12 @@ button:focus-visible {
     align-items: center;
     justify-content: center;
     gap: 10px;
-    height: 54px;
-    padding: 0 14px;
-    margin: 0 0 18px;
-    border: 1px solid rgba(150, 226, 175, 0.16);
-    border-radius: 14px;
-    background: #0b1c11;
+    min-height: 40px;
+    padding: 0;
+    margin: 0 0 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
 
   .sidebar-brand .brand-mark {
