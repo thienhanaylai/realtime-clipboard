@@ -43,6 +43,17 @@ export default async function SetupPage({ searchParams }) {
               autoComplete="name"
             />
           </Field>
+          <Field label="Email" htmlFor="email" hint="Dùng để nhận mã đặt lại mật khẩu.">
+            <input
+              id="email"
+              name="email"
+              type="email"
+              className={inputClass}
+              defaultValue={params.email || ''}
+              autoComplete="email"
+              required
+            />
+          </Field>
           <Field label="Mật khẩu" htmlFor="password" hint="Tối thiểu 8 ký tự.">
             <input
               id="password"

@@ -21,6 +21,7 @@ import {
 } from './lib/auth.js';
 import { createS3Storage } from './lib/s3-storage.js';
 import { createTextStore } from './lib/text-store.js';
+import { createMailer } from './lib/mailer.js';
 
 // Fix __dirname and __filename in ES Modules
 const __filename = fileURLToPath(import.meta.url);
@@ -76,6 +77,21 @@ const s3 = buildS3Storage();
 if (s3.enabled) {
   const info = s3.info();
   console.log(`[s3] File storage enabled (bucket: ${info.bucket}${info.endpoint ? `, endpoint: ${info.endpoint}` : ''})`);
+}
+
+const mailer = createMailer({
+  host: process.env.SMTP_HOST,
+  port: process.env.SMTP_PORT || 587,
+  secure: process.env.SMTP_SECURE === 'true',
+  user: process.env.SMTP_USER,
+  pass: process.env.SMTP_PASS,
+  from: process.env.SMTP_FROM,
+  devLog: process.env.MAIL_DEV_LOG === 'true',
+});
+if (mailer.info().enabled) {
+  console.log(`[mail] SMTP enabled (${mailer.info().host}:${mailer.info().port})`);
+} else if (mailer.info().devLog) {
+  console.log('[mail] SMTP not configured; MAIL_DEV_LOG prints password reset codes.');
 }
 
 const uploadsDir = path.join(dataDir, 'uploads');
@@ -694,6 +710,8 @@ const PUBLIC_PATHS = new Set([
   '/login',
   '/setup',
   '/register',
+  '/forgot-password',
+  '/forgot-password/verify',
   '/ping',
   '/favicon.ico',
   '/guest/workspace',
@@ -1448,10 +1466,11 @@ app.get('/setup', (req, res) => {
   servePage(req, res);
 });
 
-function redirectSetupError(res, message, username = '', displayName = '') {
+function redirectSetupError(res, message, username = '', displayName = '', email = '') {
   const params = new URLSearchParams({ error: message });
   if (username) params.set('username', username);
   if (displayName) params.set('displayName', displayName);
+  if (email) params.set('email', email);
   res.redirect(`/setup?${params.toString()}`);
 }
 
@@ -1461,13 +1480,13 @@ app.post('/setup', (req, res) => {
     return redirectSetupError(res, 'Hệ thống đã có tài khoản. Hãy đăng nhập.');
   }
 
-  const { username, displayName, password, confirm } = req.body || {};
+  const { username, displayName, email, password, confirm } = req.body || {};
   if (password !== confirm) {
-    return redirectSetupError(res, 'Mật khẩu xác nhận không khớp.', username || '', displayName || '');
+    return redirectSetupError(res, 'Mật khẩu xác nhận không khớp.', username || '', displayName || '', email || '');
   }
 
   try {
-    const user = auth.createUser({ username, password, displayName, role: 'admin' });
+    const user = auth.createUser({ username, password, displayName, email, role: 'admin' });
     // The first administrator owns the default environment.
     auth.ensureEnvironment('default', user.id);
     res.setHeader('Set-Cookie', auth.sessionCookie(user));
@@ -1477,7 +1496,8 @@ app.post('/setup', (req, res) => {
       res,
       authErrorMessage(error, 'Không tạo được tài khoản.'),
       username || '',
-      displayName || ''
+      displayName || '',
+      email || ''
     );
   }
 });
@@ -1552,10 +1572,11 @@ app.get('/register', (req, res) => {
   servePage(req, res);
 });
 
-function redirectRegisterError(res, message, username = '', displayName = '') {
+function redirectRegisterError(res, message, username = '', displayName = '', email = '') {
   const params = new URLSearchParams({ error: message });
   if (username) params.set('username', username);
   if (displayName) params.set('displayName', displayName);
+  if (email) params.set('email', email);
   res.redirect(`/register?${params.toString()}`);
 }
 
@@ -1565,12 +1586,12 @@ app.post('/register', (req, res) => {
   if (!registrationEnabled) {
     return res.redirect('/login?msg=' + encodeURIComponent('Tự đăng ký đang tắt.'));
   }
-  const { username, displayName, password, confirm } = req.body || {};
+  const { username, displayName, email, password, confirm } = req.body || {};
   if (password !== confirm) {
-    return redirectRegisterError(res, 'Mật khẩu xác nhận không khớp.', username || '', displayName || '');
+    return redirectRegisterError(res, 'Mật khẩu xác nhận không khớp.', username || '', displayName || '', email || '');
   }
   try {
-    const user = auth.createUser({ username, password, displayName, role: 'member' });
+    const user = auth.createUser({ username, password, displayName, email, role: 'member' });
     res.setHeader('Set-Cookie', auth.sessionCookie(user));
     res.redirect('/');
   } catch (error) {
@@ -1578,8 +1599,93 @@ app.post('/register', (req, res) => {
       res,
       authErrorMessage(error, 'Không tạo được tài khoản.'),
       username || '',
-      displayName || ''
+      displayName || '',
+      email || ''
     );
+  }
+});
+
+/* ---------------------------- password reset ---------------------------- */
+
+app.get('/forgot-password', (req, res) => {
+  if (!authEnabled) return res.redirect('/');
+  if (!auth.hasUsers()) return res.redirect('/setup');
+  servePage(req, res);
+});
+
+app.post('/forgot-password', async (req, res) => {
+  if (!authEnabled) return res.redirect('/');
+  if (!auth.hasUsers()) return res.redirect('/setup');
+
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+  const rateKey = `password-reset|${req.ip}`;
+  if (!auth.canRequestPasswordReset(rateKey)) {
+    return redirectWith(
+      res,
+      '/forgot-password',
+      'error',
+      'Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+    );
+  }
+  auth.recordPasswordResetRequest(rateKey);
+
+  const reset = auth.requestPasswordReset(email);
+  if (reset) {
+    try {
+      const result = await mailer.sendPasswordReset({
+        to: reset.user.email,
+        code: reset.code,
+        displayName: reset.user.displayName,
+      });
+      if (!result.sent && !result.devLogged) {
+        console.warn('[mail] Password reset code created but SMTP is not configured.');
+      }
+    } catch (error) {
+      console.error('[mail] Cannot send password reset email:', error.message);
+    }
+  }
+
+  // Always the same response, so the page cannot be used to discover accounts.
+  const params = new URLSearchParams({ sent: '1' });
+  if (email) params.set('email', email);
+  res.redirect(`/forgot-password/verify?${params.toString()}`);
+});
+
+app.get('/forgot-password/verify', (req, res) => {
+  if (!authEnabled) return res.redirect('/');
+  if (!auth.hasUsers()) return res.redirect('/setup');
+  servePage(req, res);
+});
+
+app.post('/forgot-password/verify', (req, res) => {
+  if (!authEnabled) return res.redirect('/');
+  if (!auth.hasUsers()) return res.redirect('/setup');
+
+  const { email = '', code = '', password = '', confirm = '' } = req.body || {};
+  const cleanEmail = String(email).trim().toLowerCase();
+  const back = (message) => {
+    const params = new URLSearchParams({ error: message });
+    if (cleanEmail) params.set('email', cleanEmail);
+    res.redirect(`/forgot-password/verify?${params.toString()}`);
+  };
+
+  if (String(password).length < 8) {
+    return back('Mật khẩu mới phải có ít nhất 8 ký tự.');
+  }
+  if (password !== confirm) {
+    return back('Mật khẩu xác nhận không khớp.');
+  }
+
+  const user = auth.verifyPasswordReset(cleanEmail, code);
+  if (!user) {
+    return back('Mã OTP không đúng hoặc đã hết hạn. Vui lòng yêu cầu mã mới.');
+  }
+
+  try {
+    auth.setPassword(user.id, password);
+    res.redirect('/login?msg=' + encodeURIComponent('Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.'));
+  } catch (error) {
+    back(authErrorMessage(error, 'Không đổi được mật khẩu.'));
   }
 });
 
@@ -1603,6 +1709,15 @@ app.post('/account/password', (req, res) => {
     redirectWith(res, '/account', 'ok', 'Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.');
   } catch (error) {
     redirectWith(res, '/account', 'err', authErrorMessage(error, 'Không đổi được mật khẩu.'));
+  }
+});
+
+app.post('/account/email', (req, res) => {
+  try {
+    auth.setEmail(req.user.id, (req.body && req.body.email) || '');
+    redirectWith(res, '/account', 'ok', 'Đã cập nhật email nhận mã đặt lại mật khẩu.');
+  } catch (error) {
+    redirectWith(res, '/account', 'err', authErrorMessage(error, 'Không cập nhật được email.'));
   }
 });
 
@@ -1721,6 +1836,7 @@ function adminContext(req, extra = {}) {
         forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
         prefix: process.env.S3_PREFIX || '',
       },
+      mail: mailer.info(),
     },
     ok: req.query.ok || null,
     error: req.query.err || null,
@@ -1733,12 +1849,27 @@ app.get('/admin', (req, res) => {
 });
 
 app.post('/admin/users', (req, res) => {
-  const { username, displayName, password, role } = req.body || {};
+  const { username, displayName, email, password, role } = req.body || {};
   try {
-    auth.createUser({ username, password, displayName, role: role === 'admin' ? 'admin' : 'member' });
+    auth.createUser({
+      username,
+      email,
+      password,
+      displayName,
+      role: role === 'admin' ? 'admin' : 'member',
+    });
     redirectWith(res, '/admin', 'ok', `Đã tạo tài khoản ${username}.`);
   } catch (error) {
     redirectWith(res, '/admin', 'err', authErrorMessage(error, 'Không tạo được tài khoản.'));
+  }
+});
+
+app.post('/admin/users/:userId/email', (req, res) => {
+  try {
+    const user = auth.setEmail(req.params.userId, (req.body && req.body.email) || '');
+    redirectWith(res, '/admin', 'ok', `Đã cập nhật email cho ${user.username}.`);
+  } catch (error) {
+    redirectWith(res, '/admin', 'err', authErrorMessage(error, 'Không cập nhật được email.'));
   }
 });
 

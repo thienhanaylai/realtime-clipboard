@@ -82,6 +82,17 @@ describe('Authentication, roles and share links', function () {
     throw new Error(`server did not start:\n${serverLog}`);
   }
 
+  async function waitForOtp(email) {
+    const prefix = `[mail] OTP for ${email}: `;
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const line = serverLog.split('\n').reverse().find((entry) => entry.includes(prefix));
+      const match = line?.slice(line.indexOf(prefix) + prefix.length).match(/^\d{6}/);
+      if (match) return match[0];
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`no OTP email logged for ${email}:\n${serverLog}`);
+  }
+
   before(async () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rtc-auth-test-'));
     server = spawn(process.execPath, ['server.js'], {
@@ -97,6 +108,9 @@ describe('Authentication, roles and share links', function () {
         // Keep tests on the JSON store inside the temporary data directory.
         MONGODB_URI: '',
         S3_BUCKET: '',
+        // Password reset emails are written to the child log in tests.
+        SMTP_HOST: '',
+        MAIL_DEV_LOG: 'true',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -127,7 +141,7 @@ describe('Authentication, roles and share links', function () {
   it('creates the first admin and signs it in', async () => {
     const res = await request('POST', '/setup', {
       jar: jars.admin,
-      body: 'username=admin&displayName=Quan+tri&password=adminpass123&confirm=adminpass123',
+      body: 'username=admin&displayName=Quan+tri&email=admin%40example.com&password=adminpass123&confirm=adminpass123',
     });
     expect(res.status).to.equal(302);
     expect(res.location).to.equal('/');
@@ -324,7 +338,7 @@ describe('Authentication, roles and share links', function () {
   it('registers a member who cannot read the admin environment', async () => {
     const res = await request('POST', '/register', {
       jar: jars.bob,
-      body: 'username=bob&displayName=Bob&password=bobpass123&confirm=bobpass123',
+      body: 'username=bob&displayName=Bob&email=bob%40example.com&password=bobpass123&confirm=bobpass123',
     });
     expect(res.status).to.equal(302);
 
@@ -566,6 +580,51 @@ describe('Authentication, roles and share links', function () {
     const login = await request('POST', '/login', {
       jar: jars.admin,
       body: 'username=admin&password=adminpass123&next=%2F',
+    });
+    expect(login.status).to.equal(302);
+    expect(login.location).to.equal('/');
+  });
+
+  it('resets a forgotten password with the emailed OTP', async () => {
+    const account = await request('GET', '/account', { jar: jars.bob });
+    expect(account.status).to.equal(200);
+    expect(account.text).to.contain('bob@example.com');
+
+    const requested = await request('POST', '/forgot-password', {
+      jar: jars.anon,
+      body: 'email=bob%40example.com',
+    });
+    expect(requested.status).to.equal(302);
+    expect(requested.location).to.contain('/forgot-password/verify?sent=1');
+
+    const verifyPage = await request('GET', requested.location, { jar: jars.anon });
+    expect(verifyPage.status).to.equal(200);
+    expect(verifyPage.text).to.contain('Đặt lại mật khẩu');
+
+    const code = await waitForOtp('bob@example.com');
+    const wrongCode = code === '000000' ? '111111' : '000000';
+    const wrong = await request('POST', '/forgot-password/verify', {
+      jar: jars.anon,
+      body: `email=bob%40example.com&code=${wrongCode}&password=bobnewpass123&confirm=bobnewpass123`,
+    });
+    expect(wrong.status).to.equal(302);
+    expect(wrong.location).to.contain('M%C3%A3+OTP+kh%C3%B4ng+%C4%91%C3%BAng');
+
+    const reset = await request('POST', '/forgot-password/verify', {
+      jar: jars.anon,
+      body: `email=bob%40example.com&code=${code}&password=bobnewpass123&confirm=bobnewpass123`,
+    });
+    expect(reset.status).to.equal(302);
+    expect(reset.location).to.contain('/login?msg=');
+
+    // Resetting the password bumps sessionVersion, so the old cookie stops working.
+    const stale = await request('GET', '/account', { jar: jars.bob });
+    expect(stale.status).to.equal(302);
+    expect(stale.location).to.contain('/login');
+
+    const login = await request('POST', '/login', {
+      jar: jars.bob,
+      body: 'username=bob&password=bobnewpass123&next=%2F',
     });
     expect(login.status).to.equal(302);
     expect(login.location).to.equal('/');

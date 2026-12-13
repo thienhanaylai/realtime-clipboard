@@ -59,6 +59,10 @@ export default async function AccountPage() {
                   <dd className="mt-1 text-sm text-slate-200">{user.displayName || '—'}</dd>
                 </div>
                 <div>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">Email</dt>
+                  <dd className="mt-1 truncate text-sm text-slate-200">{user.email || 'Chưa cập nhật'}</dd>
+                </div>
+                <div>
                   <dt className="text-xs uppercase tracking-wide text-slate-500">Vai trò</dt>
                   <dd className="mt-1 text-sm text-slate-200">{user.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</dd>
                 </div>
@@ -98,8 +102,36 @@ export default async function AccountPage() {
             </Card>
           </div>
 
-          <Card title="Đổi mật khẩu" description="Các phiên đăng nhập khác sẽ bị đăng xuất.">
-            <form action="/account/password" method="post" className="space-y-4">
+          <div className="space-y-6">
+            <Card
+              title="Email khôi phục"
+              description="Dùng để nhận mã OTP khi bạn quên mật khẩu."
+            >
+              {!user.email && (
+                <p className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                  Tài khoản chưa có email. Hãy thêm email để có thể đặt lại mật khẩu.
+                </p>
+              )}
+              <form action="/account/email" method="post" className="space-y-4">
+                <Field label="Email" htmlFor="accountEmail" hint="Email chỉ dùng để gửi mã đặt lại mật khẩu.">
+                  <input
+                    id="accountEmail"
+                    name="email"
+                    type="email"
+                    className={inputClass}
+                    defaultValue={user.email || ''}
+                    autoComplete="email"
+                    required
+                  />
+                </Field>
+                <button type="submit" className={`${buttonClass} w-full`}>
+                  Lưu email
+                </button>
+              </form>
+            </Card>
+
+            <Card title="Đổi mật khẩu" description="Các phiên đăng nhập khác sẽ bị đăng xuất.">
+              <form action="/account/password" method="post" className="space-y-4">
               <Field label="Mật khẩu hiện tại" htmlFor="currentPassword">
                 <input
                   id="currentPassword"
@@ -137,6 +169,7 @@ export default async function AccountPage() {
               </button>
             </form>
           </Card>
+          </div>
         </div>
       </div>
     </Shell>

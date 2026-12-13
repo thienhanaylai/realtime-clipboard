@@ -13,6 +13,7 @@ A powerful real-time web application built with Next.js, Express, and Socket.IO 
 ### Core Features
 
 - **Accounts & Permissions**: First-run admin setup, user management and per-environment access control
+- **Email Password Reset**: A 6-digit OTP by email restores an account without administrator help
 - **Member Dashboard**: Recent boards for every signed-in user, plus a `/links` page with the status of every link they created
 - **Share Links**: Invite guests with a custom `/s/...` tail, optional password, expiry and usage limit
 - **Upload Links**: Let guests drop files without an account, capped at 50MB per file
@@ -150,7 +151,8 @@ After setup:
 
 - `/login` signs in an existing account
 - `/register` lets visitors create a `member` account (enabled by default; set `ALLOW_REGISTRATION=false` to close it)
-- `/account` lets a user change their password and lists the environments they own
+- `/account` lets a user change their password, update the email used for password recovery and lists the environments they own
+- `/forgot-password` sends a 6-digit OTP by email and `/forgot-password/verify` sets a new password
 - `/links` lists every share link the user created, including active, expired and used-up links
 - `/admin` lets an administrator create users, change roles, reset passwords, lock accounts and assign environment owners; MongoDB and S3 settings are read-only there because they are configured in `.env` before startup
 
@@ -482,6 +484,7 @@ realtime-clipboard/
 ├── components/              # Shared React UI (Nav, Shell, ClipboardShell, ...)
 ├── lib/
 │   ├── auth.js              # Users, sessions, roles, environments and share links
+│   ├── mailer.js            # SMTP password-reset email (OTP/nodemailer)
 │   ├── mongo-store.js       # MongoDB persistence (accounts, environments, shares)
 │   ├── s3-storage.js        # Optional S3 mirror and presigned downloads
 │   ├── text-store.js        # Named live-editor tabs per environment
@@ -542,6 +545,14 @@ AUTH_ENABLED=true     # Require accounts and access control (default: true)
 ALLOW_REGISTRATION=true  # Allow self-service sign-up at /register (default: true)
 COOKIE_SECURE=false   # Send session cookies with the Secure flag (default: false)
 
+SMTP_HOST=            # SMTP server; leave empty to disable reset emails
+SMTP_PORT=587
+SMTP_SECURE=false     # true for implicit TLS (usually port 465)
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=            # Sender address; defaults to SMTP_USER
+MAIL_DEV_LOG=false    # Print OTP to the server log for local testing only
+
 MONGODB_URI=mongodb://127.0.0.1:27017 # MongoDB connection string
 MONGODB_DB=realtime_clipboard         # Database name (default: realtime_clipboard)
 
@@ -557,6 +568,29 @@ S3_PREFIX=            # Optional key prefix, e.g. realtime-clipboard/
 The server reads a local `.env` file automatically; copy `.env.example` to `.env` and adjust it. Real environment variables always win over the file.
 
 Set `AUTH_ENABLED=false` to run in the original open mode, where every environment is readable and writable without signing in. `COOKIE_SECURE=true` is recommended whenever the app is served over HTTPS; restart the server after changing configuration.
+
+### Password reset email
+
+Accounts created at `/setup` or `/register` include an email address, and `/admin` lets an administrator add or change one later. The same address can be updated by the account owner at `/account`.
+
+Configure SMTP in `.env` before starting the app; a typical provider uses port 587 with `SMTP_SECURE=false` (STARTTLS) or port 465 with `SMTP_SECURE=true`:
+
+```bash
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=no-reply@example.com
+SMTP_PASS=your-smtp-password
+SMTP_FROM=AnySync <no-reply@example.com>
+```
+
+The reset flow is:
+
+1. `/forgot-password` accepts an email and always shows the same confirmation, whether or not the address exists.
+2. A 6-digit OTP valid for 10 minutes is emailed. It can be used once, allows at most 5 wrong attempts and is replaced by a newer request.
+3. `/forgot-password/verify` checks the OTP and sets the new password. Every existing session is signed out.
+
+Requests are limited to 5 per IP within 15 minutes. If SMTP is not configured, the app stays usable but cannot send codes; for local testing only, set `MAIL_DEV_LOG=true` to print the OTP to the server log. Never enable that in production.
 
 ### MongoDB
 
@@ -594,7 +628,7 @@ S3_SECRET_ACCESS_KEY=minioadmin
 S3_FORCE_PATH_STYLE=true
 ```
 
-Reset an administrator password: use another admin account in `/admin`, or remove the user document from MongoDB (`users` collection). With MongoDB disabled, edit/delete `DATA_DIR/auth/users.json`. Sessions are signed with a key stored in MongoDB (`settings` collection) and mirrored to `DATA_DIR/auth/secret.key`; deleting both signs every user out.
+Reset a password: signed-in users can update their email and password at `/account`, or use `/forgot-password` to receive an OTP. An administrator can also reset any password from `/admin`. If no administrator can sign in, remove the user document from MongoDB (`users` collection) with MongoDB disabled, edit/delete `DATA_DIR/auth/users.json`. Sessions are signed with a key stored in MongoDB (`settings` collection) and mirrored to `DATA_DIR/auth/secret.key`; deleting both signs every user out.
 
 ### Command Line Options
 

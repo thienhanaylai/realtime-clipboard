@@ -92,6 +92,11 @@ export default async function LoginPage({ searchParams }) {
                 required
               />
             </label>
+            <div className="-mt-1 text-right">
+              <Link href="/forgot-password" className="text-xs font-medium text-blue-300 transition hover:text-blue-200">
+                Quên mật khẩu?
+              </Link>
+            </div>
             <button
               type="submit"
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-500 active:bg-blue-700"

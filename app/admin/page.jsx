@@ -179,6 +179,7 @@ export default async function AdminPage() {
   } = data;
   const mongo = config.mongo || {};
   const s3 = config.s3 || {};
+  const mail = config.mail || {};
   const mongoActive = data.storage?.auth?.mode === 'mongodb';
   const s3Active = Boolean(data.storage?.files?.enabled);
   const uptimeMinutes = Math.floor((system.uptimeSeconds || 0) / 60);
@@ -289,13 +290,13 @@ export default async function AdminPage() {
         <Card
           id="new-user"
           title="Thêm người dùng"
-          description="Tạo tài khoản mới với tên đăng nhập, tên hiển thị và mật khẩu tối thiểu 8 ký tự."
+          description="Tạo tài khoản mới với tên đăng nhập, email, tên hiển thị và mật khẩu tối thiểu 8 ký tự."
           className="scroll-mt-24"
         >
           <form
             action="/admin/users"
             method="post"
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6 xl:items-end"
           >
             <Field label="Tên đăng nhập" htmlFor="new-username">
               <input
@@ -309,6 +310,16 @@ export default async function AdminPage() {
             </Field>
             <Field label="Tên hiển thị" htmlFor="new-displayName">
               <input id="new-displayName" name="displayName" className={inputClass} autoComplete="off" />
+            </Field>
+            <Field label="Email" htmlFor="new-email" hint="Dùng để nhận mã đặt lại mật khẩu.">
+              <input
+                id="new-email"
+                name="email"
+                type="email"
+                className={inputClass}
+                autoComplete="email"
+                required
+              />
             </Field>
             <Field label="Mật khẩu" htmlFor="new-password">
               <input
@@ -366,6 +377,9 @@ export default async function AdminPage() {
                           <p className="mt-0.5 truncate font-mono text-xs text-slate-400">
                             @{user.username}
                           </p>
+                          <p className="mt-0.5 truncate text-xs text-slate-500">
+                            {user.email || 'Chưa có email đặt lại mật khẩu'}
+                          </p>
                           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
                             <span>{user.ownedEnvironmentCount ?? 0} môi trường</span>
                             <span className="h-1 w-1 rounded-full bg-slate-700" />
@@ -409,6 +423,29 @@ export default async function AdminPage() {
                             {user.disabled ? 'Mở khóa' : 'Khóa'}
                           </button>
                         </form>
+
+                        <details className="relative">
+                          <summary className={`${compactButton} ${summaryClass}`}>Email</summary>
+                          <form
+                            action={`/admin/users/${user.id}/email`}
+                            method="post"
+                            className="absolute right-0 top-full z-20 mt-2 flex w-[300px] max-w-[calc(100vw-4rem)] flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl shadow-slate-950/50"
+                          >
+                            <input
+                              name="email"
+                              type="email"
+                              defaultValue={user.email || ''}
+                              placeholder="email@example.com"
+                              className={`${compactInput} w-full`}
+                              autoComplete="email"
+                              aria-label={`Email của ${user.username}`}
+                              required
+                            />
+                            <button type="submit" className={compactPrimary}>
+                              Lưu email
+                            </button>
+                          </form>
+                        </details>
 
                         <details className="relative">
                           <summary className={`${compactButton} ${summaryClass}`}>Đổi mật khẩu</summary>
@@ -701,6 +738,49 @@ S3_FORCE_PATH_STYLE=false`}</code>
             </p>
           </Card>
         </div>
+
+        <Card
+          title="Email đặt lại mật khẩu"
+          description="Máy chủ SMTP dùng để gửi mã OTP. Cấu hình trong .env trước khi chạy docker compose."
+          actions={
+            <StoragePill on={mail.enabled}>
+              {mail.enabled ? 'SMTP đã bật' : mail.devLog ? 'Chế độ ghi log' : 'Chưa cấu hình'}
+            </StoragePill>
+          }
+        >
+          <dl className="grid gap-3 text-sm sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+              <dt className="text-[11px] uppercase tracking-wide text-slate-500">SMTP host</dt>
+              <dd className="mt-1 break-all font-mono text-xs text-slate-300">
+                {mail.host ? `${mail.host}:${mail.port || 587}` : 'Chưa đặt SMTP_HOST'}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+              <dt className="text-[11px] uppercase tracking-wide text-slate-500">Người gửi</dt>
+              <dd className="mt-1 break-all font-mono text-xs text-slate-300">{mail.from || '—'}</dd>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+              <dt className="text-[11px] uppercase tracking-wide text-slate-500">Ghi OTP ra log</dt>
+              <dd className="mt-1 font-mono text-xs text-slate-300">{mail.devLog ? 'Bật' : 'Tắt'}</dd>
+            </div>
+          </dl>
+          <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">.env</p>
+            <pre className="mt-2 overflow-x-auto text-xs leading-6 text-slate-300">
+              <code>{`SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=...
+SMTP_PASS=...
+SMTP_FROM=AnySync <no-reply@example.com>
+MAIL_DEV_LOG=false`}</code>
+            </pre>
+          </div>
+          <p className="mt-3 text-[11px] leading-5 text-slate-500">
+            Nếu chưa cấu hình SMTP, mã OTP chỉ được ghi ra log khi bật <code>MAIL_DEV_LOG</code>. Cần khởi
+            động lại sau khi sửa <code>.env</code>.
+          </p>
+        </Card>
 
         <Card title="Thông tin máy chủ" description="Tình trạng tiến trình AnySync đang chạy.">
           <dl className="grid gap-3 text-sm sm:grid-cols-3">

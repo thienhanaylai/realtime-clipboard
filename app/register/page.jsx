@@ -93,6 +93,25 @@ export default async function RegisterPage({ searchParams }) {
               />
             </label>
 
+            <label htmlFor="email" className="block space-y-1.5">
+              <span className="block text-xs font-medium text-slate-300">Email</span>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                className={registerInputClass}
+                defaultValue={params.email || ''}
+                autoComplete="email"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+              />
+              <span className="block text-[11px] text-slate-500">
+                Dùng để nhận mã đặt lại mật khẩu.
+              </span>
+            </label>
+
             <label htmlFor="password" className="block space-y-1.5">
               <span className="block text-xs font-medium text-slate-300">Mật khẩu</span>
               <input
