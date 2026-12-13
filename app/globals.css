@@ -107,17 +107,93 @@ html[data-theme="light"] .bg-red-600.text-white {
   color: #ffffff;
 }
 
-/* Icon visibility follows the active theme. */
-.theme-icon-moon {
+/* Sliding theme switch. The thumb position follows data-theme before hydration. */
+.theme-switch {
+  --switch-inset: 3px;
+  --switch-thumb: 22px;
+  --switch-travel: 24px;
+  position: relative;
+  width: 52px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #2a3a4a;
+  border-radius: 999px;
+  background: #0b1017;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-switch-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--switch-inset);
+  display: flex;
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #0b84f3;
+  color: #ffffff;
+  box-shadow: 0 2px 7px rgba(2, 8, 20, 0.4);
+  transform: translateY(-50%);
+  transition: transform 0.22s ease, background-color 0.2s ease;
+}
+
+.theme-switch-thumb svg {
+  width: 13px;
+  height: 13px;
+}
+
+.theme-switch-moon {
   display: none;
 }
 
-html[data-theme="light"] .theme-icon-sun {
+html[data-theme="light"] .theme-switch {
+  border-color: #c3d2e4;
+  background: #e6eef8;
+}
+
+html[data-theme="light"] .theme-switch-thumb {
+  background: #0b84f3;
+  box-shadow: 0 2px 7px rgba(30, 64, 120, 0.2);
+  transform: translateY(-50%) translateX(var(--switch-travel));
+}
+
+html[data-theme="light"] .theme-switch-sun {
   display: none;
 }
 
-html[data-theme="light"] .theme-icon-moon {
+html[data-theme="light"] .theme-switch-moon {
   display: block;
+}
+
+.theme-switch:hover {
+  border-color: #3b5573;
+}
+
+html[data-theme="light"] .theme-switch:hover {
+  border-color: #9eb6d1;
+  background: #dce8f6;
+}
+
+.theme-switch:focus-visible {
+  outline: 2px solid rgba(77, 163, 255, 0.8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .theme-switch {
+    --switch-inset: 2px;
+    --switch-thumb: 20px;
+    width: 48px;
+    height: 26px;
+  }
+
+  .theme-switch-thumb svg {
+    width: 12px;
+    height: 12px;
+  }
 }
 
 body {
