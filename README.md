@@ -74,15 +74,17 @@ A powerful real-time web application built with Next.js, Express, and Socket.IO 
 
 ## Prerequisites
 
-- Node.js (v20 or higher recommended)
+- Node.js 22 LTS recommended (Next.js 16 requires Node.js 20.9 or newer)
 - npm (v10 or higher)
+
+For the Docker setup you only need Docker Engine 24+ with the Compose v2 plugin (bundled with Docker Desktop and current Docker Engine packages on Linux).
 
 ## Installation
 
 1. Clone the repository:
 
 ```bash
-  git clone https://github.com/SaidTorres3/realtime-clipboard.git
+  git clone https://github.com/thienhanaylai/realtime-clipboard.git
   cd realtime-clipboard
 ```
 
@@ -231,18 +233,65 @@ Losing the browser storage and the cookie means losing access to that guest work
 
 ### Docker Deployment
 
-Using Docker Compose (recommended):
+The repository ships a production `Dockerfile` and a `docker-compose.yml` that runs the app together with MongoDB. The app always listens on port **8088** inside the container; Compose publishes it on the host as `8088` by default.
+
+Requirements on the Linux machine:
+
+- Docker Engine 24+ and the Compose v2 plugin (`docker compose version`)
+- No Node.js, MongoDB or other runtime needs on the host
 
 ```bash
-docker-compose up -d
+git clone https://github.com/thienhanaylai/realtime-clipboard.git
+cd realtime-clipboard
+
+# Optional: configure S3, registration, cookies, host port...
+cp .env.example .env
+
+docker compose up -d --build
 ```
 
-Using Docker directly:
+Then open `http://localhost:8088` (or `http://<server-ip>:8088`). On a fresh volume the app redirects to `/setup` so you can create the first administrator.
+
+What Compose starts:
+
+| Service | Purpose | Published port |
+| --- | --- | --- |
+| `app` | Next.js pages + Express API + Socket.IO, production build | `${APP_PORT:-8088}` → `8088` |
+| `mongo` | MongoDB 8 for accounts, environments and share links | internal only |
+
+Persistent data lives in two named volumes:
+
+- `clipboard-data` → `/app/data`: uploads, shared text, JSON mirror, signing key
+- `mongo-data` → `/data/db`: accounts, environments, share links
+
+Useful commands:
+
+```bash
+docker compose logs -f app          # follow application logs
+docker compose ps                   # service and health status
+docker compose down                 # stop, keep all data
+docker compose down -v              # stop and DELETE all data
+docker compose up -d --build        # rebuild after pulling new code
+
+# Publish the app on another host port, e.g. 9090
+APP_PORT=9090 docker compose up -d
+```
+
+S3 storage is configured through the `S3_*` variables in `.env` before starting (see the S3 section below). Leave `S3_BUCKET` empty to store files on the `clipboard-data` volume instead.
+
+If you terminate HTTPS in a reverse proxy (Nginx, Caddy, Traefik), set `COOKIE_SECURE=true` in `.env` and restart with `docker compose up -d`.
+
+Run the image without Compose (JSON auth store, no MongoDB container):
 
 ```bash
 docker build -t realtime-clipboard .
-docker run -p 8088:8088 realtime-clipboard
+docker run -d --name realtime-clipboard \
+  -p 8088:8088 \
+  -v realtime-clipboard-data:/app/data \
+  realtime-clipboard
 ```
+
+To connect an external MongoDB in that case, add `-e MONGODB_URI=mongodb://host:27017`.
 
 ## API Reference
 
@@ -416,7 +465,8 @@ realtime-clipboard/
 ├── postcss.config.mjs       # Tailwind CSS v4 PostCSS plugin
 ├── package.json             # Project dependencies and scripts
 ├── docker-compose.yml       # App + MongoDB + optional S3 configuration
-├── Dockerfile               # Docker container configuration
+├── Dockerfile               # Multi-stage production image (Node 22, port 8088)
+├── .dockerignore            # Keeps node_modules, data and secrets out of the image
 ├── data/
 │   ├── auth/               # Local mirror/backup of accounts and shares
 │   │   ├── users.json
