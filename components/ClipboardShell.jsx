@@ -98,7 +98,6 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap"
         rel="stylesheet"
       />
-      <link href="/tailwind.min.css" rel="stylesheet" />
       <link href="/styles.css" rel="stylesheet" />
       <script src="/socket.io/socket.io.js" />
 

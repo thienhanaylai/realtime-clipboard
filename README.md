@@ -486,7 +486,6 @@ realtime-clipboard/
 ├── public/
 │   ├── clipboard.js         # Realtime clipboard client logic
 │   ├── styles.css           # Clipboard layout and widget styles
-│   └── tailwind.min.css     # Legacy utility layer kept for the clipboard UI
 ├── .env.example             # MongoDB, S3 and server configuration template
 ├── next.config.mjs          # Next.js configuration
 ├── postcss.config.mjs       # Tailwind CSS v4 PostCSS plugin

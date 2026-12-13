@@ -1,10 +1,44 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
+
+  /* AnySync palette: mint primary, teal secondary, cyan accent. */
+  --color-slate-950: #040d07;
+  --color-slate-900: #07130b;
+  --color-slate-800: #0c1f13;
+  --color-slate-700: #16371f;
+  --color-slate-600: #265c36;
+  --color-slate-500: #4b7d5b;
+  --color-slate-400: #7da18a;
+  --color-slate-300: #a9c9b4;
+  --color-slate-200: #cbe6d3;
+  --color-slate-100: #e7f8ec;
+
+  --color-blue-200: #d5f5e0;
+  --color-blue-300: #96e2af;
+  --color-blue-400: #96e2af;
+  --color-blue-500: #43becb;
+  --color-blue-600: #248278;
+  --color-blue-700: #1b6a63;
+  --color-blue-800: #14514c;
+  --color-blue-900: #0d3835;
+
+  --color-violet-400: #43becb;
+  --color-violet-500: #248278;
+  --color-violet-600: #1b6a63;
+
+  --color-cyan-300: #96e2af;
+  --color-cyan-400: #43becb;
+  --color-cyan-500: #248278;
+
+  --color-emerald-300: #b8f0cb;
+  --color-emerald-400: #96e2af;
+  --color-emerald-500: #248278;
+  --color-emerald-600: #1b6a63;
 }
 
 html {
@@ -14,11 +48,12 @@ html {
 body {
   min-height: 100vh;
   background:
-    radial-gradient(1100px 520px at 12% -10%, rgba(37, 99, 235, 0.16), transparent 60%),
-    radial-gradient(900px 460px at 88% 0%, rgba(139, 92, 246, 0.12), transparent 55%),
-    #0b1220;
+    radial-gradient(1100px 520px at 12% -10%, rgba(150, 226, 175, 0.12), transparent 60%),
+    radial-gradient(900px 460px at 88% 0%, rgba(67, 190, 203, 0.1), transparent 55%),
+    #040d07;
 }
 
 ::selection {
-  background: rgba(37, 99, 235, 0.45);
+  background: rgba(150, 226, 175, 0.35);
+  color: #040d07;
 }

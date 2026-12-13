@@ -701,7 +701,6 @@ const PUBLIC_PREFIXES = [
   '/api/',
   '/_next/',
   '/styles.css',
-  '/tailwind.min.css',
   '/robots.txt',
   '/auth.css',
   '/clipboard.js',
