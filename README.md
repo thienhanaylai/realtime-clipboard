@@ -13,6 +13,7 @@ A powerful real-time web application built with Next.js, Express, and Socket.IO 
 ### Core Features
 
 - **Accounts & Permissions**: First-run admin setup, user management and per-environment access control
+- **Member Dashboard**: Recent boards for every signed-in user, plus a `/links` page with the status of every link they created
 - **Share Links**: Invite guests with a custom `/s/...` tail, optional password, expiry and usage limit
 - **Upload Links**: Let guests drop files without an account, capped at 50MB per file
 - **Use Now**: Create a private workspace without registering; a device token reopens and manages it
@@ -143,13 +144,14 @@ For the Docker setup you only need Docker Engine 24+ with the Compose v2 plugin 
 
 ### First Run
 
-On a fresh data directory the application redirects to `/setup`, where you create the first administrator account. That account automatically owns the `default` environment (reachable at `/default`); signed-in visits to `/` open a fresh private workspace instead.
+On a fresh data directory the application redirects to `/setup`, where you create the first administrator account. That account automatically owns the `default` environment (reachable at `/default`); signed-in visits to `/` open the dashboard with recent boards.
 
 After setup:
 
 - `/login` signs in an existing account
 - `/register` lets visitors create a `member` account (enabled by default; set `ALLOW_REGISTRATION=false` to close it)
 - `/account` lets a user change their password and lists the environments they own
+- `/links` lists every share link the user created, including active, expired and used-up links
 - `/admin` lets an administrator create users, change roles, reset passwords, lock accounts and assign environment owners
 
 ### Accounts and Permissions
@@ -173,7 +175,7 @@ A user who navigates to an environment they cannot access gets a `403` page. If 
 
 ### Share Links
 
-The homepage no longer opens a clipboard directly. Signed-in visits create a fresh workspace and redirect to a random 16-character path such as `/k3m9x2q7r4t8b1n6`, so every clipboard starts private by default. Visitors who are not signed in see a share-link entry page first: paste a code or a `/s/...` link to open it, with **Login** and (when enabled) **Register** offered below. Open the workspace and click **Share** in the header.
+The homepage does not open a clipboard directly. Signed-in users see a dashboard with their recent boards and a **Tạo bảng mới** button, which creates a random 16-character workspace such as `/k3m9x2q7r4t8b1n6` and opens it, so every clipboard starts private by default. Visitors who are not signed in see a share-link entry page first: paste a code or a `/s/...` link to open it, with **Login** and (when enabled) **Register** offered below. Open the workspace and click **Share** in the header.
 
 The quick share dialog can create a link with:
 
@@ -198,7 +200,7 @@ Only the signed-in workspace owner or an admin may create upload links, and the 
 
 ### Using Environments
 
-Each signed-in visit to the homepage (`http://localhost:8088`) creates a new workspace with a random 16-character name and redirects there, so every clipboard starts private by default. Share the link when you want others to join; guests can also open a link directly from the homepage input.
+The signed-in dashboard at `http://localhost:8088` lists the boards you own or were invited to, and **Tạo bảng mới** creates a workspace with a random 16-character name, so every clipboard starts private by default. Share the link when you want others to join; guests can also open a link directly from the homepage input. The **Liên kết** page (`/links`) shows every link you created with its active, expired or used-up status.
 
 Existing environments stay reachable by their path:
 

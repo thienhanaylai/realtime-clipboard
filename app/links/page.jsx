@@ -1,0 +1,189 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { apiJson } from '@/lib/api';
+import Shell, { Card, secondaryButtonClass } from '@/components/Shell';
+import { RoleBadge } from '@/components/Nav';
+import CopyButton from '@/components/CopyButton';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = { title: 'Liên kết của tôi · AnySync' };
+
+const statusMeta = {
+  active: {
+    label: 'Đang hoạt động',
+    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+  },
+  expired: {
+    label: 'Đã hết hạn',
+    className: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+  },
+  exhausted: {
+    label: 'Hết lượt dùng',
+    className: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+  },
+  revoked: {
+    label: 'Đã thu hồi',
+    className: 'border-slate-600 bg-slate-800/70 text-slate-400',
+  },
+};
+
+function formatDateTime(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function StatusBadge({ status }) {
+  const meta = statusMeta[status] || statusMeta.revoked;
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.className}`}
+    >
+      {meta.label}
+    </span>
+  );
+}
+
+function Summary({ label, value, tone = 'text-white' }) {
+  return (
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
+      <p className={`mt-1 text-2xl font-bold ${tone}`}>{value}</p>
+    </div>
+  );
+}
+
+export default async function MyLinksPage() {
+  const session = await apiJson('/api/session', { user: null });
+  if (!session.user) redirect('/login?next=%2Flinks');
+
+  const data = await apiJson('/api/links', {
+    links: [],
+    counts: { total: 0, active: 0, expired: 0, revoked: 0, exhausted: 0 },
+  });
+  const links = data.links || [];
+  const counts = data.counts || {};
+  const inactive = (counts.expired || 0) + (counts.revoked || 0) + (counts.exhausted || 0);
+
+  return (
+    <Shell user={session.user} currentPath="/links">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-blue-400">
+            AnySync
+          </p>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Liên kết của tôi
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+            Xem lại các liên kết bạn đã tạo, thời hạn còn lại và số lượt đã dùng.
+          </p>
+        </div>
+        <Link href="/" className={secondaryButtonClass}>
+          Về trang chủ
+        </Link>
+      </div>
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <Summary label="Tổng liên kết" value={counts.total || 0} />
+        <Summary label="Đang hoạt động" value={counts.active || 0} tone="text-emerald-300" />
+        <Summary label="Không hoạt động" value={inactive} tone="text-amber-300" />
+      </div>
+
+      <Card
+        title={`Danh sách liên kết (${links.length})`}
+        description="Liên kết đã hết hạn hoặc hết lượt vẫn được giữ lại để bạn đối chiếu."
+        className="mt-6"
+      >
+        {links.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/40 px-6 py-10 text-center">
+            <p className="text-sm font-medium text-slate-200">Bạn chưa tạo liên kết nào</p>
+            <p className="mt-1 text-sm text-slate-400">
+              Mở một bảng và dùng nút <span className="font-medium text-slate-200">Chia sẻ</span> để
+              tạo liên kết đầu tiên.
+            </p>
+            <Link href="/" className={`${secondaryButtonClass} mt-4`}>
+              Xem bảng gần đây
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {links.map((link) => (
+              <article
+                key={link.id}
+                className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="truncate text-sm font-semibold text-white">
+                        {link.label || 'Liên kết chia sẻ'}
+                      </h3>
+                      <StatusBadge status={link.status} />
+                      <RoleBadge role={link.role} />
+                      {link.allowUpload && (
+                        <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
+                          Nhận tệp
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Bảng{' '}
+                      <Link
+                        href={link.environmentPath}
+                        className="font-mono text-slate-200 hover:text-white"
+                      >
+                        {link.environment}
+                      </Link>
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-xs text-slate-500">
+                    Tạo {formatDateTime(link.createdAt)}
+                  </p>
+                </div>
+
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2">
+                  <span className="min-w-0 flex-1 truncate font-mono text-xs text-slate-300">
+                    {link.url}
+                  </span>
+                  <CopyButton value={link.url} iconOnly label="Sao chép liên kết" />
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                  <span>
+                    Hết hạn:{' '}
+                    <span className="text-slate-200">
+                      {link.expiresAt ? formatDateTime(link.expiresAt) : 'Không hết hạn'}
+                    </span>
+                  </span>
+                  <span>
+                    Đã dùng:{' '}
+                    <span className="text-slate-200">
+                      {link.maxUses ? `${link.uses}/${link.maxUses}` : `${link.uses} lượt`}
+                    </span>
+                  </span>
+                  {link.canManage && (
+                    <Link
+                      href={`${link.environmentPath}/access`}
+                      className="ml-auto font-medium text-blue-300 hover:text-blue-200"
+                    >
+                      Quản lý chia sẻ
+                    </Link>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </Card>
+    </Shell>
+  );
+}

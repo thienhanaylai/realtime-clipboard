@@ -35,6 +35,12 @@ export default async function AccountPage() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold tracking-tight text-white">Tài khoản</h1>
           <RoleBadge role={user.role} />
+          <Link
+            href="/links"
+            className="ml-auto rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-blue-300 transition hover:border-blue-500/50 hover:text-blue-200"
+          >
+            Liên kết đã tạo
+          </Link>
         </div>
 
         <Alert tone="success">{ok}</Alert>

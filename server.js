@@ -721,15 +721,6 @@ function wantsHtml(req) {
   return String(req.headers.accept || '').includes('text/html');
 }
 
-// True for a real top-level browser navigation. Next.js prefetches, RSC
-// requests and API clients do not create a brand-new workspace.
-function isBrowserNavigation(req) {
-  return (
-    wantsHtml(req) &&
-    (req.headers['sec-fetch-mode'] === 'navigate' || req.headers['sec-fetch-dest'] === 'document')
-  );
-}
-
 // Only allow local redirect targets ("/foo"), never absolute or protocol-relative URLs.
 function safeNext(value) {
   if (typeof value !== 'string') return null;
@@ -810,14 +801,12 @@ app.use((req, res, next) => {
     return res.redirect('/setup');
   }
 
-  // The homepage is available before signing in: it lets visitors open a
-  // share link first and only offers login as a secondary option.
+  // The homepage is the public landing page or the signed-in dashboard. It is
+  // not the "default" environment, so it must not be access-checked as one.
   if (
-    authEnabled &&
-    !req.user &&
     req.method === 'GET' &&
     p === '/' &&
-    wantsHtml(req) &&
+    (wantsHtml(req) || req.headers.rsc === '1') &&
     !req.query.textonly
   ) {
     return next();
@@ -837,6 +826,10 @@ app.use((req, res, next) => {
     p === '/logout' ||
     p === '/account' ||
     p.startsWith('/account/') ||
+    p === '/links' ||
+    p.startsWith('/links/') ||
+    p === '/boards' ||
+    p.startsWith('/boards/') ||
     p === '/environments' ||
     p.startsWith('/environments/');
 
@@ -867,6 +860,10 @@ app.use((req, res, next) => {
     p === '/logout' ||
     p === '/account' ||
     p.startsWith('/account/') ||
+    p === '/links' ||
+    p.startsWith('/links/') ||
+    p === '/boards' ||
+    p.startsWith('/boards/') ||
     p === '/environments' ||
     p.startsWith('/environments/')
   ) {
@@ -1107,6 +1104,110 @@ app.get('/api/account', (req, res) => {
   });
 });
 
+// The "/" path is a dashboard, not the default environment, so links to the
+// default board have to spell it out.
+function boardPath(name) {
+  return name === 'default' ? '/default' : `/${encodeURIComponent(name)}`;
+}
+
+app.get('/api/home', (req, res) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
+  const user = req.user;
+  const users = new Map(auth.listUsers().map((entry) => [entry.id, entry]));
+  const environments = auth.listEnvironments();
+  const visible = environments.filter(
+    (env) => user.role === 'admin' || env.ownerId === user.id || Boolean(env.members[user.id])
+  );
+
+  let linksTotal = 0;
+  let linksActive = 0;
+  for (const env of environments) {
+    for (const share of auth.listShares(env.name)) {
+      if (share.createdBy !== user.id) continue;
+      linksTotal += 1;
+      if (shareState(share) === 'ok') linksActive += 1;
+    }
+  }
+
+  const boards = visible
+    .map((env) => {
+      const owner = env.ownerId ? users.get(env.ownerId) : null;
+      const role =
+        env.ownerId === user.id
+          ? 'owner'
+          : user.role === 'admin'
+            ? 'admin'
+            : env.members[user.id] || 'viewer';
+      return {
+        name: env.name,
+        path: boardPath(env.name),
+        role,
+        ownerName: String(env.ownerId || '').startsWith('guest_')
+          ? 'Khách (dùng ngay)'
+          : owner
+            ? owner.displayName || owner.username
+            : 'Chưa có chủ',
+        memberCount: Object.keys(env.members || {}).length,
+        shareCount: auth.listShares(env.name).length,
+        createdAt: env.createdAt,
+      };
+    })
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+  res.json({
+    boards: boards.slice(0, 12),
+    totalBoards: boards.length,
+    ownedBoards: visible.filter((env) => env.ownerId === user.id).length,
+    links: { total: linksTotal, active: linksActive },
+    currentUser: publicUserOf(req),
+  });
+});
+
+app.get('/api/links', (req, res) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
+  const links = [];
+  for (const env of auth.listEnvironments()) {
+    const access = auth.resolveAccess(env.name, req.user, {}, {});
+    for (const share of auth.listShares(env.name)) {
+      if (share.createdBy !== req.user.id) continue;
+      const state = shareState(share);
+      links.push({
+        id: share.id,
+        environment: share.environment,
+        environmentPath: boardPath(share.environment),
+        url: `${currentBaseUrl(req)}/s/${encodeURIComponent(share.slug || share.token)}`,
+        slug: share.slug || null,
+        role: share.role,
+        allowUpload: Boolean(share.allowUpload),
+        label: share.label || null,
+        createdAt: share.createdAt,
+        expiresAt: share.expiresAt || null,
+        maxUses: share.maxUses || null,
+        uses: share.uses || 0,
+        lastUsedAt: share.lastUsedAt || null,
+        status: state === 'ok' ? 'active' : state,
+        canManage: Boolean(access.canManage),
+      });
+    }
+  }
+  links.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+  const counts = { total: links.length, active: 0, expired: 0, revoked: 0, exhausted: 0 };
+  for (const link of links) counts[link.status] += 1;
+
+  res.json({
+    links,
+    counts,
+    currentUser: publicUserOf(req),
+  });
+});
+
 app.get('/api/admin', (req, res) => {
   if (!authEnabled) {
     return res.status(403).json({ error: 'Authentication is disabled' });
@@ -1221,7 +1322,13 @@ const redirectWith = (res, base, key, message) =>
   res.redirect(`${base}${base.includes('?') ? '&' : '?'}${key}=${encodeURIComponent(message)}`);
 
 function currentBaseUrl(req) {
-  return `${req.protocol}://${req.get('host') || 'localhost'}`;
+  const first = (value) => String(value || '').split(',')[0].trim();
+  // Server components call the API over the loopback address, so the public
+  // host has to travel with the request; otherwise generated links point at
+  // 127.0.0.1.
+  const host = first(req.get('x-forwarded-host')) || req.get('host') || 'localhost';
+  const protocol = first(req.get('x-forwarded-proto')) || req.protocol || 'http';
+  return `${protocol}://${host}`;
 }
 
 function authErrorMessage(error, fallback) {
@@ -1512,6 +1619,13 @@ app.post('/environments/:environment/create', (req, res) => {
 
   auth.ensureEnvironment(env, req.user.id);
   res.redirect(ENV_URL(env.toLowerCase()));
+});
+
+// Create a fresh random board from the homepage dashboard.
+app.post('/boards', (req, res) => {
+  if (!req.user) return res.redirect('/login?next=%2F');
+  const environment = createFreshEnvironment(req.user.id);
+  res.redirect(`/${environment}`);
 });
 
 /* ------------------------------- admin panel ---------------------------- */
@@ -3528,17 +3642,8 @@ app.get('/:environment?', (req, res) => {
     return;
   }
 
-  // The homepage is no longer a clipboard itself: a signed-in visit creates a
-  // new 16-character workspace (/[a-z0-9]{16}) and redirects there. Visitors
-  // without an account get the share-link entry page instead.
-  if (!req.params.environment && isBrowserNavigation(req)) {
-    if (authEnabled && !req.user) {
-      return servePage(req, res);
-    }
-    const slug = createFreshEnvironment(req.user ? req.user.id : null);
-    return res.redirect(`/${slug}`);
-  }
-
+  // The homepage is the Next.js landing page (anonymous visitors) or the
+  // signed-in dashboard with recent boards.
   servePage(req, res);
 });
 

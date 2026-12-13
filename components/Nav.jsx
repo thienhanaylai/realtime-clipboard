@@ -73,6 +73,14 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
               >
                 Bảng tạm
               </a>
+              <Link
+                href="/links"
+                className={`hidden rounded-md px-2 py-1.5 transition hover:bg-slate-800 sm:inline ${
+                  currentPath.startsWith('/links') ? 'text-white' : 'text-slate-300'
+                }`}
+              >
+                Liên kết
+              </Link>
               {user.role === 'admin' && (
                 <Link
                   href="/admin"

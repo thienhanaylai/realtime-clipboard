@@ -48,7 +48,7 @@ describe('Authentication, roles and share links', function () {
     };
   }
 
-  async function request(method, url, { jar, body, html = true, json = null, text = null } = {}) {
+  async function request(method, url, { jar, body, html = true, json = null, text = null, headers = null } = {}) {
     const res = await fetch(base + url, {
       method,
       redirect: 'manual',
@@ -61,6 +61,7 @@ describe('Authentication, roles and share links', function () {
           : json || body
             ? { 'content-type': json ? 'application/json' : 'application/x-www-form-urlencoded' }
             : {}),
+        ...(headers || {}),
       },
       body: text !== null ? text : json ? JSON.stringify(json) : body,
     });
@@ -141,10 +142,16 @@ describe('Authentication, roles and share links', function () {
     expect(res.text).to.contain('href="/login"');
   });
 
-  it('creates a fresh 16-character workspace from the homepage', async () => {
-    const res = await request('GET', '/', { jar: jars.admin });
+  it('shows the signed-in dashboard and creates a fresh workspace', async () => {
+    const dashboard = await request('GET', '/', { jar: jars.admin });
+    expect(dashboard.status).to.equal(200);
+    expect(dashboard.text).to.contain('Bảng gần đây');
+    expect(dashboard.text).to.contain('Tạo bảng mới');
+    expect(dashboard.text).to.contain('Liên kết của tôi');
+
+    const res = await request('POST', '/boards', { jar: jars.admin, body: '' });
     expect(res.status).to.equal(302);
-    expect(res.location, 'homepage redirects to a random workspace').to.match(/^\/[a-z0-9]{16}$/);
+    expect(res.location, 'new board redirects to a random workspace').to.match(/^\/[a-z0-9]{16}$/);
     homeEnvironment = res.location.slice(1);
 
     const page = await request('GET', res.location, { jar: jars.admin });
@@ -324,6 +331,12 @@ describe('Authentication, roles and share links', function () {
     const denied = await request('GET', '/demo', { jar: jars.bob });
     expect(denied.status).to.equal(403);
 
+    const home = await request('GET', '/', { jar: jars.bob });
+    expect(home.status).to.equal(200);
+    expect(home.text).to.contain('Bảng gần đây');
+    expect(home.text).not.to.contain('Không có quyền truy cập');
+    expect(home.text, 'does not list boards the member cannot open').not.to.contain(homeEnvironment);
+
     const claimable = await request('GET', '/free-env', { jar: jars.bob });
     expect(claimable.status).to.equal(404);
     expect(claimable.text).to.contain('Tạo môi trường');
@@ -345,6 +358,21 @@ describe('Authentication, roles and share links', function () {
     });
     expect(created.status).to.equal(200);
     expect(JSON.parse(created.text).role).to.equal('viewer');
+
+    const linksPage = await request('GET', '/links', { jar: jars.bob });
+    expect(linksPage.status).to.equal(200);
+    expect(linksPage.text).to.contain('Liên kết của tôi');
+    expect(linksPage.text).to.contain('bob-link');
+    expect(linksPage.text).to.contain('Đang hoạt động');
+
+    // Server components call the API over loopback; the public host is carried
+    // in x-forwarded-* and must be used for generated share URLs.
+    const proxied = await request('GET', '/links', {
+      jar: jars.bob,
+      headers: { 'x-forwarded-host': 'clip.example.test', 'x-forwarded-proto': 'https' },
+    });
+    expect(proxied.text).to.contain('https://clip.example.test/s/bob-link');
+    expect(proxied.text).not.to.contain('127.0.0.1');
   });
 
   it('upgrades the member to editor and lets them edit', async () => {
