@@ -3096,3 +3096,40 @@ body.sidebar-collapsed .sidebar-toggle:hover {
     padding: 8px 10px;
   }
 }
+
+/* Workspace header controls: keep them visible on tablets and small laptops. */
+.header-workspace-chip,
+.header-actions,
+.header-action-label,
+.header-workspace-label {
+  display: none;
+}
+
+.header-actions {
+  align-items: center;
+  gap: 0.375rem;
+}
+
+@media (min-width: 640px) {
+  .header-actions {
+    display: flex;
+  }
+}
+
+@media (min-width: 768px) {
+  .header-workspace-chip {
+    display: flex;
+  }
+}
+
+@media (min-width: 1024px) {
+  .header-workspace-label {
+    display: inline;
+  }
+}
+
+@media (min-width: 1280px) {
+  .header-action-label {
+    display: inline;
+  }
+}

@@ -47,8 +47,8 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
         </a>
 
         {workspace && (
-          <div className="hidden min-w-0 items-center gap-2 border-l border-slate-800 pl-3 md:flex">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="header-workspace-chip min-w-0 items-center gap-2 border-l border-slate-800 pl-3">
+            <span className="header-workspace-label text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               Workspace
             </span>
             <span

@@ -100,7 +100,7 @@ export default function ShareDialog({
       >
         <i className="fas fa-share-nodes" />
         {!compact && (
-          <span className={header ? 'hidden xl:inline' : 'env-switch-text'}>Chia sẻ</span>
+          <span className={header ? 'header-action-label' : 'env-switch-text'}>Chia sẻ</span>
         )}
       </button>
 

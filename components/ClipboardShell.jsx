@@ -52,7 +52,7 @@ export default function ClipboardShell({ context, authEnabled }) {
   const canPushFiles = canEdit || canUpload;
 
   const headerActions = (
-    <div className="hidden items-center gap-1.5 md:flex">
+    <div className="header-actions items-center gap-1.5">
       <ShareDialog
         environmentPath={environmentPath}
         canEdit={canEdit}
@@ -67,7 +67,7 @@ export default function ClipboardShell({ context, authEnabled }) {
         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
       >
         <i className="fas fa-exchange-alt" />
-        <span className="hidden xl:inline">Đổi môi trường</span>
+        <span className="header-action-label">Đổi môi trường</span>
       </button>
       <button
         type="button"
@@ -76,7 +76,7 @@ export default function ClipboardShell({ context, authEnabled }) {
         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
       >
         <i className="fas fa-history" />
-        <span className="hidden xl:inline">Lịch sử</span>
+        <span className="header-action-label">Lịch sử</span>
       </button>
       <div className="connection-status">
         <div className="status-dot" />
@@ -90,7 +90,7 @@ export default function ClipboardShell({ context, authEnabled }) {
           className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200"
         >
           <i className="fas fa-eraser" />
-          <span className="hidden xl:inline">Xoá</span>
+          <span className="header-action-label">Xoá</span>
         </button>
       )}
     </div>
