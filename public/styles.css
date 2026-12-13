@@ -2337,10 +2337,6 @@ body[data-connection-status="offline"] .editor-wrapper::before {
   background-clip        : text;
 }
 
-.hidden {
-  display: none !important;
-}
-
 .flex {
   display: flex;
 }
@@ -3122,7 +3118,7 @@ body.sidebar-collapsed .sidebar-toggle:hover {
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .header-workspace-label {
     display: inline;
   }
@@ -4349,5 +4345,101 @@ button:focus-visible {
 
   .prompt-dialog .prompt-input {
     font-size: 16px;
+  }
+}
+
+/* Header affordance: buttons look like buttons, connection is a status pill. */
+.clipboard-with-header header .connection-status {
+  height: 34px;
+  padding: 0 10px;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 222, 128, 0.22);
+  background: rgba(74, 222, 128, 0.08);
+  -webkit-text-fill-color: #bbf7d0;
+  color: #bbf7d0;
+  font-size: 12px;
+  font-weight: 600;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.clipboard-with-header header .connection-status .status-dot {
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.16);
+}
+
+.clipboard-with-header header button:focus-visible,
+.clipboard-with-header header a:focus-visible {
+  outline: 2px solid rgba(77, 163, 255, 0.8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1439px) {
+  .clipboard-with-header header .connection-status {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .clipboard-with-header header .connection-status span {
+    display: none;
+  }
+
+  .header-action-label {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1440px) {
+  .header-action-label {
+    display: inline !important;
+  }
+
+  .clipboard-with-header header .connection-status span {
+    display: inline;
+  }
+}
+
+/* Header controls: larger, clearly separated tap targets on phones. */
+@media (max-width: 768px) {
+  .clipboard-with-header .header-actions {
+    gap: 6px;
+  }
+
+  .clipboard-with-header .header-actions button {
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 10px;
+  }
+
+  .clipboard-with-header header .connection-status {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .clipboard-with-header .header-actions button i {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .clipboard-with-header .header-actions {
+    gap: 4px;
+  }
+
+  .clipboard-with-header .header-actions button {
+    min-width: 34px;
+    height: 34px;
+  }
+
+  .clipboard-with-header header .connection-status {
+    width: 34px;
+    height: 34px;
   }
 }

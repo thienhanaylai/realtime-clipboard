@@ -48,7 +48,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
 
         {workspace && (
           <div className="header-workspace-chip min-w-0 items-center gap-2">
-            <span className="header-workspace-label text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <span className="header-workspace-label hidden text-[10px] font-semibold uppercase tracking-wider text-slate-500 xl:inline">
               Workspace
             </span>
             <span
@@ -67,16 +67,22 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
             <>
               <a
                 href="/"
-                className={`hidden rounded-md px-2 py-1 transition hover:bg-slate-800 sm:inline ${
-                  currentPath === '/' ? 'text-white' : 'text-slate-300'
+                aria-current={currentPath === '/' ? 'page' : undefined}
+                className={`hidden h-8 items-center rounded-lg border px-2.5 text-xs font-semibold transition lg:inline-flex ${
+                  currentPath === '/'
+                    ? 'border-blue-500/40 bg-blue-500/15 text-blue-100'
+                    : 'border-slate-700/80 bg-slate-900/60 text-slate-200 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
                 }`}
               >
-                Bảng tạm
+                Trang chủ
               </a>
               <Link
                 href="/links"
-                className={`hidden rounded-md px-2 py-1.5 transition hover:bg-slate-800 sm:inline ${
-                  currentPath.startsWith('/links') ? 'text-white' : 'text-slate-300'
+                aria-current={currentPath.startsWith('/links') ? 'page' : undefined}
+                className={`hidden h-8 items-center rounded-lg border px-2.5 text-xs font-semibold transition lg:inline-flex ${
+                  currentPath.startsWith('/links')
+                    ? 'border-blue-500/40 bg-blue-500/15 text-blue-100'
+                    : 'border-slate-700/80 bg-slate-900/60 text-slate-200 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
                 }`}
               >
                 Liên kết
@@ -84,8 +90,11 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
               {user.role === 'admin' && (
                 <Link
                   href="/admin"
-                  className={`rounded-md px-2 py-1.5 transition hover:bg-slate-800 ${
-                    currentPath.startsWith('/admin') ? 'text-white' : 'text-slate-300'
+                  aria-current={currentPath.startsWith('/admin') ? 'page' : undefined}
+                  className={`hidden h-8 items-center rounded-lg border px-2.5 text-xs font-semibold transition lg:inline-flex ${
+                    currentPath.startsWith('/admin')
+                      ? 'border-blue-500/40 bg-blue-500/15 text-blue-100'
+                      : 'border-slate-700/80 bg-slate-900/60 text-slate-200 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   Quản trị
@@ -93,21 +102,18 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
               )}
               <Link
                 href="/account"
-                className="flex max-w-[180px] items-center gap-2 rounded-md px-2 py-1.5 text-slate-300 transition hover:bg-slate-800"
+                className="flex h-8 max-w-[180px] items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/60 px-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
                 title={user.displayName || user.username}
               >
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-slate-800 text-[11px] font-bold uppercase text-slate-300">
+                <span className="grid h-5 w-5 place-items-center rounded-full bg-slate-700 text-[10px] font-bold uppercase text-slate-100">
                   {(user.displayName || user.username || '?').slice(0, 1)}
                 </span>
                 <span className="hidden truncate sm:inline">{user.displayName || user.username}</span>
               </Link>
-              <span className="hidden sm:inline-flex">
-                <RoleBadge role={user.role} />
-              </span>
               <form action="/logout" method="post">
                 <button
                   type="submit"
-                  className="rounded-md border border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+                  className="inline-flex h-8 items-center rounded-lg border border-slate-700 bg-slate-900/60 px-2.5 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
                 >
                   Đăng xuất
                 </button>

@@ -63,21 +63,23 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         type="button"
         onClick={() => window.showEnvironmentSwitcher?.()}
         title="Đổi môi trường"
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+        aria-label="Đổi môi trường"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-600/80 bg-slate-800/80 px-2.5 text-xs font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
       >
-        <i className="fas fa-exchange-alt" />
+        <i className="fas fa-exchange-alt text-blue-300" />
         <span className="header-action-label">Đổi môi trường</span>
       </button>
       <button
         type="button"
         onClick={() => window.showTextHistory?.()}
         title="Lịch sử nội dung"
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+        aria-label="Lịch sử nội dung"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-600/80 bg-slate-800/80 px-2.5 text-xs font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
       >
-        <i className="fas fa-history" />
+        <i className="fas fa-history text-blue-300" />
         <span className="header-action-label">Lịch sử</span>
       </button>
-      <div className="connection-status">
+      <div className="connection-status" title="Trạng thái kết nối">
         <div className="status-dot" />
         <span>Đã kết nối</span>
       </div>
@@ -86,7 +88,8 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
           type="button"
           onClick={() => window.clearClipboard?.()}
           title="Xoá toàn bộ nội dung"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200"
+          aria-label="Xoá toàn bộ nội dung"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 text-xs font-semibold text-rose-200 transition hover:border-rose-400/60 hover:bg-rose-500/20"
         >
           <i className="fas fa-eraser" />
           <span className="header-action-label">Xoá</span>

@@ -177,16 +177,16 @@
     const STATUS_CLASSES = ['online', 'offline', 'reconnecting'];
     const CONNECTION_CONFIG = {
       online: {
-        text: 'Connected',
-        title: 'Connected to AnySync.'
+        text: 'Đã kết nối',
+        title: 'Đã kết nối tới AnySync.'
       },
       reconnecting: {
-        text: 'Reconnecting…',
-        title: 'Attempting to restore the connection…'
+        text: 'Đang kết nối lại…',
+        title: 'Đang khôi phục kết nối…'
       },
       offline: {
-        text: 'Offline',
-        title: 'No network connection detected.'
+        text: 'Mất kết nối',
+        title: 'Không có kết nối mạng.'
       }
     };
     let currentConnectionState = null;
