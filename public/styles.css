@@ -3452,3 +3452,43 @@ body.sidebar-collapsed .sidebar-toggle:hover {
     right: -4px;
   }
 }
+
+/* Remove the decorative line above the editor */
+.editor-wrapper::before {
+  display: none !important;
+}
+
+/* Put the sidebar toggle at the bottom-left, clear of the editor */
+@media (min-width: 769px) {
+  .sidebar-toggle {
+    position: fixed;
+    top: auto;
+    bottom: 18px;
+    left: 18px;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border-left: 1px solid rgba(150, 226, 175, 0.45);
+    transform: none;
+    z-index: 999;
+  }
+
+  .sidebar-toggle:hover {
+    transform: scale(1.05);
+  }
+
+  body.sidebar-collapsed .sidebar-toggle {
+    top: auto;
+    bottom: 18px;
+    left: 18px;
+    transform: none;
+  }
+
+  body.sidebar-collapsed .sidebar-toggle:hover {
+    transform: scale(1.05);
+  }
+
+  .sidebar-content {
+    padding-bottom: 64px;
+  }
+}
