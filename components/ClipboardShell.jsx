@@ -5,6 +5,7 @@ import Script from 'next/script';
 import Nav from './Nav';
 import ShareDialog from './ShareDialog';
 import EditorTabs from './EditorTabs';
+import BrandMark from './BrandMark';
 
 const PLACEHOLDER = 'Nhập nội dung cần chia sẻ...';
 
@@ -316,16 +317,6 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
           </div>
 
           <div className="sidebar-rail">
-            <button
-              type="button"
-              className="sidebar-rail-brand"
-              onClick={expandFromRail}
-              title="Mở thanh tệp"
-              aria-label="Mở thanh tệp"
-            >
-              <i className="fas fa-folder-open" />
-            </button>
-            <span className="sidebar-rail-separator" aria-hidden="true" />
             <div className="sidebar-rail-stack">
               {canPushFiles && (
                 <button
@@ -351,6 +342,15 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
                 </span>
               </button>
             </div>
+            <button
+              type="button"
+              className="sidebar-rail-brand"
+              onClick={expandFromRail}
+              title="Mở thanh tệp"
+              aria-label="Mở thanh tệp"
+            >
+              <BrandMark className="h-7 w-7" />
+            </button>
           </div>
 
           <button
