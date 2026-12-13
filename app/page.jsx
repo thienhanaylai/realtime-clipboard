@@ -4,7 +4,7 @@ import JoinLanding from '@/components/JoinLanding';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'RealTime Clipboard' };
+export const metadata = { title: 'AnySync' };
 
 export default async function HomePage() {
   const session = await apiJson('/api/session', { authEnabled: true });

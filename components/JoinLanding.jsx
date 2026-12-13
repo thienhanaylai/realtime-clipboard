@@ -143,7 +143,7 @@ export default function JoinLanding({ registrationOpen = false }) {
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-500 text-white shadow-lg shadow-blue-500/20">
             <i className="fas fa-clipboard" aria-hidden="true" />
           </span>
-          <span className="text-sm font-semibold tracking-tight sm:text-base">RealTime Clipboard</span>
+          <span className="text-sm font-semibold tracking-tight sm:text-base">AnySync</span>
         </a>
         <a
           href="/login"

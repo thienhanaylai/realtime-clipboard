@@ -4,7 +4,7 @@ import Shell, { buttonClass, secondaryButtonClass } from '@/components/Shell';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Không truy cập được · RealTime Clipboard' };
+export const metadata = { title: 'Không truy cập được · AnySync' };
 
 export default async function ErrorPage({ searchParams }) {
   const params = await searchParams;

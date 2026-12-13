@@ -39,7 +39,7 @@ export default function Nav({ user, currentPath = '' }) {
               <path d="M9 12h6M9 16h4" />
             </svg>
           </span>
-          <span className="hidden sm:inline">RealTime Clipboard</span>
+          <span className="hidden sm:inline">AnySync</span>
         </a>
 
         <div className="ml-auto flex items-center gap-2 text-sm">

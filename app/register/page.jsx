@@ -4,7 +4,7 @@ import { Alert } from '@/components/Shell';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Đăng ký · RealTime Clipboard' };
+export const metadata = { title: 'Đăng ký · AnySync' };
 
 const registerInputClass =
   'w-full rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3.5 text-base text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20';
@@ -29,7 +29,7 @@ export default async function RegisterPage({ searchParams }) {
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-500 text-white shadow-lg shadow-blue-500/20">
             <i className="fas fa-clipboard" aria-hidden="true" />
           </span>
-          <span className="text-sm font-semibold tracking-tight sm:text-base">RealTime Clipboard</span>
+          <span className="text-sm font-semibold tracking-tight sm:text-base">AnySync</span>
         </a>
         <a
           href="/"

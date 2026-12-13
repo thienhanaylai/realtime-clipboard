@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import Script from 'next/script';
 import ShareDialog from './ShareDialog';
 
-const PLACEHOLDER = `🚀 Welcome to RealTime Clipboard 2.3!
+const PLACEHOLDER = `🚀 Welcome to AnySync!
 
 Start typing your shared content here...
 

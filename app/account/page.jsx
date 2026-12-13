@@ -11,7 +11,7 @@ import { RoleBadge } from '@/components/Nav';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Tài khoản · RealTime Clipboard' };
+export const metadata = { title: 'Tài khoản · AnySync' };
 
 export default async function AccountPage() {
   const data = await apiJson('/api/account', { user: null, ownedEnvironments: [] });

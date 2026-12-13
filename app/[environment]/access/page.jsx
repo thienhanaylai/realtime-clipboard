@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   const { environment } = await params;
-  return { title: `Chia sẻ /${environment} · RealTime Clipboard` };
+  return { title: `Chia sẻ /${environment} · AnySync` };
 }
 
 export default async function AccessPage({ params }) {

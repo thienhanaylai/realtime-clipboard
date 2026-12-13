@@ -12,7 +12,7 @@ import { RoleBadge } from '@/components/Nav';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Quản trị · RealTime Clipboard' };
+export const metadata = { title: 'Quản trị · AnySync' };
 
 const selectClass =
   'rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-blue-500';

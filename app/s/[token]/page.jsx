@@ -5,7 +5,7 @@ import { RoleBadge } from '@/components/Nav';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Liên kết chia sẻ · RealTime Clipboard' };
+export const metadata = { title: 'Liên kết chia sẻ · AnySync' };
 
 const stateCopy = {
   missing: {

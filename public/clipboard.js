@@ -177,7 +177,7 @@
     const CONNECTION_CONFIG = {
       online: {
         text: 'Connected',
-        title: 'Connected to RealTime Clipboard.'
+        title: 'Connected to AnySync.'
       },
       reconnecting: {
         text: 'Reconnecting…',
@@ -251,7 +251,7 @@
       if (targetState === 'offline' && previousState !== 'offline') {
         showNotification("⚠️ Connection lost. Changes will sync when you're back online.", 'warning');
       } else if (targetState === 'online' && previousState && previousState !== 'online') {
-        showNotification('✅ Reconnected to RealTime Clipboard.', 'success');
+        showNotification('✅ Reconnected to AnySync.', 'success');
       }
     }
 
@@ -936,7 +936,7 @@
         }
       });
 
-      console.log('%c🚀 RealTime Clipboard 2.3!',
+      console.log('%c🚀 AnySync!',
         'color: #2563eb; font-size: 16px; font-weight: bold;');
     }
 

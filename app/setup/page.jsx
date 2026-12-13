@@ -3,7 +3,7 @@ import Shell, { Alert, Field, inputClass, buttonClass } from '@/components/Shell
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Thiết lập ban đầu · RealTime Clipboard' };
+export const metadata = { title: 'Thiết lập ban đầu · AnySync' };
 
 export default async function SetupPage({ searchParams }) {
   const params = await searchParams;

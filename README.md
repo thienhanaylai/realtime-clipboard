@@ -1,4 +1,4 @@
-# RealTime-Clipboard 2.3
+# AnySync
 
 A powerful real-time web application built with Next.js, Express, and Socket.IO that enables seamless text and file sharing between multiple devices. Accounts, per-environment roles and revocable share links keep every workspace under control, while text and files still synchronize instantly across all connected devices. Pages are rendered by Next.js (App Router) with Tailwind CSS; Express keeps the REST API, Socket.IO and authorization.
 
@@ -296,7 +296,7 @@ To connect an external MongoDB in that case, add `-e MONGODB_URI=mongodb://host:
 
 ## API Reference
 
-The RealTime Clipboard provides a comprehensive REST API for programmatic access. All endpoints support both the default environment and custom environments.
+The AnySync provides a comprehensive REST API for programmatic access. All endpoints support both the default environment and custom environments.
 
 ### Authentication
 

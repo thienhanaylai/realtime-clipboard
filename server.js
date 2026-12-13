@@ -694,7 +694,7 @@ function servePage(req, res, rewriteUrl) {
       .status(200)
       .type('text/html')
       .send(
-        '<!DOCTYPE html><html lang="vi"><body><div id="clipboard-root" data-can-edit="true"><p>RealTime Clipboard</p></div></body></html>'
+        '<!DOCTYPE html><html lang="vi"><body><div id="clipboard-root" data-can-edit="true"><p>AnySync</p></div></body></html>'
       );
     return;
   }

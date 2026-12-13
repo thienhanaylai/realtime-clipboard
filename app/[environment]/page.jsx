@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   const { environment } = await params;
-  return { title: `${environment} · RealTime Clipboard` };
+  return { title: `${environment} · AnySync` };
 }
 
 export default async function EnvironmentPage({ params }) {

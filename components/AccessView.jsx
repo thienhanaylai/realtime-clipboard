@@ -13,7 +13,7 @@ import CopyButton from '@/components/CopyButton';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Chia sẻ môi trường · RealTime Clipboard' };
+export const metadata = { title: 'Chia sẻ môi trường · AnySync' };
 
 function shareStatus(share) {
   if (share.disabled) return { label: 'Đã thu hồi', tone: 'text-rose-300 bg-rose-500/10' };
