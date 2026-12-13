@@ -215,3 +215,14 @@ html { font-size: 16px; }
   html { font-size: 16.5px; }
 }
 
+
+/* Header controls: 15% larger hit area while keeping the same layout box. */
+@media (min-width: 769px) {
+  .app-header a:not(.nav-brand),
+  .app-header button,
+  header.mx-auto a[href],
+  header.mx-auto button {
+    transform: scale(1.15);
+    transform-origin: center;
+  }
+}
