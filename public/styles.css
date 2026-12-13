@@ -4292,3 +4292,47 @@ button:focus-visible {
     color: #e7f8ec;
   }
 }
+
+/* In-site prompt dialog (replaces the native browser prompt) */
+.prompt-dialog .confirm-message {
+  margin-bottom: 20px;
+}
+
+.prompt-description {
+  margin: 0 0 12px;
+  color: #a9c6b4;
+}
+
+.prompt-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #cbe6d3;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.prompt-dialog .prompt-input {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.prompt-error {
+  min-height: 17px;
+  margin: 6px 0 0;
+  color: #fca5a5;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .prompt-dialog .confirm-message {
+    margin-bottom: 16px;
+  }
+
+  .prompt-dialog .prompt-input {
+    font-size: 16px;
+  }
+}

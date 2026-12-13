@@ -582,7 +582,24 @@
         });
 
         // Handle responses
+        let settled = false;
+        const handleKeydown = (e) => {
+          if (e.key === 'Escape') {
+            handleResponse(false);
+          } else if (e.key === 'Enter') {
+            handleResponse(true);
+          }
+        };
+        const cleanup = () => {
+          document.removeEventListener('keydown', handleKeydown);
+          overlay.onclick = null;
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+        };
         const handleResponse = (result) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
           overlay.classList.remove('show');
           setTimeout(() => {
             overlay.style.display = 'none';
@@ -602,20 +619,83 @@
         };
 
         // Keyboard support
-        const handleKeydown = (e) => {
-          if (e.key === 'Escape') {
-            handleResponse(false);
-            document.removeEventListener('keydown', handleKeydown);
-          } else if (e.key === 'Enter') {
-            handleResponse(true);
-            document.removeEventListener('keydown', handleKeydown);
-          }
-        };
-
         document.addEventListener('keydown', handleKeydown);
 
         // Focus the OK button
         setTimeout(() => okBtn.focus(), 100);
+      });
+    }
+
+    // Custom prompt dialog (replaces window.prompt)
+    function showPrompt(title, defaultValue = '', description = 'Nhập tên mới cho tab này.') {
+      return new Promise((resolve) => {
+        const overlay = document.getElementById('prompt-overlay');
+        const titleEl = document.getElementById('prompt-title');
+        const descriptionEl = document.getElementById('prompt-description');
+        const input = document.getElementById('prompt-input');
+        const errorEl = document.getElementById('prompt-error');
+        const okBtn = document.getElementById('prompt-ok');
+        const cancelBtn = document.getElementById('prompt-cancel');
+
+        titleEl.textContent = title;
+        descriptionEl.textContent = description;
+        input.value = defaultValue;
+        errorEl.textContent = '';
+
+        let settled = false;
+        const cleanup = () => {
+          document.removeEventListener('keydown', handleKeydown);
+          overlay.onclick = null;
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          input.oninput = null;
+        };
+        const finish = (value) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          overlay.classList.remove('show');
+          setTimeout(() => {
+            overlay.style.display = 'none';
+          }, 300);
+          resolve(value);
+        };
+        const submit = () => {
+          const value = input.value.trim();
+          if (!value) {
+            errorEl.textContent = 'Tên tab không được để trống.';
+            input.focus();
+            return;
+          }
+          finish(value);
+        };
+        const handleKeydown = (e) => {
+          if (e.key === 'Escape') {
+            finish(null);
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            submit();
+          }
+        };
+
+        okBtn.onclick = submit;
+        cancelBtn.onclick = () => finish(null);
+        overlay.onclick = (e) => {
+          if (e.target === overlay) finish(null);
+        };
+        input.oninput = () => {
+          if (errorEl.textContent) errorEl.textContent = '';
+        };
+        document.addEventListener('keydown', handleKeydown);
+
+        overlay.style.display = 'flex';
+        requestAnimationFrame(() => {
+          overlay.classList.add('show');
+          setTimeout(() => {
+            input.focus();
+            input.select();
+          }, 100);
+        });
       });
     }
 
@@ -2286,7 +2366,7 @@
           });
           activeUploads.clear();
 
-          alert('Tải lên thất bại: ' + error.message);
+          showNotification('Tải lên thất bại: ' + error.message, 'error');
           setTimeout(() => {
             progressText.textContent = "";
           }, 3000);
@@ -3058,3 +3138,8 @@
 
     // Initial file list: the Next shell renders an empty container.
     if (typeof updateFileList === 'function') { updateFileList(); }
+
+    // Expose the in-site dialogs to React components such as EditorTabs.
+    window.showConfirm = showConfirm;
+    window.showPrompt = showPrompt;
+    window.showNotification = showNotification;

@@ -484,6 +484,49 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         </div>
       </div>
 
+      <div id="prompt-overlay" className="confirm-overlay">
+        <div
+          className="confirm-dialog prompt-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="prompt-title"
+          aria-describedby="prompt-description"
+        >
+          <div className="confirm-header">
+            <div className="confirm-icon info">
+              <i className="fas fa-pen" />
+            </div>
+            <h3 id="prompt-title" className="confirm-title">
+              Đổi tên tab
+            </h3>
+          </div>
+          <div className="confirm-message">
+            <p id="prompt-description" className="prompt-description">
+              Nhập tên mới cho tab này.
+            </p>
+            <label htmlFor="prompt-input" className="prompt-label">
+              Tên tab
+            </label>
+            <input
+              id="prompt-input"
+              className="env-name-input prompt-input"
+              type="text"
+              maxLength={50}
+              autoComplete="off"
+            />
+            <p id="prompt-error" className="prompt-error" role="alert" />
+          </div>
+          <div className="confirm-buttons">
+            <button id="prompt-cancel" className="confirm-btn secondary" type="button">
+              Huỷ
+            </button>
+            <button id="prompt-ok" className="confirm-btn primary" type="button">
+              Lưu
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div id="env-switcher-overlay" className="confirm-overlay">
         <div className="confirm-dialog env-switcher-dialog">
           <button

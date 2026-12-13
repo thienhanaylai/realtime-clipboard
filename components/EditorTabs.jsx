@@ -40,6 +40,32 @@ export default function EditorTabs({
     return `Trang ${Math.max(highestNumber, tabs.length) + 1}`;
   }
 
+  function notifyError(message) {
+    if (typeof window.showNotification === 'function') {
+      window.showNotification(message, 'error');
+    } else {
+      console.error(message);
+    }
+  }
+
+  async function askForTabName(defaultValue) {
+    if (typeof window.showPrompt !== 'function') return null;
+    return window.showPrompt(
+      'Đổi tên tab',
+      defaultValue,
+      'Tên mới sẽ hiển thị trên thanh tab của mọi người trong môi trường này.'
+    );
+  }
+
+  async function confirmTabDelete(tab) {
+    if (typeof window.showConfirm !== 'function') return false;
+    return window.showConfirm(
+      `Xoá tab "${tab.name}"? Nội dung trong tab sẽ bị xoá.`,
+      'Xoá tab',
+      'danger'
+    );
+  }
+
   async function createTab() {
     if (busy) return;
     const name = nextTabName();
@@ -52,7 +78,7 @@ export default function EditorTabs({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        window.alert(data.error || 'Không tạo được tab.');
+        notifyError(data.error || 'Không tạo được tab.');
         return;
       }
       const next = [...tabs, data.tab];
@@ -65,7 +91,7 @@ export default function EditorTabs({
 
   async function renameTab(tab) {
     if (busy) return;
-    const name = window.prompt('Đổi tên tab:', tab.name);
+    const name = await askForTabName(tab.name);
     if (name === null || name.trim() === '' || name === tab.name) return;
     setBusy(true);
     try {
@@ -76,7 +102,7 @@ export default function EditorTabs({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        window.alert(data.error || 'Không đổi tên được tab.');
+        notifyError(data.error || 'Không đổi tên được tab.');
         return;
       }
       setTabs((current) => current.map((item) => (item.id === tab.id ? data.tab : item)));
@@ -87,7 +113,7 @@ export default function EditorTabs({
 
   async function deleteTab(tab) {
     if (busy) return;
-    if (!window.confirm(`Xoá tab "${tab.name}"? Nội dung trong tab sẽ bị xoá.`)) return;
+    if (!(await confirmTabDelete(tab))) return;
     setBusy(true);
     try {
       const response = await fetch(`${environmentPath}/tabs/${encodeURIComponent(tab.id)}/delete`, {
@@ -96,7 +122,7 @@ export default function EditorTabs({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        window.alert(data.error || 'Không xoá được tab.');
+        notifyError(data.error || 'Không xoá được tab.');
         return;
       }
       const next = data.tabs || tabs.filter((item) => item.id !== tab.id);
