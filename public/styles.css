@@ -4855,3 +4855,81 @@ html[data-theme="light"] .editor-header .editor-connection-status.offline {
 html[data-theme="light"] .editor-header .editor-connection-status.offline .status-dot {
   background: #dc2626;
 }
+
+/* ---------------------------------------------------------------------------
+   Mobile workspace: the text editor comes first, files and uploads below.
+   The editor is intentionally given the full first viewport so it is never
+   hidden behind the file panel.
+   --------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  body {
+    position: static;
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .clipboard-with-header .main-container {
+    display: flex;
+    flex-direction: column;
+    height: auto !important;
+    min-height: calc(100dvh - var(--site-header-height)) !important;
+    overflow: visible !important;
+  }
+
+  .clipboard-with-header .content-area {
+    display: flex !important;
+    order: 1;
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: 100%;
+    height: auto !important;
+    min-height: calc(100dvh - var(--site-header-height)) !important;
+    max-height: none !important;
+  }
+
+  .clipboard-with-header .main-editor {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    height: auto !important;
+    min-height: calc(100dvh - var(--site-header-height)) !important;
+    padding: 12px 12px 16px !important;
+    overflow: visible !important;
+  }
+
+  .clipboard-with-header .editor-wrapper {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--site-header-height) - 126px);
+  }
+
+  .clipboard-with-header #textarea.rich-editor {
+    flex: 1;
+    min-height: calc(100dvh - var(--site-header-height) - 190px);
+  }
+
+  .clipboard-with-header .rich-editor .ql-editor {
+    min-height: calc(100dvh - var(--site-header-height) - 250px);
+    padding: 14px 14px 18px;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .clipboard-with-header .sidebar {
+    order: 2;
+    flex: 0 0 auto;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.28);
+  }
+
+  .clipboard-with-header .sidebar-content {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+}
