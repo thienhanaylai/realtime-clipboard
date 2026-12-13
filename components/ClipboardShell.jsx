@@ -133,10 +133,10 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
       <div className="flex main-container" style={{ minHeight: '100%' }}>
         <div className="sidebar">
           <div className="sidebar-content">
-            <div className="sidebar-brand">
+            <a href="/" className="sidebar-brand" title="Về trang chủ" aria-label="Về trang chủ">
               <BrandMark className="h-8 w-8" />
               <span className="sidebar-brand-name">AnySync</span>
-            </div>
+            </a>
 
             {(currentUser || authEnabled) && (
               <div className="mobile-account">
@@ -322,15 +322,14 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
           </div>
 
           <div className="sidebar-rail">
-            <button
-              type="button"
+            <a
+              href="/"
               className="sidebar-rail-brand"
-              onClick={expandFromRail}
-              title="AnySync — mở thanh tệp"
-              aria-label="Mở thanh tệp"
+              title="AnySync — về trang chủ"
+              aria-label="Về trang chủ"
             >
               <BrandMark className="h-7 w-7" />
-            </button>
+            </a>
             <span className="sidebar-rail-separator" aria-hidden="true" />
             <div className="sidebar-rail-stack">
               {canPushFiles && (
