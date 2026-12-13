@@ -3080,3 +3080,19 @@ body.sidebar-collapsed .sidebar-toggle:hover {
     max-height: 52%;
   }
 }
+
+/* Site header workspace actions */
+.clipboard-with-header header .connection-status {
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 1279px) {
+  .clipboard-with-header header .connection-status span {
+    display: none;
+  }
+
+  .clipboard-with-header header .connection-status {
+    padding: 8px 10px;
+  }
+}

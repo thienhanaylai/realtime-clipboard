@@ -12,6 +12,7 @@ export default function ShareDialog({
   canManage = false,
   currentUser = null,
   compact = false,
+  header = false,
 }) {
   const [open, setOpen] = useState(false);
   const [slug, setSlug] = useState('');
@@ -82,7 +83,11 @@ export default function ShareDialog({
     }
   }
 
-  const triggerClass = compact ? 'mobile-icon-btn' : 'env-switch-btn';
+  const triggerClass = compact
+    ? 'mobile-icon-btn'
+    : header
+      ? 'inline-flex h-9 items-center gap-2 rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white shadow-lg shadow-blue-900/30 transition hover:bg-blue-500'
+      : 'env-switch-btn';
 
   return (
     <>
@@ -94,7 +99,9 @@ export default function ShareDialog({
         aria-label="Tạo liên kết chia sẻ"
       >
         <i className="fas fa-share-nodes" />
-        {!compact && <span className="env-switch-text">Share</span>}
+        {!compact && (
+          <span className={header ? 'hidden xl:inline' : 'env-switch-text'}>Chia sẻ</span>
+        )}
       </button>
 
       {open && (

@@ -51,6 +51,51 @@ export default function ClipboardShell({ context, authEnabled }) {
 
   const canPushFiles = canEdit || canUpload;
 
+  const headerActions = (
+    <div className="hidden items-center gap-1.5 md:flex">
+      <ShareDialog
+        environmentPath={environmentPath}
+        canEdit={canEdit}
+        canManage={canManage}
+        currentUser={currentUser}
+        header
+      />
+      <button
+        type="button"
+        onClick={() => window.showEnvironmentSwitcher?.()}
+        title="Đổi môi trường"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+      >
+        <i className="fas fa-exchange-alt" />
+        <span className="hidden xl:inline">Đổi môi trường</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => window.showTextHistory?.()}
+        title="Lịch sử nội dung"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+      >
+        <i className="fas fa-history" />
+        <span className="hidden xl:inline">Lịch sử</span>
+      </button>
+      <div className="connection-status">
+        <div className="status-dot" />
+        <span>Connected</span>
+      </div>
+      {canEdit && (
+        <button
+          type="button"
+          onClick={() => window.clearClipboard?.()}
+          title="Xoá toàn bộ nội dung"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200"
+        >
+          <i className="fas fa-eraser" />
+          <span className="hidden xl:inline">Xoá</span>
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div
       id="clipboard-root"
@@ -72,7 +117,12 @@ export default function ClipboardShell({ context, authEnabled }) {
       <link href="/styles.css" rel="stylesheet" />
       <script src="/socket.io/socket.io.js" />
 
-      <Nav user={currentUser} currentPath={environmentPath || '/'} />
+      <Nav
+        user={currentUser}
+        currentPath={environmentPath || '/'}
+        workspace={{ name: environment, role: accessRole }}
+        actions={headerActions}
+      />
 
       <div className="flex main-container" style={{ minHeight: '100%' }}>
         <div className="sidebar">
@@ -153,7 +203,7 @@ export default function ClipboardShell({ context, authEnabled }) {
             </div>
 
             {environment !== 'default' && (
-              <div className="environment-badge">
+              <div className="environment-badge md:hidden">
                 <div className="environment-label">Environment</div>
                 <div className="environment-name">{environment}</div>
               </div>
@@ -279,54 +329,9 @@ export default function ClipboardShell({ context, authEnabled }) {
                   <i className="fas fa-keyboard" />
                   Live Editor
                 </div>
-                <div className="flex items-center gap-2">
-                  {currentUser && (
-                    <div
-                      className="account-chip"
-                      title={currentUser.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}
-                    >
-                      <i className="fas fa-user-circle" />
-                      <span className="account-name">{currentUser.displayName}</span>
-                      <span className={`role-badge role-${accessRole}`}>{accessRole}</span>
-                    </div>
-                  )}
-                  <ShareDialog
-                    environmentPath={environmentPath}
-                    canEdit={canEdit}
-                    canManage={canManage}
-                    currentUser={currentUser}
-                  />
-                  <button
-                    className="env-switch-btn"
-                    onClick={() => window.showEnvironmentSwitcher?.()}
-                    title="Switch Environment"
-                  >
-                    <i className="fas fa-exchange-alt" />
-                    <span className="env-switch-text">Switch Env</span>
-                  </button>
-                  <button
-                    className="history-btn"
-                    onClick={() => window.showTextHistory?.()}
-                    title="View text history"
-                  >
-                    <i className="fas fa-history" />
-                    <span className="history-btn-text">History</span>
-                  </button>
-                  <div className="connection-status">
-                    <div className="status-dot" />
-                    <span>Connected</span>
-                  </div>
-                  {canEdit && (
-                    <button
-                      className="clear-btn"
-                      onClick={() => window.clearClipboard?.()}
-                      title="Clear all content"
-                    >
-                      <i className="fas fa-eraser" />
-                      Clear
-                    </button>
-                  )}
-                </div>
+                <span className="hidden text-xs font-medium text-slate-500 sm:inline">
+                  Đồng bộ thời gian thực
+                </span>
               </div>
 
               {!canEdit && (
