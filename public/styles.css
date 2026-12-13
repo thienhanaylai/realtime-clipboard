@@ -3449,6 +3449,15 @@ body.sidebar-collapsed .sidebar-toggle:hover {
   }
 }
 
+/* Keep the whole resize handle inside the sidebar: the sidebar clips
+   overflowing children, so a half-outside handle was not clickable. */
+@media (min-width: 769px) {
+  .resizer {
+    right: 0;
+    width: 16px;
+  }
+}
+
 /* Remove the decorative line above the editor */
 .editor-wrapper::before {
   display: none !important;

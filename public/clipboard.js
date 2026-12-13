@@ -2710,6 +2710,8 @@
     // Enhanced resizer with better performance for VNC and touch support for mobile
     let isResizing = false;
     let previousLayoutWasMobile = isMobileLayout();
+    let resizeStartWidth = 0;
+    let lastResizeX = 0;
 
     // Helper function to check if we're on mobile
     function isMobileLayout() {
@@ -2771,6 +2773,8 @@
     resizer.addEventListener("mousedown", function (e) {
       e.preventDefault();
       isResizing = true;
+      resizeStartWidth = sidebar.getBoundingClientRect().width;
+      lastResizeX = e.clientX;
 
       if (isMobileLayout()) {
         // On mobile layout, use vertical resize with mouse
@@ -2799,6 +2803,7 @@
     // Desktop horizontal resize
     function resize(e) {
       if (!isResizing) return;
+      lastResizeX = e.clientX;
 
       const minWidth = 260;
       const maxWidth = Math.min(1400, window.innerWidth * 0.78);
@@ -2862,6 +2867,16 @@
       document.removeEventListener("mouseup", stopResize);
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
+
+      // Dragging the divider far to the left collapses it into the icon rail.
+      if (!isMobileLayout() && lastResizeX <= 200 && resizeStartWidth > 0) {
+        const restoreWidth = Math.round(resizeStartWidth);
+        const restoreValue = `${restoreWidth}px`;
+        toggleSidebar();
+        sidebar.setAttribute('data-last-width', restoreValue);
+        localStorage.setItem('sidebarWidth', restoreValue);
+        return;
+      }
 
       // Save final width to localStorage
       const finalWidth = sidebar.style.width;
