@@ -15,6 +15,7 @@
     const chunkPercentage = document.getElementById("chunk-percentage");
     const chunkLabel = document.getElementById("chunk-label");
     const fileCount = document.getElementById("file-count");
+    const sidebarRailCount = document.getElementById("sidebar-rail-count");
     const filesCount = document.getElementById("files-count");
     const usersCount = document.getElementById("users-count");
     const connectionStatusEl = document.querySelector('.connection-status');
@@ -1374,6 +1375,7 @@
     function updateFileCounts() {
       const count = document.querySelectorAll('.file-item[data-filename]').length;
       if (fileCount) fileCount.textContent = count;
+      if (sidebarRailCount) sidebarRailCount.textContent = count;
       if (filesCount) filesCount.textContent = count;
     }
 
@@ -2524,8 +2526,9 @@
     }
 
     function syncSidebarWidthVar() {
+      // Keep the last expanded width so reopening restores it.
+      if (document.body.classList.contains('sidebar-collapsed')) return;
       const width = Math.round(sidebar.getBoundingClientRect().width);
-      // Keep the last usable width while the sidebar is collapsed (width 0).
       if (width < 40) return;
       document.documentElement.style.setProperty('--sidebar-current-width', `${width}px`);
     }

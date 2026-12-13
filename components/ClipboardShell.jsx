@@ -301,19 +301,28 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
               </div>
             </div>
           </div>
-          <div className="resizer" />
-        </div>
 
-        <div className="content-area">
+          <div className="sidebar-rail" aria-hidden="true">
+            <i className="fas fa-folder-open sidebar-rail-icon" />
+            <span id="sidebar-rail-count" className="sidebar-rail-count">
+              0
+            </span>
+            <span className="sidebar-rail-label">Tệp</span>
+          </div>
+
           <button
             id="sidebar-toggle"
             className="sidebar-toggle"
             onClick={() => window.toggleSidebar?.()}
-            title="Toggle Sidebar"
+            title="Thu gọn / mở rộng thanh tệp"
           >
             <i className="fas fa-chevron-left" id="sidebar-toggle-icon" />
           </button>
 
+          <div className="resizer" />
+        </div>
+
+        <div className="content-area">
           <div className="main-editor">
             <div className="editor-wrapper">
               <div className="editor-header">
