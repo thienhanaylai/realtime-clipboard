@@ -311,6 +311,18 @@ export default function JoinLanding({ registrationOpen = false }) {
           Không có liên kết? Dùng ngay hoặc đăng nhập — mỗi lần mở trang chủ sẽ tạo một bảng tạm riêng.
         </p>
       </main>
+
+      <footer className="mx-auto w-full max-w-5xl px-4 pb-5 text-center text-[11px] leading-relaxed text-slate-500 sm:px-6">
+        Mã nguồn được remake từ repo{' '}
+        <a
+          href="https://github.com/SaidTorres3/realtime-clipboard"
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-slate-400 underline decoration-slate-600 underline-offset-2 transition hover:text-blue-300"
+        >
+          SaidTorres3/realtime-clipboard
+        </a>
+      </footer>
     </div>
   );
 }
