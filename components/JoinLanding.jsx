@@ -304,15 +304,9 @@ export default function JoinLanding({ registrationOpen = false }) {
                 Tạo tài khoản
               </a>
             )}
-            <p className="pt-1 text-center text-xs leading-relaxed text-slate-500">
-              Đăng nhập để tạo bảng tạm mới, quản lý tệp và chia sẻ với quyền tuỳ chỉnh.
-            </p>
           </div>
         </div>
 
-        <p className="mt-5 text-center text-[11px] text-slate-600">
-          Không có liên kết? Dùng ngay hoặc đăng nhập — mỗi lần mở trang chủ sẽ tạo một bảng tạm riêng.
-        </p>
       </main>
 
       <footer className="mx-auto w-full max-w-5xl px-4 pb-5 text-center text-[11px] leading-relaxed text-slate-500 sm:px-6">
