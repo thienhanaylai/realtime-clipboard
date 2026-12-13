@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import BrandMark from './BrandMark';
+import ThemeToggle from './ThemeToggle';
 
 const GUEST_STORAGE_KEY = 'rtc.guest.workspaces';
 
@@ -144,12 +145,15 @@ export default function JoinLanding({ registrationOpen = false }) {
           <BrandMark className="h-9 w-9" />
           <span className="text-sm font-semibold tracking-tight sm:text-base">AnySync</span>
         </a>
-        <a
-          href="/login"
-          className="hidden rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white sm:inline-block"
-        >
-          Đăng nhập
-        </a>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <a
+            href="/login"
+            className="hidden rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white sm:inline-block"
+          >
+            Đăng nhập
+          </a>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-8 pt-2 sm:px-6 sm:pb-16">

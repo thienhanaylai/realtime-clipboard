@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import BrandMark from './BrandMark';
+import ThemeToggle from './ThemeToggle';
 
 const roleLabels = {
   admin: 'Quản trị',
@@ -30,7 +31,7 @@ export function RoleBadge({ role }) {
 
 export default function Nav({ user, currentPath = '', workspace = null, actions = null }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
+    <header className="app-header sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
       <div
         className={`mx-auto flex h-14 w-full items-center gap-3 px-4 sm:px-6 ${
           workspace ? 'max-w-none' : 'max-w-6xl'
@@ -62,6 +63,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
         )}
 
         <div className="ml-auto flex min-w-0 items-center gap-2 text-sm">
+          <ThemeToggle />
           {actions}
           {user ? (
             <>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Alert } from '@/components/Shell';
 import BrandMark from '@/components/BrandMark';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,12 +32,15 @@ export default async function VerifyResetPage({ searchParams }) {
           <BrandMark className="h-9 w-9" />
           <span className="text-sm font-semibold tracking-tight sm:text-base">AnySync</span>
         </a>
-        <a
-          href="/"
-          className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
-        >
-          Trang chủ
-        </a>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <a
+            href="/"
+            className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+          >
+            Trang chủ
+          </a>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-8 pt-2 sm:px-6 sm:pb-16">
