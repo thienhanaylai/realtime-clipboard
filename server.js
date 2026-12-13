@@ -80,6 +80,8 @@ if (s3.enabled) {
 }
 
 const mailer = createMailer({
+  resendApiKey: process.env.RESEND_API_KEY,
+  resendFrom: process.env.RESEND_FROM,
   host: process.env.SMTP_HOST,
   port: process.env.SMTP_PORT || 587,
   secure: process.env.SMTP_SECURE === 'true',
@@ -88,10 +90,13 @@ const mailer = createMailer({
   from: process.env.SMTP_FROM,
   devLog: process.env.MAIL_DEV_LOG === 'true',
 });
-if (mailer.info().enabled) {
-  console.log(`[mail] SMTP enabled (${mailer.info().host}:${mailer.info().port})`);
-} else if (mailer.info().devLog) {
-  console.log('[mail] SMTP not configured; MAIL_DEV_LOG prints password reset codes.');
+const mailInfo = mailer.info();
+if (mailInfo.provider === 'resend') {
+  console.log(`[mail] Resend enabled (from: ${mailInfo.from})`);
+} else if (mailInfo.provider === 'smtp') {
+  console.log(`[mail] SMTP enabled (${mailInfo.host}:${mailInfo.port})`);
+} else if (mailInfo.devLog) {
+  console.log('[mail] Email not configured; MAIL_DEV_LOG prints password reset codes.');
 }
 
 const uploadsDir = path.join(dataDir, 'uploads');

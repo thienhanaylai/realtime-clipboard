@@ -545,7 +545,9 @@ AUTH_ENABLED=true     # Require accounts and access control (default: true)
 ALLOW_REGISTRATION=true  # Allow self-service sign-up at /register (default: true)
 COOKIE_SECURE=false   # Send session cookies with the Secure flag (default: false)
 
-SMTP_HOST=            # SMTP server; leave empty to disable reset emails
+RESEND_API_KEY=        # Resend API key; enables password reset email
+RESEND_FROM=          # Verified sender, e.g. AnySync <no-reply@example.com>
+SMTP_HOST=            # SMTP fallback; ignored when RESEND_API_KEY is set
 SMTP_PORT=587
 SMTP_SECURE=false     # true for implicit TLS (usually port 465)
 SMTP_USER=
@@ -573,7 +575,14 @@ Set `AUTH_ENABLED=false` to run in the original open mode, where every environme
 
 Accounts created at `/setup` or `/register` include an email address, and `/admin` lets an administrator add or change one later. The same address can be updated by the account owner at `/account`.
 
-Configure SMTP in `.env` before starting the app; a typical provider uses port 587 with `SMTP_SECURE=false` (STARTTLS) or port 465 with `SMTP_SECURE=true`:
+Resend is the recommended provider. Create an API key in the Resend dashboard, verify the sending domain there, then add both values to `.env` before starting the app:
+
+```bash
+RESEND_API_KEY=re_your_api_key
+RESEND_FROM=AnySync <no-reply@yourdomain.com>
+```
+
+`RESEND_FROM` must use the verified domain. While testing without a domain, Resend's `onboarding@resend.dev` only delivers to the email address that owns the Resend account, so use your own address. When `RESEND_API_KEY` is set it always takes priority; SMTP is only a fallback for self-hosted mail servers:
 
 ```bash
 SMTP_HOST=smtp.example.com
@@ -590,7 +599,7 @@ The reset flow is:
 2. A 6-digit OTP valid for 10 minutes is emailed. It can be used once, allows at most 5 wrong attempts and is replaced by a newer request.
 3. `/forgot-password/verify` checks the OTP and sets the new password. Every existing session is signed out.
 
-Requests are limited to 5 per IP within 15 minutes. If SMTP is not configured, the app stays usable but cannot send codes; for local testing only, set `MAIL_DEV_LOG=true` to print the OTP to the server log. Never enable that in production.
+Requests are limited to 5 per IP within 15 minutes. If neither Resend nor SMTP is configured, the app stays usable but cannot send codes; for local testing only, set `MAIL_DEV_LOG=true` to print the OTP to the server log. Never enable that in production.
 
 ### MongoDB
 

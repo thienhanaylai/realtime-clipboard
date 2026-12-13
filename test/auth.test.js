@@ -109,6 +109,8 @@ describe('Authentication, roles and share links', function () {
         MONGODB_URI: '',
         S3_BUCKET: '',
         // Password reset emails are written to the child log in tests.
+        RESEND_API_KEY: '',
+        RESEND_FROM: '',
         SMTP_HOST: '',
         MAIL_DEV_LOG: 'true',
       },

@@ -741,18 +741,28 @@ S3_FORCE_PATH_STYLE=false`}</code>
 
         <Card
           title="Email đặt lại mật khẩu"
-          description="Máy chủ SMTP dùng để gửi mã OTP. Cấu hình trong .env trước khi chạy docker compose."
+          description="Resend hoặc SMTP dùng để gửi mã OTP. Cấu hình trong .env trước khi chạy docker compose."
           actions={
             <StoragePill on={mail.enabled}>
-              {mail.enabled ? 'SMTP đã bật' : mail.devLog ? 'Chế độ ghi log' : 'Chưa cấu hình'}
+              {mail.provider === 'resend'
+                ? 'Resend đã bật'
+                : mail.provider === 'smtp'
+                  ? 'SMTP đã bật'
+                  : mail.devLog
+                    ? 'Chế độ ghi log'
+                    : 'Chưa cấu hình'}
             </StoragePill>
           }
         >
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
             <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-              <dt className="text-[11px] uppercase tracking-wide text-slate-500">SMTP host</dt>
+              <dt className="text-[11px] uppercase tracking-wide text-slate-500">Nhà cung cấp</dt>
               <dd className="mt-1 break-all font-mono text-xs text-slate-300">
-                {mail.host ? `${mail.host}:${mail.port || 587}` : 'Chưa đặt SMTP_HOST'}
+                {mail.provider === 'resend'
+                  ? 'Resend API'
+                  : mail.provider === 'smtp'
+                    ? `SMTP · ${mail.host}:${mail.port || 587}`
+                    : 'Chưa cấu hình'}
               </dd>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
@@ -767,18 +777,23 @@ S3_FORCE_PATH_STYLE=false`}</code>
           <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">.env</p>
             <pre className="mt-2 overflow-x-auto text-xs leading-6 text-slate-300">
-              <code>{`SMTP_HOST=smtp.example.com
+              <code>{`RESEND_API_KEY=re_...
+RESEND_FROM=AnySync <no-reply@yourdomain.com>
+MAIL_DEV_LOG=false
+
+# Dự phòng: dùng SMTP khi không có RESEND_API_KEY
+SMTP_HOST=
 SMTP_PORT=587
 SMTP_SECURE=false
-SMTP_USER=...
-SMTP_PASS=...
-SMTP_FROM=AnySync <no-reply@example.com>
-MAIL_DEV_LOG=false`}</code>
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=`}</code>
             </pre>
           </div>
           <p className="mt-3 text-[11px] leading-5 text-slate-500">
-            Nếu chưa cấu hình SMTP, mã OTP chỉ được ghi ra log khi bật <code>MAIL_DEV_LOG</code>. Cần khởi
-            động lại sau khi sửa <code>.env</code>.
+            Khi có <code>RESEND_API_KEY</code>, hệ thống luôn ưu tiên Resend; SMTP chỉ là phương án dự
+            phòng. Tên miền gửi cần được xác minh trong Resend, và <code>RESEND_FROM</code> phải dùng
+            đúng tên miền đó. Cần khởi động lại sau khi sửa <code>.env</code>.
           </p>
         </Card>
 
