@@ -113,9 +113,18 @@ export default function ClipboardShell({ context, authEnabled }) {
                     </div>
                   </>
                 ) : (
-                  <a className="mobile-login-btn" href="/login">
-                    <i className="fas fa-right-to-bracket" /> Đăng nhập
-                  </a>
+                  <div className="mobile-account-actions">
+                    <ShareDialog
+                      environmentPath={environmentPath}
+                      canEdit={canEdit}
+                      canManage={canManage}
+                      currentUser={currentUser}
+                      compact
+                    />
+                    <a className="mobile-login-btn" href="/login">
+                      <i className="fas fa-right-to-bracket" /> Đăng nhập
+                    </a>
+                  </div>
                 )}
               </div>
             )}

@@ -25,6 +25,8 @@ describe('Authentication, roles and share links', function () {
     guest: createJar(),
     anon: createJar(),
     uploadGuest: createJar(),
+    guestOwner: createJar(),
+    restoredGuest: createJar(),
   };
 
   function createJar() {
@@ -108,6 +110,8 @@ describe('Authentication, roles and share links', function () {
 
   let shareToken;
   let homeEnvironment;
+  let guestEnvironment;
+  let guestToken;
 
   it('redirects to first-run setup while no account exists', async () => {
     const res = await request('GET', '/', { jar: jars.anon });
@@ -373,6 +377,85 @@ describe('Authentication, roles and share links', function () {
 
     const denied = await request('GET', '/demo', { jar: jars.guest });
     expect(denied.status).to.equal(403);
+  });
+
+  it('lets a guest use the app immediately with a local management token', async () => {
+    const created = await request('POST', '/guest/workspace', {
+      jar: jars.guestOwner,
+      html: false,
+    });
+    expect(created.status).to.equal(200);
+    const data = JSON.parse(created.text);
+    expect(data.environment).to.match(/^[a-z0-9]{16}$/);
+    expect(data.token).to.be.a('string').and.not.empty;
+    expect(data.path).to.equal(`/${data.environment}`);
+
+    guestEnvironment = data.environment;
+    guestToken = data.token;
+
+    const page = await request('GET', `/${data.environment}`, { jar: jars.guestOwner });
+    expect(page.status).to.equal(200);
+    expect(page.text).to.contain('data-can-edit="true"');
+    expect(page.text).to.contain('id="upload-form"');
+    expect(page.text).not.to.contain('readonly-banner');
+
+    const access = await request('GET', `/${data.environment}/access`, { jar: jars.guestOwner });
+    expect(access.status).to.equal(200);
+    expect(access.text).to.contain('chỉ tạo được liên kết chỉ xem');
+  });
+
+  it('forces viewer links and the 50MB cap for use-now guests', async () => {
+    const created = await request('POST', `/${guestEnvironment}/share-links`, {
+      jar: jars.guestOwner,
+      json: { slug: 'guest-workspace-link', role: 'editor', allowUpload: true },
+    });
+    expect(created.status).to.equal(200);
+    const data = JSON.parse(created.text);
+    expect(data.role).to.equal('viewer');
+    expect(data.allowUpload).to.equal(false);
+
+    const accessCreate = await request('POST', `/${guestEnvironment}/access/shares`, {
+      jar: jars.guestOwner,
+      body: 'role=editor&slug=access-editor',
+    });
+    expect(accessCreate.status).to.equal(302);
+
+    const accessApi = await request('GET', `/api/access/${guestEnvironment}`, {
+      jar: jars.guestOwner,
+      html: false,
+    });
+    const shares = JSON.parse(accessApi.text).shares;
+    expect(shares.find((share) => share.slug === 'access-editor').role).to.equal('viewer');
+
+    const open = await request('GET', '/s/guest-workspace-link', { jar: jars.anon });
+    expect(open.status).to.equal(302);
+    expect(open.location).to.equal(`/${guestEnvironment}`);
+
+    const viewer = await request('GET', `/${guestEnvironment}`, { jar: jars.anon });
+    expect(viewer.text).to.contain('data-can-edit="false"');
+    expect(viewer.text).to.contain('readonly-banner');
+
+    const tooBig = await request('POST', `/${guestEnvironment}/upload/initiate`, {
+      jar: jars.guestOwner,
+      html: false,
+      json: { fileName: 'big.bin', fileSize: 51 * 1024 * 1024, totalChunks: 2 },
+    });
+    expect(tooBig.status).to.equal(413);
+    expect(JSON.parse(tooBig.text).error).to.contain('50MB');
+  });
+
+  it('restores a guest workspace from the token kept on the device', async () => {
+    const resumed = await request('POST', '/guest/resume', {
+      jar: jars.restoredGuest,
+      html: false,
+      json: { token: guestToken },
+    });
+    expect(resumed.status).to.equal(200);
+    expect(JSON.parse(resumed.text).environment).to.equal(guestEnvironment);
+
+    const page = await request('GET', `/${guestEnvironment}`, { jar: jars.restoredGuest });
+    expect(page.status).to.equal(200);
+    expect(page.text).to.contain('data-can-edit="true"');
   });
 
   it('logs out and logs back in', async () => {

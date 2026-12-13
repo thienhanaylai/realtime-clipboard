@@ -17,6 +17,7 @@ import {
   parseCookies,
   SESSION_COOKIE,
   SHARE_COOKIE,
+  GUEST_COOKIE,
 } from './lib/auth.js';
 import { createS3Storage } from './lib/s3-storage.js';
 
@@ -716,7 +717,15 @@ function errorPageUrl(status, title, message, extra = {}) {
  * AUTHENTICATION / AUTHORIZATION MIDDLEWARE
  * ==========================================================================*/
 
-const PUBLIC_PATHS = new Set(['/login', '/setup', '/register', '/ping', '/favicon.ico']);
+const PUBLIC_PATHS = new Set([
+  '/login',
+  '/setup',
+  '/register',
+  '/ping',
+  '/favicon.ico',
+  '/guest/workspace',
+  '/guest/resume',
+]);
 const PUBLIC_PREFIXES = [
   '/s/',
   '/socket.io/',
@@ -776,6 +785,10 @@ app.use((req, res, next) => {
   const cookies = parseCookies(req.headers.cookie || '');
   req.user = auth.verifySession(cookies[SESSION_COOKIE]);
   req.shareGrants = auth.readShareGrants(cookies[SHARE_COOKIE]);
+  req.guestGrants = {
+    ...auth.readGuestGrants(cookies[GUEST_COOKIE] || ''),
+    ...auth.readGuestGrants(req.get('x-guest-token') || ''),
+  };
   req.auth = auth;
 
   // Upload clients may send the share token they stored locally instead of
@@ -841,6 +854,9 @@ app.use((req, res, next) => {
   const hasShareGrants = Boolean(
     req.shareGrants && Object.keys(req.shareGrants).length > 0
   );
+  const hasGuestGrants = Boolean(
+    req.guestGrants && Object.keys(req.guestGrants).length > 0
+  );
   const accountOnlyPath =
     p === '/admin' ||
     p.startsWith('/admin/') ||
@@ -850,7 +866,11 @@ app.use((req, res, next) => {
     p === '/environments' ||
     p.startsWith('/environments/');
 
-  if (authEnabled && !req.user && !(hasShareGrants && !accountOnlyPath)) {
+  if (
+    authEnabled &&
+    !req.user &&
+    !((hasShareGrants || hasGuestGrants) && !accountOnlyPath)
+  ) {
     if (!wantsHtml(req)) {
       res.status(401).json({
         error: 'Authentication required',
@@ -890,11 +910,11 @@ app.use((req, res, next) => {
   }
 
   if (!authEnabled) {
-    req.access = auth.resolveAccess(environmentName, null, {});
+    req.access = auth.resolveAccess(environmentName, null, {}, {});
     return next();
   }
 
-  const access = auth.resolveAccess(environmentName, req.user, req.shareGrants);
+  const access = auth.resolveAccess(environmentName, req.user, req.shareGrants, req.guestGrants);
   const needsManage = /\/access(\/|$)/.test(p);
   const needsWrite = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
   // Upload-only links may push files but still cannot edit text or delete.
@@ -1079,8 +1099,8 @@ app.get('/ping', (req, res) => {
  * ==========================================================================*/
 
 function accessFor(environmentName, req) {
-  if (!authEnabled) return auth.resolveAccess(environmentName, null, {});
-  return auth.resolveAccess(environmentName, req.user, req.shareGrants);
+  if (!authEnabled) return auth.resolveAccess(environmentName, null, {}, {});
+  return auth.resolveAccess(environmentName, req.user, req.shareGrants, req.guestGrants);
 }
 
 function publicUserOf(req) {
@@ -1192,19 +1212,25 @@ app.get('/api/access/:environment', (req, res) => {
     .filter(Boolean);
 
   const owner = record.ownerId ? auth.findUserById(record.ownerId) : null;
+  const guestOwner = Boolean(record.ownerId && String(record.ownerId).startsWith('guest_'));
 
   res.json({
     environmentName: env,
     environmentPath: ENV_URL(env),
     owner: owner
       ? { id: owner.id, username: owner.username, displayName: owner.displayName || owner.username }
-      : null,
+      : guestOwner
+        ? { id: record.ownerId, username: 'guest', displayName: 'Khách (dùng ngay)' }
+        : null,
     members,
     shares,
     users: auth.listUsers(),
     ok: req.query.ok || null,
     error: req.query.err || null,
     currentUser: publicUserOf(req),
+    authenticated: !authEnabled || Boolean(req.user),
+    isGuest: access.source === 'guest',
+    canChooseRole: Boolean(req.user) && access.canManage,
   });
 });
 
@@ -1267,6 +1293,96 @@ function parseShareExpiry(body = {}) {
   const days = Math.max(0, Math.min(3650, Number(body.expiresInDays) || 0));
   return days ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString() : null;
 }
+
+/* ---------------------------- guest workspaces --------------------------- */
+
+function wantsJson(req) {
+  return String(req.headers.accept || '').includes('application/json');
+}
+
+const guestCreateAttempts = new Map();
+
+function guestCreationAllowed(ip) {
+  const now = Date.now();
+  const windowMs = 60 * 60 * 1000;
+  const entry = guestCreateAttempts.get(ip) || { count: 0, first: now };
+  if (now - entry.first > windowMs) {
+    entry.count = 0;
+    entry.first = now;
+  }
+  if (entry.count >= 30) {
+    guestCreateAttempts.set(ip, entry);
+    return false;
+  }
+  entry.count += 1;
+  guestCreateAttempts.set(ip, entry);
+  return true;
+}
+
+function guestCookieFrom(req) {
+  return parseCookies(req.headers.cookie || '')[GUEST_COOKIE] || '';
+}
+
+// "Dùng ngay" creates a workspace owned by a guest identity. The signed token
+// is kept on the device (localStorage + HttpOnly cookie) and is the only way to
+// reopen and manage that workspace later.
+app.post('/guest/workspace', (req, res) => {
+  if (!authEnabled) return res.redirect('/');
+  if (!auth.hasUsers()) return res.redirect('/setup');
+
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!guestCreationAllowed(ip)) {
+    const message = 'Bạn đã tạo quá nhiều bảng tạm. Vui lòng thử lại sau.';
+    if (wantsJson(req)) return res.status(429).json({ error: message });
+    return res.redirect(`/?error=${encodeURIComponent(message)}`);
+  }
+
+  try {
+    const ownerId = `guest_${crypto.randomBytes(12).toString('hex')}`;
+    const environment = createFreshEnvironment(ownerId);
+    const token = auth.createGuestToken(environment, ownerId);
+    const { cookie } = auth.grantGuestAccess(guestCookieFrom(req), token);
+    res.append('Set-Cookie', cookie);
+
+    const payload = { ok: true, environment, path: ENV_URL(environment), token };
+    if (wantsJson(req)) return res.json(payload);
+    return res.redirect(payload.path);
+  } catch (error) {
+    console.error('[guest] Cannot create workspace:', error);
+    const message = 'Không tạo được bảng tạm. Vui lòng thử lại.';
+    if (wantsJson(req)) return res.status(500).json({ error: message });
+    return res.redirect(`/?error=${encodeURIComponent(message)}`);
+  }
+});
+
+// Re-attach a guest token stored in localStorage after cookies were cleared.
+app.post('/guest/resume', (req, res) => {
+  const token = String(
+    (req.body && req.body.token) || req.get('x-guest-token') || ''
+  ).trim();
+  const grants = auth.readGuestGrants(token);
+  const environment = Object.keys(grants)[0];
+
+  if (!environment) {
+    const message = 'Token không hợp lệ hoặc đã hết hạn.';
+    if (wantsJson(req)) return res.status(400).json({ error: message });
+    return res.redirect(`/?error=${encodeURIComponent(message)}`);
+  }
+
+  const record = auth.getEnvironment(environment);
+  if (!record || record.ownerId !== grants[environment].gid) {
+    const message = 'Bảng tạm này không còn thuộc quyền quản lý của token.';
+    if (wantsJson(req)) return res.status(404).json({ error: message });
+    return res.redirect(`/?error=${encodeURIComponent(message)}`);
+  }
+
+  const { cookie } = auth.grantGuestAccess(guestCookieFrom(req), token);
+  res.append('Set-Cookie', cookie);
+  const payload = { ok: true, environment, path: ENV_URL(environment) };
+  if (wantsJson(req)) return res.json(payload);
+  return res.redirect(payload.path);
+});
+
 
 /* ------------------------------- setup ---------------------------------- */
 
@@ -1551,13 +1667,14 @@ app.post(['/access/shares', '/:environment/access/shares'], (req, res) => {
   const base = `${ENV_URL(env)}/access`;
 
   try {
-    const role = req.body.role === 'editor' ? 'editor' : 'viewer';
+    const canChooseRole = Boolean(req.user) && access.canManage;
+    const role = canChooseRole && req.body.role === 'editor' ? 'editor' : 'viewer';
     const maxUses = Math.max(0, Math.min(100000, Number(req.body.maxUses) || 0));
     const share = auth.createShare({
       environment: env,
       role,
-      allowUpload: Boolean(req.body.allowUpload) && access.canWrite,
-      createdBy: req.user.id,
+      allowUpload: canChooseRole && Boolean(req.body.allowUpload),
+      createdBy: req.user ? req.user.id : null,
       label: req.body.label,
       slug: req.body.slug,
       password: req.body.password,
@@ -1604,15 +1721,14 @@ app.post(['/access/members/:userId/delete', '/:environment/access/members/:userI
 });
 
 // Quick share dialog used by the clipboard header. Anyone who can read the
-// environment can create a link; the role can only be raised to "editor" by a
-// signed-in user who can already write there. Guests always get "viewer".
+// environment can create a viewer link; only the signed-in owner (or an admin)
+// may hand out editor or upload permission. Guests always get "viewer".
 app.post(['/share-links', '/:environment/share-links'], (req, res) => {
   const access = req.access;
   const env = access.env;
-  let role = req.body.role === 'editor' ? 'editor' : 'viewer';
-  if (!req.user || !access.canWrite) role = 'viewer';
-  // Only someone who can already write may hand out upload permission.
-  const allowUpload = Boolean(req.body.allowUpload) && Boolean(req.user) && access.canWrite;
+  const canChooseRole = Boolean(req.user) && access.canManage;
+  let role = canChooseRole && req.body.role === 'editor' ? 'editor' : 'viewer';
+  const allowUpload = canChooseRole && Boolean(req.body.allowUpload);
 
   try {
     const share = auth.createShare({
@@ -3345,18 +3461,30 @@ io.use((socket, next) => {
   if (!authEnabled) {
     socket.user = null;
     socket.shareGrants = {};
+    socket.guestGrants = {};
     return next();
   }
   const cookies = parseCookies((socket.handshake.headers && socket.handshake.headers.cookie) || '');
   const user = auth.verifySession(cookies[SESSION_COOKIE]);
   const shareGrants = auth.readShareGrants(cookies[SHARE_COOKIE]);
-  // Share-link guests have no account but still need live text for the
-  // workspace they were invited to; resolveAccess validates every grant.
-  if (!user && Object.keys(shareGrants).length === 0) {
+  const guestGrants = {
+    ...auth.readGuestGrants(cookies[GUEST_COOKIE] || ''),
+    ...auth.readGuestGrants(
+      (socket.handshake.auth && socket.handshake.auth.guestToken) || ''
+    ),
+  };
+  // Share-link and "use now" guests have no account but still need live text
+  // for the workspace they opened; resolveAccess validates every grant.
+  if (
+    !user &&
+    Object.keys(shareGrants).length === 0 &&
+    Object.keys(guestGrants).length === 0
+  ) {
     return next(new Error('unauthorized'));
   }
   socket.user = user;
   socket.shareGrants = shareGrants;
+  socket.guestGrants = guestGrants;
   next();
 });
 
@@ -3364,7 +3492,8 @@ io.on('connection', (socket) => {
   // Start with no environment - will be set when client calls joinEnvironment
   let currentEnvironment = null;
 
-  const accessFor = (env) => auth.resolveAccess(env, socket.user, socket.shareGrants);
+  const accessFor = (env) =>
+    auth.resolveAccess(env, socket.user, socket.shareGrants, socket.guestGrants);
   const deny = (env, message) => socket.emit('accessDenied', { environment: env, message });
 
   socket.on('joinEnvironment', (environmentName) => {

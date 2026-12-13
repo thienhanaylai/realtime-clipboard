@@ -37,7 +37,17 @@ export default async function AccessView({ environment }) {
     );
   }
 
-  const { environmentName, environmentPath, owner, members = [], shares = [], ok, error } = data;
+  const {
+    environmentName,
+    environmentPath,
+    owner,
+    members = [],
+    shares = [],
+    ok,
+    error,
+    authenticated = true,
+    canChooseRole = false,
+  } = data;
 
   return (
     <Shell user={data.currentUser} currentPath={`/${environmentName}/access`}>
@@ -73,6 +83,8 @@ export default async function AccessView({ environment }) {
             </div>
 
             <form action={`${environmentPath}/access/members`} method="post" className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+              {authenticated ? (
+                <>
               <Field label="Tên đăng nhập" htmlFor="member-username">
                 <input
                   id="member-username"
@@ -93,6 +105,13 @@ export default async function AccessView({ environment }) {
                   Thêm
                 </button>
               </div>
+                </>
+              ) : (
+                <p className="sm:col-span-3 text-sm text-slate-400">
+                  Bảng tạm dùng ngay không thêm thành viên bằng tài khoản. Hãy chia sẻ bằng liên kết
+                  bên cạnh.
+                </p>
+              )}
             </form>
 
             <div className="mt-5 divide-y divide-slate-800">
@@ -150,10 +169,22 @@ export default async function AccessView({ environment }) {
               </Field>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="Quyền" htmlFor="share-role">
-                  <select id="share-role" name="role" className={inputClass} defaultValue="viewer">
-                    <option value="viewer">Chỉ xem</option>
-                    <option value="editor">Chỉnh sửa</option>
-                  </select>
+                  {canChooseRole ? (
+                    <select id="share-role" name="role" className={inputClass} defaultValue="viewer">
+                      <option value="viewer">Chỉ xem</option>
+                      <option value="editor">Chỉnh sửa</option>
+                    </select>
+                  ) : (
+                    <>
+                      <input type="hidden" name="role" value="viewer" />
+                      <div className={`${inputClass} text-slate-400`}>Chỉ xem</div>
+                      <span className="mt-1 block text-[11px] text-slate-500">
+                        {authenticated
+                          ? 'Chỉ chủ sở hữu mới đổi được quyền của liên kết.'
+                          : 'Bảng tạm dùng ngay chỉ tạo được liên kết chỉ xem.'}
+                      </span>
+                    </>
+                  )}
                 </Field>
                 <Field label="Hết hạn (ngày)" htmlFor="share-days">
                   <input
@@ -200,20 +231,22 @@ export default async function AccessView({ environment }) {
                   placeholder="Để trống nếu không cần"
                 />
               </Field>
-              <label className="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2 text-sm text-slate-300">
-                <input
-                  type="checkbox"
-                  name="allowUpload"
-                  value="1"
-                  className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900"
-                />
-                <span>
-                  Cho phép người nhận tải tệp lên
-                  <span className="mt-0.5 block text-[11px] text-slate-500">
-                    Khách chưa đăng nhập chỉ tải được tệp dưới 50MB mỗi tệp.
+              {canChooseRole && (
+                <label className="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2 text-sm text-slate-300">
+                  <input
+                    type="checkbox"
+                    name="allowUpload"
+                    value="1"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900"
+                  />
+                  <span>
+                    Cho phép người nhận tải tệp lên
+                    <span className="mt-0.5 block text-[11px] text-slate-500">
+                      Khách chưa đăng nhập chỉ tải được tệp dưới 50MB mỗi tệp.
+                    </span>
                   </span>
-                </span>
-              </label>
+                </label>
+              )}
               <button type="submit" className={`${buttonClass} w-full`}>
                 Tạo liên kết
               </button>

@@ -15,6 +15,7 @@ A powerful real-time web application built with Next.js, Express, and Socket.IO 
 - **Accounts & Permissions**: First-run admin setup, user management and per-environment access control
 - **Share Links**: Invite guests with a custom `/s/...` tail, optional password, expiry and usage limit
 - **Upload Links**: Let guests drop files without an account, capped at 50MB per file
+- **Use Now**: Create a private workspace without registering; a device token reopens and manages it
 - **Real-time Synchronization**: Text and files update instantly across all connected devices
 - **Local history:** Keep track of **your** text changes with local history.
 - **Multi-Device Support**: Share seamlessly between desktops, tablets, and mobile devices
@@ -173,7 +174,7 @@ The homepage no longer opens a clipboard directly. Signed-in visits create a fre
 The quick share dialog can create a link with:
 
 - a custom tail, e.g. `/s/nhom-cua-toi` (letters, digits and dashes, 3–48 characters; duplicates are rejected with `409`)
-- `viewer` or `editor` access — only signed-in users who can already edit the workspace may pick `editor`
+- `viewer` or `editor` access — only the workspace owner or an admin may pick `editor`
 - no account required for the recipient
 
 Guests who are not signed in always share with **viewer** access, even if they opened the workspace with an editor link. Leaving the custom tail empty generates a random token instead.
@@ -189,7 +190,7 @@ The share dialog also has **Tạo link nhận tệp** (create an upload link). A
 - only keeps the share token on the recipient's device (`localStorage`), and upload requests also accept it through the `X-Share-Token` header
 - limits guests who are not signed in to **files under 50MB each**; signed-in users keep the normal limits
 
-Only users who can already edit the workspace may create upload links, and the checkbox “Cho phép người nhận tải tệp lên” on the access page adds the same permission to a password/expiry-protected link.
+Only the signed-in workspace owner or an admin may create upload links, and the checkbox “Cho phép người nhận tải tệp lên” on the access page adds the same permission to a password/expiry-protected link.
 
 ### Using Environments
 
@@ -202,6 +203,18 @@ Existing environments stay reachable by their path:
 - A path without an owner shows a "create this environment" page; creating it makes you the owner
 
 Each environment maintains its own separate text and file storage.
+
+#### Use now without an account
+
+Anonymous visitors can press **Dùng ngay** on the homepage. The server creates a private 16-character workspace and returns a signed guest token, kept in `localStorage` (`rtc.guest.workspaces`) and in an HttpOnly cookie. The token is the only key to reopen or manage that workspace later: the homepage lists workspaces saved on the device with a **Quản lý link** button that restores the grant through `POST /guest/resume`.
+
+Guest workspaces can edit their own text and upload files, but they are limited:
+
+- every file must be **under 50MB**
+- share links created there are always `viewer`; only a signed-in owner or admin can hand out `editor` or upload permission
+- adding members by username is unavailable
+
+Losing the browser storage and the cookie means losing access to that guest workspace, so keep its URL or token if the content matters.
 
 ### Web Interface
 
@@ -281,7 +294,7 @@ curl -X POST http://localhost:8088/myproject -d "your text here"
 
 #### Create a Share Link
 
-Anyone who can read the environment may create a link. Signed-in users who can edit may ask for `editor`; guests always get `viewer`.
+Anyone who can read the environment may create a viewer link. Only the signed-in owner or an admin may ask for `editor` or upload permission; guests always get `viewer`.
 
 ```bash
 curl -b cookies.txt -X POST http://localhost:8088/myproject/share-links \

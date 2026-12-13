@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+const GUEST_STORAGE_KEY = 'rtc.guest.workspaces';
 
 function extractShareCode(raw) {
   let value = String(raw || '').trim();
@@ -26,9 +28,40 @@ function extractShareCode(raw) {
   return value.trim();
 }
 
+function environmentPath(environment) {
+  return environment === 'default' ? '/' : `/${encodeURIComponent(environment)}`;
+}
+
+function readGuestWorkspaces() {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(GUEST_STORAGE_KEY) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry) => entry && typeof entry.environment === 'string' && typeof entry.token === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveGuestWorkspaces(list) {
+  try {
+    window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(list.slice(0, 8)));
+  } catch {
+    // Private mode or full storage: the cookie still keeps the workspace open.
+  }
+}
+
 export default function JoinLanding({ registrationOpen = false }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [guestBusy, setGuestBusy] = useState(false);
+  const [workspaces, setWorkspaces] = useState([]);
+  const [restoring, setRestoring] = useState('');
+
+  useEffect(() => {
+    setWorkspaces(readGuestWorkspaces());
+  }, []);
 
   function submit(event) {
     event.preventDefault();
@@ -39,6 +72,59 @@ export default function JoinLanding({ registrationOpen = false }) {
     }
     setError('');
     window.location.assign(`/s/${encodeURIComponent(shareCode)}`);
+  }
+
+  async function startGuestWorkspace() {
+    setGuestBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/guest/workspace', {
+        method: 'POST',
+        headers: { accept: 'application/json' },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.path) {
+        throw new Error(data.error || 'Không tạo được bảng tạm. Vui lòng thử lại.');
+      }
+      const entry = {
+        environment: data.environment,
+        token: data.token,
+        createdAt: new Date().toISOString(),
+      };
+      const next = [entry, ...workspaces.filter((item) => item.environment !== entry.environment)];
+      setWorkspaces(next);
+      saveGuestWorkspaces(next);
+      window.location.assign(data.path);
+    } catch (err) {
+      setError(err.message || 'Không tạo được bảng tạm. Vui lòng thử lại.');
+      setGuestBusy(false);
+    }
+  }
+
+  async function resumeWorkspace(entry, destination) {
+    setRestoring(entry.environment);
+    setError('');
+    try {
+      const response = await fetch('/guest/resume', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ token: entry.token }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.path) {
+        throw new Error(data.error || 'Token không còn hiệu lực.');
+      }
+      window.location.assign(destination || data.path);
+    } catch (err) {
+      setError(err.message || 'Không khôi phục được quyền quản lý.');
+      setRestoring('');
+    }
+  }
+
+  function forgetWorkspace(environment) {
+    const next = workspaces.filter((item) => item.environment !== environment);
+    setWorkspaces(next);
+    saveGuestWorkspaces(next);
   }
 
   return (
@@ -130,6 +216,85 @@ export default function JoinLanding({ registrationOpen = false }) {
             <span className="h-px flex-1 bg-slate-700/70" />
           </div>
 
+          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+            <div className="flex items-start gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">
+                <i className="fas fa-bolt" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-white">Dùng ngay không cần đăng nhập</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  Tạo bảng tạm riêng trong một bước. Tệp tải lên dưới 50MB, liên kết chia sẻ chỉ có
+                  quyền chỉ xem. Quyền quản lý được lưu bằng token trên thiết bị này.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={startGuestWorkspace}
+              disabled={guestBusy}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-500 active:bg-emerald-700 disabled:cursor-wait disabled:opacity-70"
+            >
+              <i className={`fas ${guestBusy ? 'fa-circle-notch fa-spin' : 'fa-arrow-right'}`} aria-hidden="true" />
+              {guestBusy ? 'Đang tạo bảng tạm…' : 'Dùng ngay'}
+            </button>
+          </div>
+
+          {workspaces.length > 0 && (
+            <div className="mt-5">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Bảng tạm trên thiết bị này
+              </p>
+              <ul className="space-y-2">
+                {workspaces.map((entry) => (
+                  <li
+                    key={entry.environment}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <a
+                        href={environmentPath(entry.environment)}
+                        className="block truncate font-mono text-xs text-slate-200 no-underline hover:text-white"
+                      >
+                        /{entry.environment}
+                      </a>
+                      <p className="mt-0.5 text-[10px] text-slate-500">
+                        {entry.createdAt
+                          ? new Date(entry.createdAt).toLocaleString('vi-VN')
+                          : 'Đã lưu trên thiết bị'}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => resumeWorkspace(entry, `${environmentPath(entry.environment)}/access`)}
+                        disabled={restoring === entry.environment}
+                        className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-slate-500 hover:text-white disabled:opacity-60"
+                      >
+                        {restoring === entry.environment ? 'Đang mở…' : 'Quản lý link'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => forgetWorkspace(entry.environment)}
+                        title="Xoá khỏi thiết bị"
+                        aria-label={`Xoá ${entry.environment} khỏi thiết bị`}
+                        className="grid h-7 w-7 place-items-center rounded-lg border border-slate-800 text-[11px] text-slate-500 transition hover:border-rose-500/50 hover:text-rose-300"
+                      >
+                        <i className="fas fa-trash" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="my-6 flex items-center gap-3 text-[11px] uppercase tracking-wide text-slate-600">
+            <span className="h-px flex-1 bg-slate-700/70" />
+            hoặc dùng tài khoản
+            <span className="h-px flex-1 bg-slate-700/70" />
+          </div>
+
           <div className="space-y-2.5">
             <a
               href="/login"
@@ -154,7 +319,7 @@ export default function JoinLanding({ registrationOpen = false }) {
         </div>
 
         <p className="mt-5 text-center text-[11px] text-slate-600">
-          Không có liên kết? Hãy đăng nhập — mỗi lần mở trang chủ sẽ tạo một bảng tạm riêng.
+          Không có liên kết? Dùng ngay hoặc đăng nhập — mỗi lần mở trang chủ sẽ tạo một bảng tạm riêng.
         </p>
       </main>
     </div>
