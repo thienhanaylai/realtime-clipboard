@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { generateToken } from '../lib/totp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -27,6 +28,7 @@ describe('Authentication, roles and share links', function () {
     uploadGuest: createJar(),
     guestOwner: createJar(),
     restoredGuest: createJar(),
+    mfa: createJar(),
   };
 
   function createJar() {
@@ -637,6 +639,86 @@ describe('Authentication, roles and share links', function () {
     });
     expect(login.status).to.equal(302);
     expect(login.location).to.equal('/');
+  });
+
+  it('supports optional Google Authenticator MFA for an account', async () => {
+    const created = await request('POST', '/admin/users', {
+      jar: jars.admin,
+      body: 'username=mfauser&displayName=MFA+User&email=mfa%40example.com&password=mfapass123&role=member',
+    });
+    expect(created.status).to.equal(302);
+
+    const login = await request('POST', '/login', {
+      jar: jars.mfa,
+      body: 'username=mfauser&password=mfapass123&next=%2F',
+    });
+    expect(login.status).to.equal(302);
+    expect(login.location).to.equal('/');
+
+    const accountPage = await request('GET', '/account', { jar: jars.mfa, html: true });
+    expect(accountPage.text).to.contain('Thiết lập Google Authenticator');
+    const setupPage = await request('GET', '/account/mfa', { jar: jars.mfa, html: true });
+    expect(setupPage.status).to.equal(200);
+    expect(setupPage.text).to.contain('Google Authenticator');
+
+    const setup = await request('GET', '/api/account/mfa', { jar: jars.mfa, html: false });
+    expect(setup.status).to.equal(200);
+    const setupData = JSON.parse(setup.text);
+    expect(setupData.enabled).to.equal(false);
+    expect(setupData.secret).to.match(/^[A-Z2-7]{16,}$/);
+    expect(setupData.qrDataUrl).to.match(/^data:image\/png;base64,/);
+
+    const enabled = await request('POST', '/account/mfa/enable', {
+      jar: jars.mfa,
+      body: `code=${generateToken(setupData.secret)}`,
+    });
+    expect(enabled.status).to.equal(302);
+    expect(enabled.location).to.contain('/account?ok=');
+
+    const storedUser = JSON.parse(fs.readFileSync(path.join(dataDir, 'auth', 'users.json'), 'utf8')).find(
+      (user) => user.username === 'mfauser'
+    );
+    expect(storedUser.mfaEnabled).to.equal(true);
+    expect(storedUser.mfaSecret).to.match(/^v1\./);
+    expect(storedUser.mfaSecret).to.not.contain(setupData.secret);
+
+    await request('POST', '/logout', { jar: jars.mfa });
+    const passwordOnly = await request('POST', '/login', {
+      jar: jars.mfa,
+      body: 'username=mfauser&password=mfapass123&next=%2F',
+    });
+    expect(passwordOnly.status).to.equal(302);
+    expect(passwordOnly.location).to.equal('/login/mfa');
+
+    const challengePage = await request('GET', '/login/mfa', { jar: jars.mfa, html: true });
+    expect(challengePage.status).to.equal(200);
+    expect(challengePage.text).to.contain('Xác minh 2 bước');
+
+    const code = generateToken(setupData.secret);
+    const wrongCode = code === '000000' ? '111111' : '000000';
+    const rejected = await request('POST', '/login/mfa', {
+      jar: jars.mfa,
+      body: `code=${wrongCode}`,
+    });
+    expect(rejected.status).to.equal(302);
+    expect(rejected.location).to.contain('/login/mfa?error=');
+
+    const verified = await request('POST', '/login/mfa', {
+      jar: jars.mfa,
+      body: `code=${generateToken(setupData.secret)}`,
+    });
+    expect(verified.status).to.equal(302);
+    expect(verified.location).to.equal('/');
+
+    const session = await request('GET', '/api/session', { jar: jars.mfa, html: false });
+    expect(JSON.parse(session.text).user.username).to.equal('mfauser');
+
+    const disabled = await request('POST', '/account/mfa/disable', {
+      jar: jars.mfa,
+      body: `password=mfapass123&code=${generateToken(setupData.secret)}`,
+    });
+    expect(disabled.status).to.equal(302);
+    expect(disabled.location).to.contain('/account?ok=');
   });
 
   it('creates an administrator headlessly with --create-admin', async () => {

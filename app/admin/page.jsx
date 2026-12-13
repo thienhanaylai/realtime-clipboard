@@ -111,6 +111,19 @@ function UserStatus({ disabled }) {
   );
 }
 
+function MfaBadge({ enabled }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+        enabled ? 'bg-sky-500/15 text-sky-300' : 'bg-slate-800/80 text-slate-400'
+      }`}
+      title={enabled ? 'Đã bật Google Authenticator' : 'Chưa bật xác minh 2 bước'}
+    >
+      2FA
+    </span>
+  );
+}
+
 function StoragePill({ on, children }) {
   return (
     <span
@@ -373,6 +386,7 @@ export default async function AdminPage() {
                             <p className="truncate text-sm font-semibold text-white">{displayName}</p>
                             <RoleBadge role={user.role} />
                             <UserStatus disabled={user.disabled} />
+                            <MfaBadge enabled={user.mfaEnabled} />
                           </div>
                           <p className="mt-0.5 truncate font-mono text-xs text-slate-400">
                             @{user.username}
@@ -469,6 +483,25 @@ export default async function AdminPage() {
                             </button>
                           </form>
                         </details>
+
+                        {user.mfaEnabled && (
+                          <details className="relative">
+                            <summary className={`${compactButton} ${summaryClass}`}>Tắt 2FA</summary>
+                            <form
+                              action={`/admin/users/${user.id}/mfa`}
+                              method="post"
+                              className="absolute right-0 top-full z-20 mt-2 w-56 max-w-[calc(100vw-4rem)] rounded-xl border border-amber-500/25 bg-slate-900 p-3 shadow-xl shadow-slate-950/50"
+                            >
+                              <p className="text-[11px] leading-4 text-amber-100">
+                                Tắt xác minh 2 bước cho @{user.username}? Người dùng sẽ đăng nhập chỉ
+                                bằng mật khẩu.
+                              </p>
+                              <button type="submit" className={`${compactDanger} mt-2`}>
+                                Xác nhận tắt
+                              </button>
+                            </form>
+                          </details>
+                        )}
 
                         <details className="relative">
                           <summary className={`${compactDanger} ${summaryClass}`}>Xóa</summary>

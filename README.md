@@ -57,6 +57,7 @@ Phiên bản hiện tại: **2.3.0** · Giấy phép **ISC**.
 
 - Đăng ký, đăng nhập, đổi mật khẩu, cập nhật email.
 - Quên mật khẩu bằng **mã OTP 6 số gửi qua email**, hiệu lực 10 phút.
+- **Xác minh 2 bước (MFA) tuỳ chọn** bằng Google Authenticator hoặc ứng dụng TOTP tương thích.
 - Phân quyền toàn hệ thống: **quản trị viên** và **thành viên**.
 - Phân quyền trong từng môi trường: **chủ sở hữu**, **biên tập** và **chỉ xem**.
 - Liên kết chia sẻ tuỳ chỉnh đuôi `/s/ten-goi-nho`, có thể đặt:
@@ -403,6 +404,24 @@ Quy tắc bảo vệ:
 - Tối đa 5 yêu cầu mỗi IP trong 15 phút.
 - Phản hồi luôn giống nhau để tránh dò email tồn tại.
 
+### Xác minh 2 bước (Google Authenticator)
+
+MFA là tuỳ chọn cho từng tài khoản:
+
+1. Vào `/account` → **Thiết lập Google Authenticator**.
+2. Quét mã QR (hoặc nhập khoá thủ công) bằng Google Authenticator, Authy, 1Password…
+3. Nhập mã 6 số để bật. Từ lần đăng nhập sau, sau khi đúng mật khẩu sẽ có thêm bước `/login/mfa`.
+4. Tắt bằng mật khẩu hiện tại và mã xác minh trong ứng dụng.
+
+Quy tắc bảo vệ:
+
+- Mã TOTP đổi mỗi 30 giây; máy chủ chấp nhận lệch ±1 bước.
+- Phiên chờ nhập mã chỉ có hiệu lực 5 phút.
+- Sai quá 10 lần trong 15 phút sẽ tạm khoá bước xác minh.
+- Khoá TOTP được mã hoá AES-256-GCM khi lưu; không hiển thị lại sau khi bật.
+- Quản trị viên có nút **Tắt 2FA** trong `/admin` để hỗ trợ khi mất thiết bị. Thao tác này đăng xuất các phiên của tài khoản đó.
+- Đăng xuất hoặc đổi mật khẩu không tự tắt MFA.
+
 ## Phân quyền
 
 ### Cấp hệ thống
@@ -469,7 +488,7 @@ realtime-clipboard/
 ├── app/                  # Next.js App Router
 │   ├── page.jsx          # Landing / dashboard
 │   ├── [environment]/    # Bảng tạm và trang chia sẻ
-│   ├── account/          # Tài khoản
+│   ├── account/          # Tài khoản, thiết lập MFA
 │   ├── admin/            # Quản trị
 │   ├── links/            # Liên kết của tôi
 │   ├── login/ register/ setup/
@@ -477,7 +496,8 @@ realtime-clipboard/
 │   └── globals.css       # Tailwind + theme sáng/tối
 ├── components/           # Nav, Shell, ClipboardShell, ShareDialog, ThemeToggle…
 ├── lib/
-│   ├── auth.js           # Tài khoản, phiên, quyền, liên kết, OTP
+│   ├── auth.js           # Tài khoản, phiên, quyền, liên kết, OTP, MFA
+│   ├── totp.js           # Google Authenticator / TOTP
 │   ├── mongo-store.js    # Lưu trữ MongoDB
 │   ├── s3-storage.js     # Tệp trên S3
 │   ├── mailer.js         # Resend / SMTP

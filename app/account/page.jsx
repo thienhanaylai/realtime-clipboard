@@ -130,6 +130,62 @@ export default async function AccountPage() {
               </form>
             </Card>
 
+            <Card
+              title="Xác minh 2 bước"
+              description="Dùng Google Authenticator để thêm một lớp bảo vệ khi đăng nhập."
+            >
+              <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2.5">
+                <span className="text-sm text-slate-300">Trạng thái</span>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ring-1 ring-inset ${
+                    user.mfaEnabled
+                      ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30'
+                      : 'bg-slate-500/15 text-slate-300 ring-slate-500/30'
+                  }`}
+                >
+                  {user.mfaEnabled ? 'Đã bật' : 'Đang tắt'}
+                </span>
+              </div>
+
+              {user.mfaEnabled ? (
+                <form action="/account/mfa/disable" method="post" className="space-y-4">
+                  <p className="text-xs leading-5 text-slate-400">
+                    Để tắt, xác nhận mật khẩu và mã hiện tại trong ứng dụng xác thực.
+                  </p>
+                  <Field label="Mật khẩu hiện tại" htmlFor="mfaPassword">
+                    <input
+                      id="mfaPassword"
+                      name="password"
+                      type="password"
+                      className={inputClass}
+                      autoComplete="current-password"
+                      required
+                    />
+                  </Field>
+                  <Field label="Mã xác minh" htmlFor="mfaDisableCode">
+                    <input
+                      id="mfaDisableCode"
+                      name="code"
+                      inputMode="numeric"
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      autoComplete="one-time-code"
+                      placeholder="000000"
+                      className={inputClass}
+                      required
+                    />
+                  </Field>
+                  <button type="submit" className={`${buttonClass} w-full`}>
+                    Tắt xác minh 2 bước
+                  </button>
+                </form>
+              ) : (
+                <Link href="/account/mfa" className={`${buttonClass} inline-flex w-full justify-center`}>
+                  Thiết lập Google Authenticator
+                </Link>
+              )}
+            </Card>
+
             <Card title="Đổi mật khẩu" description="Các phiên đăng nhập khác sẽ bị đăng xuất.">
               <form action="/account/password" method="post" className="space-y-4">
               <Field label="Mật khẩu hiện tại" htmlFor="currentPassword">

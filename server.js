@@ -12,12 +12,14 @@ import bodyParser from 'body-parser';
 import sanitizeFilename from 'sanitize-filename';
 import { v4 as uuidv4 } from 'uuid';
 import Busboy from 'busboy';
+import QRCode from 'qrcode';
 import {
   createAuth,
   parseCookies,
   SESSION_COOKIE,
   SHARE_COOKIE,
   GUEST_COOKIE,
+  MFA_COOKIE,
 } from './lib/auth.js';
 import { createS3Storage } from './lib/s3-storage.js';
 import { createTextStore } from './lib/text-store.js';
@@ -750,6 +752,7 @@ function errorPageUrl(status, title, message, extra = {}) {
 
 const PUBLIC_PATHS = new Set([
   '/login',
+  '/login/mfa',
   '/setup',
   '/register',
   '/forgot-password',
@@ -813,6 +816,7 @@ function renderAccessError(req, res, status, title, message, extra = {}) {
 app.use((req, res, next) => {
   const cookies = parseCookies(req.headers.cookie || '');
   req.user = auth.verifySession(cookies[SESSION_COOKIE]);
+  req.mfaChallenge = auth.readMfaChallenge(cookies[MFA_COOKIE]);
   req.shareGrants = auth.readShareGrants(cookies[SHARE_COOKIE]);
   req.guestGrants = {
     ...auth.readGuestGrants(cookies[GUEST_COOKIE] || ''),
@@ -1123,6 +1127,17 @@ app.get('/api/session', (req, res) => {
   });
 });
 
+app.get('/api/mfa-challenge', (req, res) => {
+  if (!req.mfaChallenge) {
+    return res.status(401).json({ error: 'MFA challenge expired. Sign in again.' });
+  }
+  res.json({
+    username: req.mfaChallenge.user.username,
+    displayName: req.mfaChallenge.user.displayName || req.mfaChallenge.user.username,
+    next: req.mfaChallenge.next || '/',
+  });
+});
+
 app.get('/api/context', (req, res) => {
   const environmentName =
     sanitizeFilename(String(req.query.environment || 'default')) || 'default';
@@ -1171,6 +1186,37 @@ app.get('/api/account', (req, res) => {
     ok: req.query.ok || null,
     error: req.query.err || null,
   });
+});
+
+app.get('/api/account/mfa', async (req, res) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  try {
+    if (req.user.mfaEnabled) {
+      return res.json({
+        enabled: true,
+        username: req.user.username,
+        error: req.query.error || null,
+      });
+    }
+    const setup = auth.startMfaSetup(req.user.id);
+    const qrDataUrl = await QRCode.toDataURL(setup.otpauthUrl, {
+      width: 240,
+      margin: 1,
+      color: { dark: '#0b1017', light: '#ffffff' },
+    });
+    res.json({
+      enabled: false,
+      username: req.user.username,
+      secret: setup.secret,
+      otpauthUrl: setup.otpauthUrl,
+      qrDataUrl,
+      error: req.query.error || null,
+    });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
 });
 
 // The "/" path is a dashboard, not the default environment, so links to the
@@ -1561,6 +1607,7 @@ app.get('/login', (req, res) => {
   if (!auth.hasUsers()) return res.redirect('/setup');
   const next = safeNext(req.query.next);
   if (req.user) return res.redirect(next || '/');
+  if (req.mfaChallenge) return res.redirect('/login/mfa');
   servePage(req, res);
 });
 
@@ -1598,18 +1645,55 @@ app.post('/login', (req, res) => {
   }
 
   auth.clearAttempts(attemptKey);
+
+  if (user.mfaEnabled) {
+    res.setHeader('Set-Cookie', auth.mfaChallengeCookie(user, next || '/'));
+    return res.redirect('/login/mfa');
+  }
+
   res.setHeader('Set-Cookie', auth.sessionCookie(user));
   res.redirect(next || '/');
 });
 
+app.get('/login/mfa', (req, res) => {
+  if (!authEnabled) return res.redirect('/');
+  if (!req.mfaChallenge) return res.redirect('/login');
+  servePage(req, res);
+});
+
+app.post('/login/mfa', (req, res) => {
+  if (!authEnabled) return res.redirect('/');
+  const challenge = req.mfaChallenge;
+  if (!challenge) return res.redirect('/login');
+
+  const code = String((req.body && req.body.code) || '').replace(/\s+/g, '');
+  const attemptKey = `mfa|${req.ip}|${challenge.user.id}`;
+  if (!auth.canAttempt(attemptKey)) {
+    return res.redirect(
+      '/login/mfa?error=' + encodeURIComponent('Quá nhiều lần nhập sai. Vui lòng thử lại sau 15 phút.')
+    );
+  }
+  if (!auth.verifyMfaCode(challenge.user.id, code)) {
+    auth.failAttempt(attemptKey);
+    return res.redirect(
+      '/login/mfa?error=' + encodeURIComponent('Mã xác minh không đúng. Kiểm tra ứng dụng Google Authenticator.')
+    );
+  }
+
+  auth.clearAttempts(attemptKey);
+  const target = challenge.next || '/';
+  res.setHeader('Set-Cookie', [auth.sessionCookie(challenge.user), auth.clearMfaCookie()]);
+  res.redirect(target);
+});
+
 app.post('/logout', (req, res) => {
-  res.setHeader('Set-Cookie', auth.clearSessionCookie());
+  res.setHeader('Set-Cookie', [auth.clearSessionCookie(), auth.clearMfaCookie()]);
   res.redirect('/login');
 });
 
 // Convenience link for the sidebar menu.
 app.get('/logout', (req, res) => {
-  res.setHeader('Set-Cookie', auth.clearSessionCookie());
+  res.setHeader('Set-Cookie', [auth.clearSessionCookie(), auth.clearMfaCookie()]);
   res.redirect('/login');
 });
 
@@ -1745,6 +1829,39 @@ app.post('/forgot-password/verify', (req, res) => {
 
 app.get('/account', (req, res) => {
   servePage(req, res);
+});
+
+app.get('/account/mfa', (req, res) => {
+  servePage(req, res);
+});
+
+app.post('/account/mfa/enable', (req, res) => {
+  const code = String((req.body && req.body.code) || '').replace(/\s+/g, '');
+  try {
+    const updated = auth.enableMfa(req.user.id, code);
+    res.setHeader('Set-Cookie', auth.sessionCookie(updated));
+    redirectWith(res, '/account', 'ok', 'Đã bật xác minh 2 bước bằng Google Authenticator.');
+  } catch (error) {
+    redirectWith(res, '/account/mfa', 'error', authErrorMessage(error, 'Không bật được xác minh 2 bước.'));
+  }
+});
+
+app.post('/account/mfa/disable', (req, res) => {
+  const password = (req.body && req.body.password) || '';
+  const code = String((req.body && req.body.code) || '').replace(/\s+/g, '');
+  if (!auth.authenticate(req.user.username, password)) {
+    return redirectWith(res, '/account', 'err', 'Mật khẩu hiện tại không đúng.');
+  }
+  if (!auth.verifyMfaCode(req.user.id, code)) {
+    return redirectWith(res, '/account', 'err', 'Mã xác minh không đúng.');
+  }
+  try {
+    const updated = auth.disableMfa(req.user.id);
+    res.setHeader('Set-Cookie', auth.sessionCookie(updated));
+    redirectWith(res, '/account', 'ok', 'Đã tắt xác minh 2 bước.');
+  } catch (error) {
+    redirectWith(res, '/account', 'err', authErrorMessage(error, 'Không tắt được xác minh 2 bước.'));
+  }
 });
 
 app.post('/account/password', (req, res) => {
@@ -1952,6 +2069,17 @@ app.post('/admin/users/:userId/password', (req, res) => {
     redirectWith(res, '/admin', 'ok', `Đã đặt lại mật khẩu cho ${user.username}.`);
   } catch (error) {
     redirectWith(res, '/admin', 'err', authErrorMessage(error, 'Không đặt lại được mật khẩu.'));
+  }
+});
+
+app.post('/admin/users/:userId/mfa', (req, res) => {
+  const target = auth.findUserById(req.params.userId);
+  if (!target) return redirectWith(res, '/admin', 'err', 'Người dùng không tồn tại.');
+  try {
+    auth.resetMfa(target.id);
+    redirectWith(res, '/admin', 'ok', `Đã tắt xác minh 2 bước cho ${target.username}.`);
+  } catch (error) {
+    redirectWith(res, '/admin', 'err', authErrorMessage(error, 'Không tắt được xác minh 2 bước.'));
   }
 });
 
