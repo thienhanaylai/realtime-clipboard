@@ -2508,7 +2508,15 @@
 
     function syncSidebarWidthVar() {
       const width = Math.round(sidebar.getBoundingClientRect().width);
+      // Keep the last usable width while the sidebar is collapsed (width 0).
+      if (width < 40) return;
       document.documentElement.style.setProperty('--sidebar-current-width', `${width}px`);
+    }
+
+    // The sidebar can shrink because of flex layout or late font/style changes,
+    // so keep the toggle bar tied to the real rendered width.
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(syncSidebarWidthVar).observe(sidebar);
     }
 
     function toggleSidebar() {
