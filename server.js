@@ -731,6 +731,10 @@ const PUBLIC_PREFIXES = [
   '/robots.txt',
   '/auth.css',
   '/clipboard.js',
+  '/rich-editor.js',
+  '/quill.js',
+  '/quill.snow.css',
+  '/rich-editor.css',
   '/brand-icon.svg',
   '/icon.svg',
 ];

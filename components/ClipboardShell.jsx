@@ -100,6 +100,8 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         rel="stylesheet"
       />
       <link href="/styles.css" rel="stylesheet" />
+      <link href="/quill.snow.css" rel="stylesheet" />
+      <link href="/rich-editor.css" rel="stylesheet" />
       <script src="/socket.io/socket.io.js" />
 
       <Nav
@@ -410,11 +412,11 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
                 </div>
               )}
 
-              <textarea
+              <div
                 id="textarea"
-                readOnly={!canEdit}
-                placeholder={PLACEHOLDER}
-                defaultValue=""
+                className="rich-editor"
+                data-can-edit={canEdit ? 'true' : 'false'}
+                data-placeholder={PLACEHOLDER}
               />
 
               <div id="textarea-loading-overlay" className="textarea-loading-overlay">
@@ -683,7 +685,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         </div>
       </div>
 
-      <Script src="/clipboard.js" strategy="afterInteractive" />
+      <Script src="/rich-editor.js" strategy="afterInteractive" />
     </div>
   );
 }

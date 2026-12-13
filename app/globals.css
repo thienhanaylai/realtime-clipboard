@@ -208,3 +208,10 @@ body {
   background: rgba(77, 163, 255, 0.35);
   color: #05080d;
 }
+
+/* Slightly larger base typography for readability across the app. */
+html { font-size: 16px; }
+@media (min-width: 768px) {
+  html { font-size: 16.5px; }
+}
+
