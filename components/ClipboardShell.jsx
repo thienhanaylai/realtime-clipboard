@@ -99,9 +99,9 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap"
         rel="stylesheet"
       />
-      <link href="/styles.css" rel="stylesheet" />
-      <link href="/quill.snow.css" rel="stylesheet" />
-      <link href="/rich-editor.css" rel="stylesheet" />
+      <link href="/styles.css?v=20261213-1" rel="stylesheet" />
+      <link href="/quill.snow.css?v=20261213-1" rel="stylesheet" />
+      <link href="/rich-editor.css?v=20261213-1" rel="stylesheet" />
       <script src="/socket.io/socket.io.js" />
 
       <Nav

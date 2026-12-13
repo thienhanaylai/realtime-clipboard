@@ -1017,7 +1017,15 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static('public'));
+app.use(express.static('public', {
+  setHeaders: (res, filePath) => {
+    // The workspace styles and scripts change often. Let browsers revalidate
+    // them instead of keeping a stale layout for hours.
+    if (/[/\\](styles|rich-editor|quill\.snow)\.css$|[/\\](clipboard|rich-editor|quill)\.js$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  },
+}));
 // Configure static file serving with proper MIME types for images and videos
 app.use('/uploads', express.static(uploadsDir, {
   setHeaders: (res, path) => {
