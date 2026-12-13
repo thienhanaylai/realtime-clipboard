@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import CopyButton from './CopyButton';
 
 const inputClass =
@@ -24,15 +25,25 @@ export default function ShareDialog({
   const [createdUrl, setCreatedUrl] = useState('');
   const [createdUpload, setCreatedUpload] = useState(false);
   const [createdExpiry, setCreatedExpiry] = useState('');
+  const [mounted, setMounted] = useState(false);
   const canChooseRole = Boolean(currentUser) && canManage;
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
     if (!open) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     function onKey(event) {
       if (event.key === 'Escape') setOpen(false);
     }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [open]);
 
   function openDialog() {
@@ -104,14 +115,14 @@ export default function ShareDialog({
         )}
       </button>
 
-      {open && (
+      {open && mounted && createPortal(
         <div
-          className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/75 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/75 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="share-dialog-title"
         >
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-slate-700 bg-slate-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-slate-100 shadow-2xl sm:rounded-2xl sm:pb-5">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="share-dialog-title" className="text-base font-semibold">
@@ -298,7 +309,8 @@ export default function ShareDialog({
               </form>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
