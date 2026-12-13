@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Script from 'next/script';
+import Nav from './Nav';
 import ShareDialog from './ShareDialog';
 
 const PLACEHOLDER = `🚀 Welcome to AnySync!
@@ -53,6 +54,7 @@ export default function ClipboardShell({ context, authEnabled }) {
   return (
     <div
       id="clipboard-root"
+      className="clipboard-with-header"
       data-can-edit={canEdit ? 'true' : 'false'}
       data-can-upload={canPushFiles ? 'true' : 'false'}
       data-authenticated={authenticated ? 'true' : 'false'}
@@ -69,6 +71,8 @@ export default function ClipboardShell({ context, authEnabled }) {
       <link href="/tailwind.min.css" rel="stylesheet" />
       <link href="/styles.css" rel="stylesheet" />
       <script src="/socket.io/socket.io.js" />
+
+      <Nav user={currentUser} currentPath={environmentPath || '/'} />
 
       <div className="flex main-container" style={{ minHeight: '100%' }}>
         <div className="sidebar">
@@ -292,12 +296,6 @@ export default function ClipboardShell({ context, authEnabled }) {
                     canManage={canManage}
                     currentUser={currentUser}
                   />
-                  {isAdmin && (
-                    <a className="env-switch-btn" href="/admin" title="Quản trị hệ thống">
-                      <i className="fas fa-shield-halved" />
-                      <span className="env-switch-text">Admin</span>
-                    </a>
-                  )}
                   <button
                     className="env-switch-btn"
                     onClick={() => window.showEnvironmentSwitcher?.()}
@@ -327,14 +325,6 @@ export default function ClipboardShell({ context, authEnabled }) {
                       <i className="fas fa-eraser" />
                       Clear
                     </button>
-                  )}
-                  {currentUser && (
-                    <form method="post" action="/logout" className="logout-form">
-                      <button type="submit" className="clear-btn" title="Đăng xuất">
-                        <i className="fas fa-right-from-bracket" />
-                        Logout
-                      </button>
-                    </form>
                   )}
                 </div>
               </div>

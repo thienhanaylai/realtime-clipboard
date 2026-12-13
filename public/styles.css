@@ -3041,3 +3041,42 @@ body.sidebar-collapsed .sidebar-toggle:hover {
     font-size: 13px;
   }
 }
+
+/* Site header above the clipboard workspace */
+.clipboard-with-header {
+  --site-header-height: 57px;
+}
+
+.clipboard-with-header .main-container {
+  height: calc(100vh - var(--site-header-height));
+  min-height: calc(100vh - var(--site-header-height)) !important;
+  overflow: hidden;
+}
+
+.clipboard-with-header .sidebar {
+  height: 100%;
+  max-height: calc(100vh - var(--site-header-height));
+}
+
+.clipboard-with-header .content-area {
+  height: calc(100vh - var(--site-header-height));
+  min-height: 0;
+}
+
+@media (max-width: 768px) {
+  .clipboard-with-header .main-container {
+    height: calc(100vh - var(--site-header-height));
+    min-height: calc(100vh - var(--site-header-height)) !important;
+  }
+
+  .clipboard-with-header .sidebar {
+    height: 48%;
+    max-height: 48%;
+  }
+
+  .clipboard-with-header .content-area {
+    height: 52%;
+    min-height: 52%;
+    max-height: 52%;
+  }
+}
