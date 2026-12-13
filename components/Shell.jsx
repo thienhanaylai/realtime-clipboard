@@ -49,12 +49,31 @@ export const buttonClass =
 export const secondaryButtonClass =
   'inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800';
 
-export function Card({ title, description, children, className = '' }) {
+export function Card({
+  id,
+  title,
+  description,
+  children,
+  className = '',
+  actions = null,
+}) {
+  const hasHeader = Boolean(title || description || actions);
+
   return (
-    <section className={`rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-xl shadow-slate-950/40 sm:p-6 ${className}`}>
-      {title && <h2 className="text-lg font-semibold text-white">{title}</h2>}
-      {description && <p className="mt-1 text-sm text-slate-400">{description}</p>}
-      {title || description ? <div className="mt-4">{children}</div> : children}
+    <section
+      id={id}
+      className={`rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-xl shadow-slate-950/40 sm:p-6 ${className}`}
+    >
+      {hasHeader && (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            {title && <h2 className="text-lg font-semibold text-white">{title}</h2>}
+            {description && <p className="mt-1 max-w-3xl text-sm text-slate-400">{description}</p>}
+          </div>
+          {actions && <div className="shrink-0">{actions}</div>}
+        </div>
+      )}
+      {hasHeader ? <div className="mt-4">{children}</div> : children}
     </section>
   );
 }

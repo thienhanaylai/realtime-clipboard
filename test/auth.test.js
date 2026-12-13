@@ -364,6 +364,8 @@ describe('Authentication, roles and share links', function () {
     const admin = await request('GET', '/admin', { jar: jars.admin });
     expect(admin.status).to.equal(200);
     expect(admin.text).to.contain('Quản trị hệ thống');
+    expect(admin.text).to.contain('Thêm người dùng');
+    expect(admin.text).to.contain('Người dùng (');
     expect(admin.text).to.contain('Liên kết chia sẻ');
     expect(admin.text).to.contain('Cấu hình cơ sở dữ liệu');
     expect(admin.text).to.contain('Cấu hình S3');
