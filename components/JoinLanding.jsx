@@ -216,29 +216,18 @@ export default function JoinLanding({ registrationOpen = false }) {
             <span className="h-px flex-1 bg-slate-700/70" />
           </div>
 
-          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4">
-            <div className="flex items-start gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">
-                <i className="fas fa-bolt" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-white">Dùng ngay không cần đăng nhập</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                  Tạo bảng tạm riêng trong một bước. Tệp tải lên dưới 50MB, liên kết chia sẻ chỉ có
-                  quyền chỉ xem. Quyền quản lý được lưu bằng token trên thiết bị này.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={startGuestWorkspace}
-              disabled={guestBusy}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-500 active:bg-emerald-700 disabled:cursor-wait disabled:opacity-70"
-            >
-              <i className={`fas ${guestBusy ? 'fa-circle-notch fa-spin' : 'fa-arrow-right'}`} aria-hidden="true" />
-              {guestBusy ? 'Đang tạo bảng tạm…' : 'Dùng ngay'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={startGuestWorkspace}
+            disabled={guestBusy}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-500 active:bg-emerald-700 disabled:cursor-wait disabled:opacity-70"
+          >
+            <i
+              className={`fas ${guestBusy ? 'fa-circle-notch fa-spin' : 'fa-bolt'}`}
+              aria-hidden="true"
+            />
+            {guestBusy ? 'Đang tạo…' : 'Dùng ngay'}
+          </button>
 
           {workspaces.length > 0 && (
             <div className="mt-5">
