@@ -49,6 +49,7 @@ if (!fs.existsSync(dataDir)) {
 // Authentication is on by default. Set AUTH_ENABLED=false to restore the old
 // fully-open behaviour (useful for throwaway local instances and legacy tests).
 const authEnabled = process.env.AUTH_ENABLED !== 'false';
+const registrationEnabled = process.env.ALLOW_REGISTRATION !== 'false';
 const mongoUri = process.env.MONGODB_URI || '';
 const auth = createAuth({
   dataDir,
@@ -808,7 +809,7 @@ app.use((req, res, next) => {
 
   res.locals.currentUser = auth.publicUser(req.user);
   res.locals.authEnabled = authEnabled;
-  res.locals.registrationOpen = process.env.ALLOW_REGISTRATION === 'true';
+  res.locals.registrationOpen = registrationEnabled;
   res.locals.currentPath = req.path;
   next();
 });
@@ -1111,7 +1112,7 @@ app.get('/api/session', (req, res) => {
   res.json({
     authEnabled,
     setupRequired: authEnabled && !auth.hasUsers(),
-    registrationOpen: process.env.ALLOW_REGISTRATION === 'true',
+    registrationOpen: registrationEnabled,
     user: publicUserOf(req),
   });
 });
@@ -1489,7 +1490,8 @@ app.get('/logout', (req, res) => {
 
 app.get('/register', (req, res) => {
   if (!authEnabled) return res.redirect('/');
-  if (process.env.ALLOW_REGISTRATION !== 'true') {
+  if (!auth.hasUsers()) return res.redirect('/setup');
+  if (!registrationEnabled) {
     return res.redirect('/login?msg=' + encodeURIComponent('Tự đăng ký đang tắt. Hãy nhờ quản trị viên tạo tài khoản.'));
   }
   servePage(req, res);
@@ -1504,7 +1506,8 @@ function redirectRegisterError(res, message, username = '', displayName = '') {
 
 app.post('/register', (req, res) => {
   if (!authEnabled) return res.redirect('/');
-  if (process.env.ALLOW_REGISTRATION !== 'true') {
+  if (!auth.hasUsers()) return res.redirect('/setup');
+  if (!registrationEnabled) {
     return res.redirect('/login?msg=' + encodeURIComponent('Tự đăng ký đang tắt.'));
   }
   const { username, displayName, password, confirm } = req.body || {};

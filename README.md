@@ -146,7 +146,8 @@ On a fresh data directory the application redirects to `/setup`, where you creat
 
 After setup:
 
-- `/login` signs in an existing account, `/register` is only available when `ALLOW_REGISTRATION=true`
+- `/login` signs in an existing account
+- `/register` lets visitors create a `member` account (enabled by default; set `ALLOW_REGISTRATION=false` to close it)
 - `/account` lets a user change their password and lists the environments they own
 - `/admin` lets an administrator create users, change roles, reset passwords, lock accounts and assign environment owners
 
@@ -510,7 +511,7 @@ HOST=0.0.0.0          # Server host (default: 0.0.0.0)
 PORT=8088             # Server port (default: 8088)
 DATA_DIR=./data       # Local data directory for uploads, text and backups (default: ./data)
 AUTH_ENABLED=true     # Require accounts and access control (default: true)
-ALLOW_REGISTRATION=false # Allow self-service sign-up at /register (default: false)
+ALLOW_REGISTRATION=true  # Allow self-service sign-up at /register (default: true)
 COOKIE_SECURE=false   # Send session cookies with the Secure flag (default: false)
 
 MONGODB_URI=mongodb://127.0.0.1:27017 # MongoDB connection string
