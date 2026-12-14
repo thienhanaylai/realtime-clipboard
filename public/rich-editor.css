@@ -341,3 +341,120 @@ html[data-theme='light'] .rich-editor .ql-editor a {
     font-size: 16px;
   }
 }
+
+
+/* Popular Vietnamese-friendly fonts. */
+.rich-editor .ql-editor .ql-font-noto-sans {
+  font-family: 'Noto Sans', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-source-sans {
+  font-family: 'Source Sans 3', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-work-sans {
+  font-family: 'Work Sans', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-manrope {
+  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-lexend {
+  font-family: 'Lexend', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-jakarta {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-mulish {
+  font-family: 'Mulish', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-raleway {
+  font-family: 'Raleway', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-oswald {
+  font-family: 'Oswald', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-eb-garamond {
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+}
+
+.rich-editor .ql-editor .ql-font-jetbrains-mono {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace;
+}
+
+.main-editor .ql-toolbar.ql-snow .ql-picker.ql-font .ql-picker-options {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="noto-sans"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="noto-sans"]::before {
+  content: 'Noto Sans';
+  font-family: 'Noto Sans', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="source-sans"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="source-sans"]::before {
+  content: 'Source Sans';
+  font-family: 'Source Sans 3', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="work-sans"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="work-sans"]::before {
+  content: 'Work Sans';
+  font-family: 'Work Sans', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="manrope"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="manrope"]::before {
+  content: 'Manrope';
+  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="lexend"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="lexend"]::before {
+  content: 'Lexend';
+  font-family: 'Lexend', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="jakarta"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="jakarta"]::before {
+  content: 'Jakarta';
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="mulish"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="mulish"]::before {
+  content: 'Mulish';
+  font-family: 'Mulish', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="raleway"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="raleway"]::before {
+  content: 'Raleway';
+  font-family: 'Raleway', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="oswald"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="oswald"]::before {
+  content: 'Oswald';
+  font-family: 'Oswald', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="eb-garamond"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="eb-garamond"]::before {
+  content: 'EB Garamond';
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="jetbrains-mono"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="jetbrains-mono"]::before {
+  content: 'JetBrains Mono';
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace;
+}

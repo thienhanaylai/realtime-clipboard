@@ -12,6 +12,17 @@
     'merriweather',
     'playfair',
     'fira-code',
+    'noto-sans',
+    'source-sans',
+    'work-sans',
+    'manrope',
+    'lexend',
+    'jakarta',
+    'mulish',
+    'raleway',
+    'oswald',
+    'eb-garamond',
+    'jetbrains-mono',
     'serif',
     'mono',
   ];
@@ -40,7 +51,7 @@
   function loadClipboard() {
     if (document.querySelector('script[data-clipboard-bundle]')) return;
     var script = document.createElement('script');
-    script.src = '/clipboard.js?v=20261214-3';
+    script.src = '/clipboard.js?v=20261214-4';
     script.async = false;
     script.dataset.clipboardBundle = 'true';
     document.body.appendChild(script);

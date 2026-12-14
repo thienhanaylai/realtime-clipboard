@@ -97,9 +97,13 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Open+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Playfair+Display:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap"
         rel="stylesheet"
       />
-      <link href="/styles.css?v=20261214-3" rel="stylesheet" />
-      <link href="/quill.snow.css?v=20261214-3" rel="stylesheet" />
-      <link href="/rich-editor.css?v=20261214-3" rel="stylesheet" />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;600;700&family=Work+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Mulish:wght@400;600;700&family=Raleway:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=EB+Garamond:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet"
+      />
+      <link href="/styles.css?v=20261214-4" rel="stylesheet" />
+      <link href="/quill.snow.css?v=20261214-4" rel="stylesheet" />
+      <link href="/rich-editor.css?v=20261214-4" rel="stylesheet" />
       <script src="/socket.io/socket.io.js" />
 
       <Nav
@@ -682,7 +686,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         </div>
       </div>
 
-      <Script src="/rich-editor.js?v=20261214-3" strategy="afterInteractive" />
+      <Script src="/rich-editor.js?v=20261214-4" strategy="afterInteractive" />
     </div>
   );
 }
