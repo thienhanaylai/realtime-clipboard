@@ -139,6 +139,118 @@
   font-family: 'Fira Code', Consolas, 'Courier New', monospace;
 }
 
+/* Extra fonts for the editor font picker. */
+.rich-editor .ql-editor .ql-font-inter {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-be-vietnam {
+  font-family: 'Be Vietnam Pro', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-roboto {
+  font-family: 'Roboto', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-open-sans {
+  font-family: 'Open Sans', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-montserrat {
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-nunito {
+  font-family: 'Nunito', 'Inter', system-ui, sans-serif;
+}
+
+.rich-editor .ql-editor .ql-font-lora {
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
+}
+
+.rich-editor .ql-editor .ql-font-merriweather {
+  font-family: 'Merriweather', Georgia, 'Times New Roman', serif;
+}
+
+.rich-editor .ql-editor .ql-font-playfair {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+}
+
+.rich-editor .ql-editor .ql-font-fira-code {
+  font-family: 'Fira Code', Consolas, 'Courier New', monospace;
+}
+
+/* Picker labels and previews for the extra fonts. */
+.ql-snow .ql-picker.ql-font {
+  width: 150px;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="inter"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="inter"]::before {
+  content: 'Inter';
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="be-vietnam"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="be-vietnam"]::before {
+  content: 'Be Vietnam';
+  font-family: 'Be Vietnam Pro', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="roboto"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="roboto"]::before {
+  content: 'Roboto';
+  font-family: 'Roboto', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="open-sans"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="open-sans"]::before {
+  content: 'Open Sans';
+  font-family: 'Open Sans', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="montserrat"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="montserrat"]::before {
+  content: 'Montserrat';
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="nunito"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="nunito"]::before {
+  content: 'Nunito';
+  font-family: 'Nunito', 'Inter', system-ui, sans-serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="lora"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="lora"]::before {
+  content: 'Lora';
+  font-family: 'Lora', Georgia, serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="merriweather"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="merriweather"]::before {
+  content: 'Merriweather';
+  font-family: 'Merriweather', Georgia, serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="playfair"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="playfair"]::before {
+  content: 'Playfair';
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="fira-code"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="fira-code"]::before {
+  content: 'Fira Code';
+  font-family: 'Fira Code', Consolas, monospace;
+}
+
+.ql-snow .ql-picker.ql-font .ql-picker-label[data-value="mono"]::before,
+.ql-snow .ql-picker.ql-font .ql-picker-item[data-value="mono"]::before {
+  content: 'Mono';
+  font-family: 'Fira Code', Consolas, monospace;
+}
+
 .rich-editor .ql-editor blockquote {
   border-left: 3px solid #2b9bff;
   color: #b9d7e8;

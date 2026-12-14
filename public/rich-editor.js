@@ -1,9 +1,24 @@
 (function () {
   'use strict';
 
+  var FONT_WHITELIST = [
+    'inter',
+    'be-vietnam',
+    'roboto',
+    'open-sans',
+    'montserrat',
+    'nunito',
+    'lora',
+    'merriweather',
+    'playfair',
+    'fira-code',
+    'serif',
+    'mono',
+  ];
+
   var TOOLBAR = [
     [{ header: [1, 2, 3, false] }],
-    [{ font: ['sans', 'serif', 'mono'] }],
+    [{ font: [false].concat(FONT_WHITELIST) }],
     [{ size: ['small', false, 'large', 'huge'] }],
     ['bold', 'italic', 'underline', 'strike'],
     [{ color: [] }, { background: [] }],
@@ -25,7 +40,7 @@
   function loadClipboard() {
     if (document.querySelector('script[data-clipboard-bundle]')) return;
     var script = document.createElement('script');
-    script.src = '/clipboard.js?v=20261214-1';
+    script.src = '/clipboard.js?v=20261214-3';
     script.async = false;
     script.dataset.clipboardBundle = 'true';
     document.body.appendChild(script);
@@ -39,6 +54,15 @@
     }
 
     var canEdit = host.getAttribute('data-can-edit') !== 'false';
+
+    // Quill only allows the fonts in the format whitelist. Register the
+    // extended list so the toolbar choices actually apply to the selection.
+    var Font = window.Quill.import('formats/font');
+    if (Font) {
+      Font.whitelist = FONT_WHITELIST;
+      window.Quill.register(Font, true);
+    }
+
     var quill = new window.Quill(host, {
       theme: 'snow',
       readOnly: !canEdit,
