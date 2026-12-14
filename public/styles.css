@@ -4933,3 +4933,35 @@ html[data-theme="light"] .editor-header .editor-connection-status.offline .statu
     overflow: visible;
   }
 }
+
+/* Workspace header controls: scaled buttons need larger gaps so their
+   visual edges do not touch or overlap. */
+@media (min-width: 769px) {
+  .clipboard-with-header .app-header .ml-auto {
+    gap: 18px;
+  }
+
+  .clipboard-with-header .header-actions {
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .clipboard-with-header .app-header .ml-auto {
+    gap: 22px;
+  }
+
+  .clipboard-with-header .header-actions {
+    gap: 20px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .clipboard-with-header .app-header .ml-auto {
+    gap: 28px;
+  }
+
+  .clipboard-with-header .header-actions {
+    gap: 32px;
+  }
+}
