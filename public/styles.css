@@ -3338,17 +3338,20 @@ body.sidebar-collapsed .sidebar-toggle:hover {
   }
 }
 
-/* Sidebar width, drag handle and clearer collapse control */
+/* Sidebar width: fixed at 20% of the viewport, no drag handle */
 @media (min-width: 769px) {
   .sidebar {
-    width: var(--sidebar-initial-width, 15%);
-    min-width: 240px;
-    max-width: 78%;
+    flex: 0 0 auto;
+    width: 20%;
+    min-width: 20%;
+    max-width: 20%;
     padding: 20px 18px;
   }
 }
 
+/* The divider is no longer draggable. */
 .resizer {
+  display: none !important;
   width: 16px;
   right: -8px;
   background: transparent;

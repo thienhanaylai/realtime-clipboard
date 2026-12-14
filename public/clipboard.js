@@ -4,7 +4,6 @@
     const dropZone = document.getElementById("drop-zone");
     const fileInput = document.getElementById("file-input");
     const uploadForm = document.getElementById("upload-form");
-    const resizer = document.querySelector(".resizer");
     const sidebar = document.querySelector(".sidebar");
     const progressContainer = document.getElementById("inline-progress-container");
     const progressText = document.getElementById("progress-text");
@@ -2601,8 +2600,9 @@
     }
 
     // Sidebar Collapse & Toggle System functions
+    // The desktop sidebar has a fixed width, so there is no saved width to restore.
     function defaultSidebarWidth() {
-      return `${Math.max(240, Math.round(window.innerWidth * 0.15))}px`;
+      return '20%';
     }
 
     function syncSidebarWidthVar() {
@@ -2630,13 +2630,9 @@
         document.body.classList.remove('sidebar-collapsed');
         localStorage.setItem('sidebarCollapsed', 'false');
 
-        if (isMobileLayout()) {
-          sidebar.style.width = '';
-          sidebar.style.minWidth = '';
-        } else {
-          const lastWidth = sidebar.getAttribute('data-last-width') || defaultSidebarWidth();
-          sidebar.style.width = lastWidth;
-        }
+        // Clear inline sizes so the CSS-fixed 20% width applies again.
+        sidebar.style.width = '';
+        sidebar.style.minWidth = '';
 
         // Update icon immediately
         const icon = document.getElementById('sidebar-toggle-icon');
@@ -2679,26 +2675,22 @@
 
     function initializeSidebarState() {
       const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-      const savedWidth = localStorage.getItem('sidebarWidth');
 
       if (isCollapsed) {
         document.body.classList.add('sidebar-collapsed');
         sidebar.style.width = '0px';
         sidebar.style.minWidth = '0px';
-        sidebar.setAttribute('data-last-width', savedWidth || defaultSidebarWidth());
+        sidebar.setAttribute('data-last-width', defaultSidebarWidth());
         const icon = document.getElementById('sidebar-toggle-icon');
         if (icon) {
           icon.className = isMobileLayout() ? 'fas fa-chevron-up' : 'fas fa-chevron-right';
         }
       } else {
         document.body.classList.remove('sidebar-collapsed');
-        if (isMobileLayout()) {
-          sidebar.style.width = '';
-          sidebar.style.minWidth = '';
-        } else {
-          sidebar.style.width = savedWidth || '';
-        }
-        sidebar.setAttribute('data-last-width', savedWidth || defaultSidebarWidth());
+        // Ignore any width saved by older versions; the sidebar is now fixed.
+        sidebar.style.width = '';
+        sidebar.style.minWidth = '';
+        sidebar.setAttribute('data-last-width', defaultSidebarWidth());
         const icon = document.getElementById('sidebar-toggle-icon');
         if (icon) {
           icon.className = isMobileLayout() ? 'fas fa-chevron-down' : 'fas fa-chevron-left';
@@ -2707,11 +2699,7 @@
       syncSidebarWidthVar();
     }
 
-    // Enhanced resizer with better performance for VNC and touch support for mobile
-    let isResizing = false;
     let previousLayoutWasMobile = isMobileLayout();
-    let resizeStartWidth = 0;
-    let lastResizeX = 0;
 
     // Helper function to check if we're on mobile
     function isMobileLayout() {
@@ -2769,138 +2757,7 @@
       }, 100);
     });
 
-    // Mouse events for desktop (horizontal resize)
-    resizer.addEventListener("mousedown", function (e) {
-      e.preventDefault();
-      isResizing = true;
-      resizeStartWidth = sidebar.getBoundingClientRect().width;
-      lastResizeX = e.clientX;
-
-      if (isMobileLayout()) {
-        // On mobile layout, use vertical resize with mouse
-        document.addEventListener("mousemove", resizeMobileVertical);
-        document.addEventListener("mouseup", stopResizeMobile);
-        document.body.style.cursor = 'ns-resize';
-      } else {
-        // On desktop layout, use horizontal resize
-        document.addEventListener("mousemove", resize);
-        document.addEventListener("mouseup", stopResize);
-        document.body.style.cursor = 'ew-resize';
-      }
-
-      document.body.style.userSelect = 'none';
-    });
-
-    // Touch events for mobile (vertical resize)
-    resizer.addEventListener("touchstart", function (e) {
-      e.preventDefault();
-      isResizing = true;
-      document.addEventListener("touchmove", resizeTouch, { passive: false });
-      document.addEventListener("touchend", stopResizeTouch);
-      document.body.style.userSelect = 'none';
-    });
-
-    // Desktop horizontal resize
-    function resize(e) {
-      if (!isResizing) return;
-      lastResizeX = e.clientX;
-
-      const minWidth = 240;
-      const maxWidth = Math.min(1400, window.innerWidth * 0.78);
-      const newWidth = Math.max(minWidth, Math.min(maxWidth, e.clientX));
-      sidebar.style.width = newWidth + "px";
-      syncSidebarWidthVar();
-    }
-
-    // Mobile vertical resize with mouse
-    function resizeMobileVertical(e) {
-      if (!isResizing) return;
-
-      const minHeight = window.innerHeight * 0.15;
-      const maxHeight = window.innerHeight * 0.85;
-      const mouseY = e.clientY;
-      const newHeight = Math.max(minHeight, Math.min(maxHeight, window.innerHeight - mouseY));
-
-      sidebar.style.height = newHeight + "px";
-      sidebar.style.maxHeight = newHeight + "px";
-      sidebar.style.minHeight = newHeight + "px";
-
-      const contentArea = document.querySelector('.content-area');
-      if (contentArea) {
-        const contentHeight = window.innerHeight - newHeight;
-        contentArea.style.height = contentHeight + "px";
-        contentArea.style.maxHeight = contentHeight + "px";
-        contentArea.style.minHeight = contentHeight + "px";
-      }
-    }
-
-    function resizeTouch(e) {
-      if (!isResizing) return;
-      e.preventDefault();
-
-      const touch = e.touches[0];
-      const minHeight = window.innerHeight * 0.15; // Minimum 15% of viewport height
-      const maxHeight = window.innerHeight * 0.85; // Maximum 85% of viewport height
-
-      // Calculate height from the touch position
-      // Since sidebar is at the bottom, we need to calculate from bottom to touch point
-      const touchY = touch.clientY;
-      const newHeight = Math.max(minHeight, Math.min(maxHeight, window.innerHeight - touchY));
-
-      sidebar.style.height = newHeight + "px";
-      sidebar.style.maxHeight = newHeight + "px";
-      sidebar.style.minHeight = newHeight + "px";
-
-      // Update content area height accordingly
-      const contentArea = document.querySelector('.content-area');
-      if (contentArea) {
-        const contentHeight = window.innerHeight - newHeight;
-        contentArea.style.height = contentHeight + "px";
-        contentArea.style.maxHeight = contentHeight + "px";
-        contentArea.style.minHeight = contentHeight + "px";
-      }
-    }
-
-    function stopResize() {
-      isResizing = false;
-      document.removeEventListener("mousemove", resize);
-      document.removeEventListener("mouseup", stopResize);
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-
-      // Dragging the divider far to the left collapses it into the icon rail.
-      if (!isMobileLayout() && lastResizeX <= 200 && resizeStartWidth > 0) {
-        const restoreWidth = Math.round(resizeStartWidth);
-        const restoreValue = `${restoreWidth}px`;
-        toggleSidebar();
-        sidebar.setAttribute('data-last-width', restoreValue);
-        localStorage.setItem('sidebarWidth', restoreValue);
-        return;
-      }
-
-      // Save final width to localStorage
-      const finalWidth = sidebar.style.width;
-      if (finalWidth && finalWidth !== '0px') {
-        localStorage.setItem('sidebarWidth', finalWidth);
-        sidebar.setAttribute('data-last-width', finalWidth);
-      }
-      syncSidebarWidthVar();
-    }
-
-    function stopResizeMobile() {
-      isResizing = false;
-      document.removeEventListener("mousemove", resizeMobileVertical);
-      document.removeEventListener("mouseup", stopResizeMobile);
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-    }
-
-    function stopResizeTouch() {
-      isResizing = false;
-      document.removeEventListener("touchmove", resizeTouch);
-      document.removeEventListener("touchend", stopResizeTouch);
-      document.body.style.userSelect = '';
-    }
+    // The sidebar divider is no longer draggable: its width is fixed by CSS.
 
     // Clipboard paste functionality for images
     document.addEventListener('paste', async function (e) {
