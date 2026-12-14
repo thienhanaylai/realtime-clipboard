@@ -70,7 +70,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
               <a
                 href="/"
                 aria-current={currentPath === '/' ? 'page' : undefined}
-                className={`hidden h-8 items-center rounded-lg border px-2.5 text-xs font-semibold transition lg:inline-flex ${
+                className={`hidden h-9 items-center rounded-lg border px-2.5 text-xs font-semibold transition lg:inline-flex ${
                   currentPath === '/'
                     ? 'border-blue-500/40 bg-blue-500/15 text-blue-100'
                     : 'border-slate-700/80 bg-slate-900/60 text-slate-200 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
@@ -81,7 +81,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
               <Link
                 href="/links"
                 aria-current={currentPath.startsWith('/links') ? 'page' : undefined}
-                className={`hidden h-8 items-center rounded-lg border px-2.5 text-xs font-semibold transition lg:inline-flex ${
+                className={`hidden h-9 items-center rounded-lg border px-2.5 text-xs font-semibold transition lg:inline-flex ${
                   currentPath.startsWith('/links')
                     ? 'border-blue-500/40 bg-blue-500/15 text-blue-100'
                     : 'border-slate-700/80 bg-slate-900/60 text-slate-200 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
@@ -93,7 +93,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
                 <Link
                   href="/admin"
                   aria-current={currentPath.startsWith('/admin') ? 'page' : undefined}
-                  className={`hidden h-8 items-center rounded-lg border px-2.5 text-xs font-semibold transition lg:inline-flex ${
+                  className={`hidden h-9 items-center rounded-lg border px-2.5 text-xs font-semibold transition lg:inline-flex ${
                     currentPath.startsWith('/admin')
                       ? 'border-blue-500/40 bg-blue-500/15 text-blue-100'
                       : 'border-slate-700/80 bg-slate-900/60 text-slate-200 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
@@ -104,7 +104,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
               )}
               <Link
                 href="/account"
-                className="flex h-8 max-w-[180px] items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/60 px-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
+                className="flex h-9 max-w-[180px] items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/60 px-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
                 title={user.displayName || user.username}
               >
                 <span className="grid h-5 w-5 place-items-center rounded-full bg-slate-700 text-[10px] font-bold uppercase text-slate-100">
@@ -115,7 +115,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
               <form action="/logout" method="post">
                 <button
                   type="submit"
-                  className="inline-flex h-8 items-center rounded-lg border border-slate-700 bg-slate-900/60 px-2.5 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
+                  className="inline-flex h-9 items-center rounded-lg border border-slate-700 bg-slate-900/60 px-2.5 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
                 >
                   Đăng xuất
                 </button>
@@ -124,7 +124,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
           ) : (
             <Link
               href="/login"
-              className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-500"
+              className="inline-flex h-9 items-center rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white transition hover:bg-blue-500"
             >
               Đăng nhập
             </Link>

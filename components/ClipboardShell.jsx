@@ -101,9 +101,9 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;600;700&family=Work+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Mulish:wght@400;600;700&family=Raleway:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=EB+Garamond:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
         rel="stylesheet"
       />
-      <link href="/styles.css?v=20261214-6" rel="stylesheet" />
-      <link href="/quill.snow.css?v=20261214-6" rel="stylesheet" />
-      <link href="/rich-editor.css?v=20261214-6" rel="stylesheet" />
+      <link href="/styles.css?v=20261214-7" rel="stylesheet" />
+      <link href="/quill.snow.css?v=20261214-7" rel="stylesheet" />
+      <link href="/rich-editor.css?v=20261214-7" rel="stylesheet" />
       <script src="/socket.io/socket.io.js" />
 
       <Nav
@@ -684,7 +684,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         </div>
       </div>
 
-      <Script src="/rich-editor.js?v=20261214-6" strategy="afterInteractive" />
+      <Script src="/rich-editor.js?v=20261214-7" strategy="afterInteractive" />
     </div>
   );
 }

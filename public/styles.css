@@ -4937,34 +4937,33 @@ html[data-theme="light"] .editor-header .editor-connection-status.offline .statu
   }
 }
 
-/* Workspace header controls: scaled buttons need larger gaps so their
-   visual edges do not touch or overlap. */
+/* Workspace header: one control height and tighter spacing. The global
+   header scale is dropped here so neighbouring buttons sit close without
+   their painted edges overlapping. */
 @media (min-width: 769px) {
+  .clipboard-with-header .app-header a:not(.nav-brand),
+  .clipboard-with-header .app-header button {
+    transform: none;
+  }
+
+  .clipboard-with-header .app-header .theme-switch {
+    --switch-inset: 4px;
+    --switch-thumb: 28px;
+    --switch-travel: 28px;
+    width: 64px;
+    height: 2.25rem;
+  }
+
+  .clipboard-with-header .app-header .theme-switch-thumb svg {
+    width: 14px;
+    height: 14px;
+  }
+
   .clipboard-with-header .app-header .ml-auto {
-    gap: 18px;
+    gap: 12px;
   }
 
   .clipboard-with-header .header-actions {
-    gap: 16px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .clipboard-with-header .app-header .ml-auto {
-    gap: 22px;
-  }
-
-  .clipboard-with-header .header-actions {
-    gap: 20px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .clipboard-with-header .app-header .ml-auto {
-    gap: 28px;
-  }
-
-  .clipboard-with-header .header-actions {
-    gap: 32px;
+    gap: 8px;
   }
 }
