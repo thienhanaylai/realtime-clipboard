@@ -62,7 +62,7 @@ export default function Nav({ user, currentPath = '', workspace = null, actions 
           </div>
         )}
 
-        <div className="ml-auto flex min-w-0 items-center gap-2 text-sm">
+        <div className="ml-auto flex min-w-0 items-center gap-2 text-sm lg:gap-5 xl:gap-6">
           <ThemeToggle />
           {actions}
           {user ? (
