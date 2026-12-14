@@ -171,27 +171,6 @@ export default function ShareDialog({
                     </p>
                   )}
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <a
-                    href={createdUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
-                  >
-                    Mở thử
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreatedUrl('');
-                      setSlug('');
-                      setError('');
-                    }}
-                    className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
-                  >
-                    Tạo liên kết khác
-                  </button>
-                </div>
               </div>
             ) : (
               <form onSubmit={submit} className="mt-4 space-y-4">

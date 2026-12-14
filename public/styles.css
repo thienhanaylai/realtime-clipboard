@@ -3341,8 +3341,8 @@ body.sidebar-collapsed .sidebar-toggle:hover {
 /* Sidebar width, drag handle and clearer collapse control */
 @media (min-width: 769px) {
   .sidebar {
-    width: var(--sidebar-initial-width, 30%);
-    min-width: 320px;
+    width: var(--sidebar-initial-width, 15%);
+    min-width: 240px;
     max-width: 78%;
     padding: 20px 18px;
   }
@@ -3501,7 +3501,7 @@ body.sidebar-collapsed .sidebar-toggle:hover {
 /* Full-width bottom toggle without hover glow */
 @media (min-width: 769px) {
   .sidebar-toggle {
-    width: calc(var(--sidebar-current-width, 30vw) - 36px);
+    width: calc(var(--sidebar-current-width, 15vw) - 36px);
     min-width: 120px;
     height: 42px;
     border-radius: 12px;

@@ -1,7 +1,6 @@
 (function () {
   'use strict';
 
-  var PLACEHOLDER = 'Nhập nội dung cần chia sẻ...';
   var TOOLBAR = [
     [{ header: [1, 2, 3, false] }],
     [{ font: ['sans', 'serif', 'mono'] }],
@@ -26,7 +25,7 @@
   function loadClipboard() {
     if (document.querySelector('script[data-clipboard-bundle]')) return;
     var script = document.createElement('script');
-    script.src = '/clipboard.js';
+    script.src = '/clipboard.js?v=20261214-1';
     script.async = false;
     script.dataset.clipboardBundle = 'true';
     document.body.appendChild(script);
@@ -42,7 +41,6 @@
     var canEdit = host.getAttribute('data-can-edit') !== 'false';
     var quill = new window.Quill(host, {
       theme: 'snow',
-      placeholder: host.getAttribute('data-placeholder') || PLACEHOLDER,
       readOnly: !canEdit,
       modules: { toolbar: TOOLBAR },
     });

@@ -2602,7 +2602,7 @@
 
     // Sidebar Collapse & Toggle System functions
     function defaultSidebarWidth() {
-      return `${Math.max(320, Math.round(window.innerWidth * 0.3))}px`;
+      return `${Math.max(240, Math.round(window.innerWidth * 0.15))}px`;
     }
 
     function syncSidebarWidthVar() {
@@ -2805,7 +2805,7 @@
       if (!isResizing) return;
       lastResizeX = e.clientX;
 
-      const minWidth = 260;
+      const minWidth = 240;
       const maxWidth = Math.min(1400, window.innerWidth * 0.78);
       const newWidth = Math.max(minWidth, Math.min(maxWidth, e.clientX));
       sidebar.style.width = newWidth + "px";
