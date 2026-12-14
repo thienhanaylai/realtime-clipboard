@@ -324,7 +324,7 @@ export default async function AdminPage() {
             <Field label="Tên hiển thị" htmlFor="new-displayName">
               <input id="new-displayName" name="displayName" className={inputClass} autoComplete="off" />
             </Field>
-            <Field label="Email" htmlFor="new-email" hint="Dùng để nhận mã đặt lại mật khẩu.">
+            <Field label="Email" htmlFor="new-email">
               <input
                 id="new-email"
                 name="email"
