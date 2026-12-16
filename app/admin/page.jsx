@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { apiJson } from '@/lib/api';
 import Shell, { Alert, Card, Field, inputClass, buttonClass } from '@/components/Shell';
 import { RoleBadge } from '@/components/Nav';
+import { AdminTabs, AdminPanel } from '@/components/AdminTabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -203,11 +204,13 @@ export default async function AdminPage({ searchParams }) {
       : `${uptimeMinutes} phút`;
 
   const sections = [
-    { href: '#users', label: 'Người dùng', count: users.length },
-    { href: '#shares', label: 'Liên kết', count: shares.length },
-    { href: '#environments', label: 'Môi trường', count: environments.length },
-    { href: '#storage', label: 'Lưu trữ' },
-    { href: '#upload', label: 'Tải tệp' },
+    { id: 'overview', label: 'Tổng quan' },
+    { id: 'users', label: 'Người dùng', count: users.length },
+    { id: 'shares', label: 'Liên kết', count: shares.length },
+    { id: 'environments', label: 'Môi trường', count: environments.length },
+    { id: 'upload', label: 'Tải tệp' },
+    { id: 'storage', label: 'Lưu trữ' },
+    { id: 'system', label: 'Hệ thống' },
   ];
 
   return (
@@ -242,6 +245,8 @@ export default async function AdminPage({ searchParams }) {
         <Alert tone="success">{query?.ok || ok}</Alert>
         <Alert tone="error">{query?.err || error}</Alert>
 
+        <AdminTabs sections={sections}>
+        <AdminPanel id="overview">
         <section aria-label="Tổng quan">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <Stat
@@ -281,27 +286,8 @@ export default async function AdminPage({ searchParams }) {
             />
           </div>
         </section>
-
-        <nav
-          aria-label="Mục quản trị"
-          className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/40 p-1.5"
-        >
-          {sections.map((section) => (
-            <a
-              key={section.href}
-              href={section.href}
-              className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
-            >
-              {section.label}
-              {section.count != null ? (
-                <span className="rounded-full bg-slate-800 px-1.5 text-[10px] tabular-nums text-slate-400">
-                  {section.count}
-                </span>
-              ) : null}
-            </a>
-          ))}
-        </nav>
-
+        </AdminPanel>
+        <AdminPanel id="users">
         <Card
           id="new-user"
           title="Thêm người dùng"
@@ -527,6 +513,8 @@ export default async function AdminPage({ searchParams }) {
           )}
         </Card>
 
+        </AdminPanel>
+        <AdminPanel id="shares">
         <Card
           id="shares"
           title={`Liên kết chia sẻ (${shares.length})`}
@@ -620,6 +608,8 @@ export default async function AdminPage({ searchParams }) {
           )}
         </Card>
 
+        </AdminPanel>
+        <AdminPanel id="environments">
         <Card
           id="environments"
           title={`Môi trường (${environments.length})`}
@@ -689,6 +679,8 @@ export default async function AdminPage({ searchParams }) {
           )}
         </Card>
 
+        </AdminPanel>
+        <AdminPanel id="upload">
         <div id="upload" className="scroll-mt-24">
           <Card title="Cấu hình tải tệp" description="Áp dụng cho mọi môi trường, cả lưu trữ trên máy chủ và S3.">
             <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-blue-500/20 bg-blue-500/5 p-3 text-sm">
@@ -734,6 +726,8 @@ export default async function AdminPage({ searchParams }) {
           </Card>
         </div>
 
+        </AdminPanel>
+        <AdminPanel id="storage">
         <div id="storage" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
           <Card
             title="Cấu hình cơ sở dữ liệu"
@@ -819,6 +813,8 @@ S3_FORCE_PATH_STYLE=false`}</code>
           </Card>
         </div>
 
+        </AdminPanel>
+        <AdminPanel id="system">
         <Card
           title="Email đặt lại mật khẩu"
           description="Resend hoặc SMTP dùng để gửi mã OTP. Cấu hình trong .env trước khi chạy docker compose."
@@ -901,6 +897,8 @@ SMTP_FROM=`}</code>
             chạy <code className="text-slate-400">docker compose</code>. Không chia sẻ tệp này ra ngoài.
           </p>
         </Card>
+        </AdminPanel>
+        </AdminTabs>
       </div>
     </Shell>
   );
