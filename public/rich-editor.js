@@ -51,7 +51,7 @@
   function loadClipboard() {
     if (document.querySelector('script[data-clipboard-bundle]')) return;
     var script = document.createElement('script');
-    script.src = '/clipboard.js?v=20261216-2';
+    script.src = '/clipboard.js?v=20261216-3';
     script.async = false;
     script.dataset.clipboardBundle = 'true';
     document.body.appendChild(script);

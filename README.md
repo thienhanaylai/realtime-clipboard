@@ -150,7 +150,7 @@ npm start
 
 ### Quét tệp trước khi lưu
 
-Tệp mới được ghi tạm và quét trước khi công bố hoặc gửi sang S3. Giới hạn mỗi tệp là 50 MiB cho khách và 256 MiB cho tài khoản. Xem danh sách định dạng trong `lib/upload-policy.js`.
+Tệp mới được ghi tạm và quét trước khi công bố hoặc gửi sang S3. Tại **Quản trị → Tải tệp**, quản trị viên có thể chọn định dạng được phép, giới hạn mỗi tệp cho khách (1–50 MiB) và tài khoản (1–256 MiB), cùng số tệp mỗi lần chọn (1–20). Cấu hình lưu trong `DATA_DIR/upload-policy.json`, áp dụng ngay trên máy chủ. Tải lại trang workspace để cập nhật giới hạn hiển thị. Khôi phục mặc định dùng các giới hạn cao nhất và toàn bộ định dạng hỗ trợ trong `lib/upload-policy.js`.
 
 Docker Compose chạy ClamAV nội bộ. Trong lần tải cơ sở dữ liệu đầu tiên hoặc khi máy quét không phản hồi, tải lên có thể trả HTTP 503; thử lại khi máy quét sẵn sàng. Linux chạy ngoài Docker cần clamd hỗ trợ INSTREAM (`CLAMAV_HOST`, `CLAMAV_PORT`, mặc định `127.0.0.1:3310`); xem `clamd.conf` để cấu hình giới hạn. Windows mặc định dùng Microsoft Defender. Không công khai cổng clamd ra Internet.
 

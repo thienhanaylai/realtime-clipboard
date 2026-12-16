@@ -8,6 +8,7 @@ const inputClass =
   'mt-1 w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2.5 text-base text-slate-100 outline-none transition focus:border-blue-500 sm:text-sm';
 
 export default function ShareDialog({
+  guestMB = 50,
   environmentPath = '',
   canEdit = false,
   canManage = false,
@@ -162,8 +163,7 @@ export default function ShareDialog({
                   )}
                   {createdUpload && (
                     <p className="mt-2 text-[11px] text-emerald-200/80">
-                      Người nhận có thể xem và tải tệp lên. Khách chưa đăng nhập chỉ tải được tệp dưới
-                      50MB.
+                      Người nhận có thể xem và tải tệp lên. Khách được tải tối đa {guestMB} MiB mỗi tệp.
                     </p>
                   )}
                 </div>
@@ -238,7 +238,7 @@ export default function ShareDialog({
                     <span>
                       Cho phép người nhận tải tệp lên
                       <span className="mt-0.5 block text-[11px] text-slate-500">
-                        Khách chưa đăng nhập chỉ tải được tệp dưới 50MB.
+                        Khách được tải tối đa {guestMB} MiB mỗi tệp.
                       </span>
                     </span>
                   </label>

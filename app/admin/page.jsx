@@ -165,7 +165,8 @@ function shareStatus(share) {
   return { label: 'Hoạt động', tone: 'bg-emerald-500/15 text-emerald-300', dot: 'bg-emerald-400' };
 }
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }) {
+  const query = await searchParams;
   const data = await apiJson('/api/admin', null);
 
   if (!data) {
@@ -206,6 +207,7 @@ export default async function AdminPage() {
     { href: '#shares', label: 'Liên kết', count: shares.length },
     { href: '#environments', label: 'Môi trường', count: environments.length },
     { href: '#storage', label: 'Lưu trữ' },
+    { href: '#upload', label: 'Tải tệp' },
   ];
 
   return (
@@ -237,8 +239,8 @@ export default async function AdminPage() {
           </a>
         </header>
 
-        <Alert tone="success">{ok}</Alert>
-        <Alert tone="error">{error}</Alert>
+        <Alert tone="success">{query?.ok || ok}</Alert>
+        <Alert tone="error">{query?.err || error}</Alert>
 
         <section aria-label="Tổng quan">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
@@ -686,6 +688,45 @@ export default async function AdminPage() {
             </div>
           )}
         </Card>
+
+        <div id="upload" className="scroll-mt-24">
+          <Card title="Cấu hình tải tệp" description="Áp dụng cho mọi môi trường, cả lưu trữ trên máy chủ và S3.">
+            <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-blue-500/20 bg-blue-500/5 p-3 text-sm">
+              <strong className="text-blue-300">{data.upload.scanner.name}</strong>
+              <span>{data.upload.scanner.message}</span>
+              <span className="text-xs text-slate-400 sm:ml-auto">Bắt buộc quét trước khi lưu</span>
+            </div>
+            <form method="post" action="/admin/upload-policy" className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[
+                  ['guestMB', 'Khách · MiB/tệp', 50],
+                  ['memberMB', 'Tài khoản · MiB/tệp', 256],
+                  ['maxFiles', 'Số tệp mỗi lần tải', 20],
+                ].map(([key, label, max]) => (
+                  <Field key={key} label={label} htmlFor={key}>
+                    <input className={inputClass} required type="number" id={key} name={key} min={1} max={max} defaultValue={data.upload[key]} />
+                    <span className="text-xs text-slate-400">Từ 1 đến {max}</span>
+                  </Field>
+                ))}
+              </div>
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">Định dạng được phép</legend>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
+                  {data.upload.formats.map(ext => (
+                    <label key={ext} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-700 p-2 text-xs has-[:checked]:border-blue-500/40 has-[:checked]:bg-blue-500/10">
+                      <input className="accent-blue-500" type="checkbox" name={`ext_${ext}`} defaultChecked={data.upload.extensions.includes(ext)} />.{ext}
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-slate-400">Chọn ít nhất một định dạng. Tệp thực thi như .exe không được hỗ trợ.</p>
+              </fieldset>
+              <div className="flex flex-wrap items-center gap-3">
+                <button className={buttonClass} type="submit">Lưu cấu hình</button>
+                <button className={compactButton} type="submit" name="reset" value="yes" formNoValidate>Khôi phục mặc định</button>
+              </div>
+            </form>
+          </Card>
+        </div>
 
         <div id="storage" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
           <Card

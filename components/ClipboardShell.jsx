@@ -14,6 +14,9 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
     canEdit = false,
     canUpload = false,
     authenticated = false,
+    uploadMB = 50,
+    maxFiles = 20,
+    guestMB = 50,
     shareToken = null,
     canManage = false,
     isAdmin = false,
@@ -51,6 +54,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
   const headerActions = (
     <div className="header-actions items-center gap-1.5">
       <ShareDialog
+        guestMB={guestMB}
         environmentPath={environmentPath}
         canEdit={canEdit}
         canManage={canManage}
@@ -87,6 +91,8 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
       data-can-edit={canEdit ? 'true' : 'false'}
       data-can-upload={canPushFiles ? 'true' : 'false'}
       data-authenticated={authenticated ? 'true' : 'false'}
+      data-upload-mb={uploadMB}
+      data-max-files={maxFiles}
       data-share-token={shareToken || ''}
     >
       <link
@@ -142,6 +148,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
                     </div>
                     <div className="mobile-account-actions">
                       <ShareDialog
+                        guestMB={guestMB}
                         environmentPath={environmentPath}
                         canEdit={canEdit}
                         canManage={canManage}
@@ -171,6 +178,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
                 ) : (
                   <div className="mobile-account-actions">
                     <ShareDialog
+                      guestMB={guestMB}
                       environmentPath={environmentPath}
                       canEdit={canEdit}
                       canManage={canManage}
@@ -234,7 +242,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
                     <div className="upload-text">Kéo thả tệp vào đây hoặc bấm để chọn</div>
                     <div className="upload-subtext">
                       Tự động tải lên • Nhiều tệp cùng lúc
-                      {!authenticated && ' • Tối đa 50MB mỗi tệp khi chưa đăng nhập'}
+                      {` • Tối đa ${uploadMB} MiB/tệp`}
                     </div>
                     <input id="file-input" type="file" name="files" multiple style={{ display: 'none' }} />
                   </div>
@@ -671,7 +679,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         </div>
       </div>
 
-      <Script src="/rich-editor.js?v=20261216-2" strategy="afterInteractive" />
+      <Script src="/rich-editor.js?v=20261216-3" strategy="afterInteractive" />
     </div>
   );
 }

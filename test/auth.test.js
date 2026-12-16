@@ -288,7 +288,7 @@ describe('Authentication, roles and share links', function () {
       json: { fileName: 'big.bin', fileSize: 51 * 1024 * 1024, totalChunks: 2 },
     });
     expect(tooBig.status).to.equal(413);
-    expect(JSON.parse(tooBig.text).error).to.contain('50MB');
+    expect(JSON.parse(tooBig.text).error).to.contain('50 MiB');
 
     // Upload permission never implies permission to edit the shared text.
     const text = await request('POST', '/upload-env', { jar: jars.uploadGuest, body: 'hello' });
@@ -471,6 +471,34 @@ describe('Authentication, roles and share links', function () {
     expect(member.status).to.equal(403);
   });
 
+  it('only lets admins set upload limits and applies the saved formats immediately', async () => {
+    const save = (body, jar = jars.admin) => request('POST', '/admin/upload-policy', { jar, body });
+    const init = (fileName, fileSize) => request('POST', '/demo/upload/initiate', {
+      jar: jars.admin, html: false, json: { fileName, fileSize, totalChunks: 1 },
+    });
+    const fields = 'guestMB=1&memberMB=2&maxFiles=3&ext_txt=on';
+    expect((await save(fields, jars.bob)).status).to.equal(403);
+    expect((await save('guestMB=1&memberMB=2&maxFiles=3')).location).to.include('?err=');
+    expect((await save(fields)).location).to.include('?ok=');
+    try {
+      const config = JSON.parse((await request('GET', '/api/admin', { jar: jars.admin, html: false })).text).upload;
+      expect(config.extensions).to.deep.equal(['txt']);
+      expect(config.maxFiles).to.equal(3);
+      expect(fs.existsSync(path.join(dataDir, 'upload-policy.json'))).to.equal(true);
+      expect((await init('notes.pdf', 100)).status).to.equal(415);
+      const oversized = await init('notes.txt', 2097153);
+      expect(oversized.status).to.equal(413);
+      expect(JSON.parse(oversized.text).error).to.include('2 MiB');
+      expect((await init('notes.txt', 2097152)).status).to.equal(200);
+    } finally {
+      await save('reset=yes');
+    }
+    expect((await init('notes.pdf', 100)).status).to.equal(200);
+    const unsupported = await init('sample.exe', 142793600);
+    expect(unsupported.status).to.equal(415);
+    expect(JSON.parse(unsupported.text).error).to.include('.exe');
+  });
+
   it('revokes the share link and the guest loses access', async () => {
     const page = await request('GET', '/demo/access', { jar: jars.admin });
     const links = await request('GET', '/api/links', { jar: jars.admin, html: false });
@@ -549,7 +577,7 @@ describe('Authentication, roles and share links', function () {
       json: { fileName: 'big.bin', fileSize: 51 * 1024 * 1024, totalChunks: 2 },
     });
     expect(tooBig.status).to.equal(413);
-    expect(JSON.parse(tooBig.text).error).to.contain('50MB');
+    expect(JSON.parse(tooBig.text).error).to.contain('50 MiB');
   });
 
   it('restores a guest workspace from the token kept on the device', async () => {

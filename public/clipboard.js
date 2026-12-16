@@ -491,8 +491,23 @@
     const root = document.getElementById('clipboard-root');
     const CAN_EDIT = root?.dataset.canEdit === 'true';
     const CAN_UPLOAD = root?.dataset.canUpload === 'true';
-    const IS_AUTHENTICATED = root?.dataset.authenticated === 'true';
-    const GUEST_UPLOAD_LIMIT = 50 * 1024 * 1024; // 50MB for visitors without an account
+    const uploadMB = Number(root?.dataset.uploadMb || 50);
+    const maxFiles = Number(root?.dataset.maxFiles || 20);
+    function uploadMessage(status, body) {
+      try {
+        const { error } = JSON.parse(body);
+        if (typeof error === 'string' && /[^\x00-\x7f]/.test(error)) return error;
+      } catch { /* A proxy may respond with HTML. */ }
+      return ({
+        400: 'Thông tin tải tệp không hợp lệ. Vui lòng chọn lại tệp.',
+        403: 'Bạn không có quyền tải tệp lên.',
+        404: 'Phiên tải tệp không còn hiệu lực. Hãy tải lại.',
+        413: 'Dung lượng tải lên vượt quá giới hạn của máy chủ.',
+        415: 'Định dạng tệp không được hỗ trợ.',
+        422: 'Tệp bị trình quét virus từ chối.',
+        503: 'Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại sau.',
+      })[status] || `Máy chủ không thể nhận tệp (HTTP ${status}).`;
+    }
     const SHARE_TOKEN = root?.dataset.shareToken || '';
     function shareHeaders(extra = {}) {
       return SHARE_TOKEN ? { ...extra, 'X-Share-Token': SHARE_TOKEN } : extra;
@@ -2223,16 +2238,9 @@
         showNotification('Chế độ chỉ xem: bạn không thể tải tệp lên.', 'warning');
         return;
       }
-      if (!IS_AUTHENTICATED) {
-        const tooLarge = Array.from(files).find((file) => file.size >= GUEST_UPLOAD_LIMIT);
-        if (tooLarge) {
-          showNotification(
-            `❌ ${tooLarge.name} vượt quá 50MB. Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.`,
-            'error'
-          );
-          return;
-        }
-      }
+      if (files.length > maxFiles) return showNotification(`Chỉ được tải tối đa ${maxFiles} tệp mỗi lần.`, 'error');
+      const tooLarge = Array.from(files).find(file => file.size > uploadMB * 1024 * 1024);
+      if (tooLarge) return showNotification(`${tooLarge.name}: Tệp vượt quá dung lượng cho phép (${uploadMB} MiB).`, 'error');
       // Check if any files are larger than 45MB (leaving buffer for Cloudflare's 50MB limit)
       const CHUNK_SIZE = 45 * 1024 * 1024; // 45MB chunks
       let hasLargeFiles = false;
@@ -2291,11 +2299,9 @@
           overallProgressBar.classList.add('success');
           showNotification('Đã tải tệp lên thành công!', 'success');
         } else {
-          progressText.innerHTML = `
-              <i class="fas fa-exclamation-circle" style="margin-right: 8px; color: var(--danger-red);"></i>
-              Upload failed!
-            `;
-          showNotification('Tải lên thất bại. Vui lòng thử lại.', 'error');
+          const message = uploadMessage(xhr.status, xhr.responseText);
+          progressText.textContent = message;
+          showNotification(message, 'error');
         }
       };
 
@@ -2364,13 +2370,12 @@
         const isCancellationError = error.message && (
           error.message.includes('Upload was canceled by user') ||
           error.message.includes('Upload session not found') ||
-          error.message.includes('canceled') ||
-          (error.message.includes('Failed to upload chunk') && activeUploads.size === 0) // Chunk failure after cancellation
+          error.message.includes('canceled')
         );
 
         // Only show alert if this is NOT a cancellation-related error
         if (!isCancellationError) {
-          progressText.textContent = "❌ Upload failed!";
+          progressText.textContent = error.message;
           chunkProgressSection.style.display = "none";
 
           // Cancel any active uploads on error
@@ -2418,12 +2423,12 @@
           if (xhr.status === 200) {
             resolve();
           } else {
-            reject(new Error(`Failed to upload ${file.name}`));
+            reject(new Error(`${file.name}: ${uploadMessage(xhr.status, xhr.responseText)}`));
           }
         };
 
         xhr.onerror = function () {
-          reject(new Error(`Network error uploading ${file.name}`));
+          reject(new Error(`Mất kết nối khi tải ${file.name}.`));
         };
 
         xhr.send(formData);
@@ -2447,9 +2452,7 @@
       });
 
       if (!initResponse.ok) {
-        const errorText = await initResponse.text();
-        console.error('Initiate upload error:', errorText);
-        throw new Error(`Failed to initiate upload for ${file.name}: ${errorText}`);
+        throw new Error(`${file.name}: ${uploadMessage(initResponse.status, await initResponse.text())}`);
       }
 
       const { uploadId } = await initResponse.json();
@@ -2507,12 +2510,12 @@
               chunkPercentage.textContent = "100%";
               resolve();
             } else {
-              reject(new Error(`Failed to upload chunk ${chunkIndex + 1}/${totalChunks} for ${file.name}`));
+              reject(new Error(`${file.name}: ${uploadMessage(xhr.status, xhr.responseText)}`));
             }
           };
 
           xhr.onerror = function () {
-            reject(new Error(`Network error uploading chunk ${chunkIndex + 1}/${totalChunks} for ${file.name}`));
+            reject(new Error(`Mất kết nối khi tải phần ${chunkIndex + 1}/${totalChunks} của ${file.name}.`));
           };
 
           xhr.open('POST', `${environmentPath}/upload/chunk`);
@@ -2539,9 +2542,7 @@
       });
 
       if (!completeResponse.ok) {
-        const errorText = await completeResponse.text();
-        console.error('Complete upload error:', errorText);
-        throw new Error(`Failed to complete upload for ${file.name}: ${errorText}`);
+        throw new Error(`${file.name}: ${uploadMessage(completeResponse.status, await completeResponse.text())}`);
       }
 
       // Remove from active uploads when completed successfully
@@ -2793,9 +2794,9 @@
           const blob = item.getAsFile();
           if (blob) {
             // Check file size before processing (50MB limit)
-            const maxSize = 50 * 1024 * 1024; // 50MB in bytes
+            const maxSize = Math.min(uploadMB, 50) * 1024 * 1024;
             if (blob.size > maxSize) {
-              showNotification('❌ Ảnh quá lớn. Tối đa 50MB.', 'error');
+              showNotification(`Ảnh quá lớn. Tối đa ${Math.min(uploadMB, 50)} MiB.`, 'error');
               return;
             }
 
@@ -2833,24 +2834,7 @@
                   showNotification(`✅ Đã dán ảnh "${result.filename}"`, 'success');
                   socket.emit("fileUpdate");
                 } else {
-                  // Handle both JSON and HTML error responses
-                  let errorMessage = `HTTP ${response.status}`;
-                  try {
-                    const errorData = await response.json();
-                    errorMessage = errorData.error || errorMessage;
-                  } catch (jsonError) {
-                    // If response is not JSON, try to get text
-                    try {
-                      const errorText = await response.text();
-                      if (errorText.includes('413') || errorText.includes('Payload Too Large')) {
-                        errorMessage = 'Image too large. Please try a smaller image.';
-                      } else {
-                        errorMessage = `Server error (${response.status})`;
-                      }
-                    } catch (textError) {
-                      errorMessage = `Server error (${response.status})`;
-                    }
-                  }
+                  const errorMessage = uploadMessage(response.status, await response.text());
                   console.error('Paste image error:', errorMessage);
                   showNotification(`❌ Không dán được ảnh: ${errorMessage}`, 'error');
                 }

@@ -1,5 +1,5 @@
 import express from 'express';
-import { inspectFile, allowedName, MAX_UPLOAD, UploadError } from './lib/upload-policy.js';
+import { inspectFile, allowedName, defaults, formats, parsePolicy, scannerStatus, UploadError } from './lib/upload-policy.js';
 import multer from 'multer';
 import http from 'http';
 import { Server as SocketIoServer } from 'socket.io';
@@ -126,6 +126,8 @@ if (mailInfo.provider === 'resend') {
 }
 
 const uploadsDir = path.join(dataDir, 'uploads');
+const policyFile = path.join(dataDir, 'upload-policy.json');
+let policy = fs.existsSync(policyFile) ? parsePolicy(JSON.parse(fs.readFileSync(policyFile, 'utf8'))) : defaults;
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir);
 }
@@ -461,12 +463,14 @@ const writeFileMetadata = (environmentName, originalFileName, metadata) => {
 
 function uploadFailure(res, error) {
   if (error instanceof UploadError) return res.status(error.status).json({ error: error.message });
-  return res.status(500).json({ error: 'Upload failed' });
+  return res.status(500).json({ error: 'Máy chủ không thể lưu tệp. Vui lòng thử lại sau.' });
 }
 
-const createNewVersion = async (environmentName, originalFileName, fileSize, sourceFilePath) => {
+const createNewVersion = async (req, environmentName, originalFileName, fileSize, sourceFilePath) => {
   try {
-    await inspectFile(sourceFilePath, originalFileName);
+    validateUpload(req, originalFileName, fileSize);
+    await inspectFile(sourceFilePath, originalFileName, uploadMB(req) * 1024 * 1024);
+    validateUpload(req, originalFileName, fileSize);
   } catch (error) {
     await fs.promises.rm(sourceFilePath, { force: true }).catch(() => {});
     throw error;
@@ -1206,6 +1210,9 @@ app.get('/api/context', (req, res) => {
     accessSource: access.source,
     canEdit: access.canRead && access.canWrite,
     canUpload: access.canRead && access.canUpload,
+    uploadMB: uploadMB(req),
+    maxFiles: policy.maxFiles,
+    guestMB: policy.guestMB,
     authenticated: !authEnabled || Boolean(req.user),
     shareToken: (req.shareGrants && req.shareGrants[access.env]?.token) || null,
     canManage: access.canRead && access.canManage,
@@ -1380,7 +1387,7 @@ app.get('/api/links', (req, res) => {
   });
 });
 
-app.get('/api/admin', (req, res) => {
+app.get('/api/admin', async (req, res) => {
   if (!authEnabled) {
     return res.status(403).json({ error: 'Authentication is disabled' });
   }
@@ -1389,6 +1396,7 @@ app.get('/api/admin', (req, res) => {
   }
   res.json({
     ...adminContext(req),
+    upload: { ...policy, formats, scanner: await scannerStatus() },
     currentUser: publicUserOf(req),
     storage: {
       auth: auth.getStorageInfo(),
@@ -1452,6 +1460,7 @@ app.get('/api/access/:environment', (req, res) => {
     error: req.query.err || null,
     currentUser: publicUserOf(req),
     authenticated: !authEnabled || Boolean(req.user),
+    guestMB: policy.guestMB,
     isGuest: access.source === 'guest',
     canChooseRole: Boolean(req.user) && access.canManage,
   });
@@ -2074,6 +2083,24 @@ function adminContext(req, extra = {}) {
 
 app.get('/admin', (req, res) => {
   servePage(req, res);
+});
+
+app.post('/admin/upload-policy', (req, res) => {
+  if (!authEnabled || req.user?.role !== 'admin') return res.sendStatus(403);
+  try {
+    const next = req.body?.reset === 'yes' ? defaults : parsePolicy(req.body || {});
+    if (next === defaults) fs.rmSync(policyFile, { force: true });
+    else {
+      const fields = { memberMB: next.memberMB, guestMB: next.guestMB, maxFiles: next.maxFiles };
+      for (const ext of next.extensions) fields[`ext_${ext}`] = 'on';
+      fs.writeFileSync(`${policyFile}.tmp`, JSON.stringify(fields), { mode: 0o600 });
+      fs.renameSync(`${policyFile}.tmp`, policyFile);
+    }
+    policy = next;
+    redirectWith(res, '/admin', 'ok', 'Đã cập nhật cấu hình tải tệp.');
+  } catch (error) {
+    redirectWith(res, '/admin', 'err', error instanceof UploadError ? error.message : 'Không thể lưu cấu hình tải tệp.');
+  }
 });
 
 app.post('/admin/users', (req, res) => {
@@ -2712,23 +2739,38 @@ app.get('/files/:filename/pdf-preview', (req, res) => {
 });
 
 const GUEST_UPLOAD_LIMIT_BYTES = 50 * 1024 * 1024;
-const upload = multer({ storage, limits: { fileSize: MAX_UPLOAD, files: 20, fields: 20 } }).any();
-// Visitors without an account may only push files below 50MB.
-const guestUpload = multer({
-  storage,
-  limits: { fileSize: GUEST_UPLOAD_LIMIT_BYTES, files: 20 },
-}).any();
+const uploadMB = req => authEnabled && !req.user ? policy.guestMB : policy.memberMB;
 
-function uploadMiddlewareFor(req) {
-  return authEnabled && !req.user ? guestUpload : upload;
+function validateUpload(req, name, bytes) {
+  if (!allowedName(name, policy.extensions)) {
+    const ext = typeof name === 'string' ? path.extname(name).toLowerCase() : '';
+    throw new UploadError(415, `Định dạng hoặc tên tệp${/^\.[a-z0-9]{1,12}$/.test(ext) ? ` (${ext})` : ''} không được hỗ trợ.`);
+  }
+  if (bytes > uploadMB(req) * 1024 * 1024) throw sizeError(req);
 }
 
-function guestUploadTooLarge(req, size) {
-  return authEnabled && !req.user && Number(size) > GUEST_UPLOAD_LIMIT_BYTES;
+function sizeError(req) {
+  return new UploadError(413, `Tệp vượt quá dung lượng cho phép. Tối đa ${uploadMB(req)} MiB mỗi tệp.`);
+}
+
+function uploadMiddlewareFor(req) {
+  return multer({ storage, limits: { fileSize: uploadMB(req) * 1024 * 1024 + 1, files: policy.maxFiles, fields: 20 },
+    fileFilter(request, file, done) {
+      try { validateUpload(request, file.originalname, 0); }
+      catch (error) { return done(error); }
+      done(null, true);
+    },
+  }).any();
+}
+
+function multipartFailure(req, res, error) {
+  if (error.code === 'LIMIT_FILE_SIZE') return uploadFailure(res, sizeError(req));
+  if (error.code === 'LIMIT_FILE_COUNT') return res.status(413).json({ error: `Chỉ được tải tối đa ${policy.maxFiles} tệp mỗi lần.` });
+  return uploadFailure(res, error);
 }
 
 // Chunked upload endpoints with environment support
-app.post('/:environment/upload/initiate', (req, res) => {
+app.post(['/:environment/upload/initiate', '/upload/initiate'], (req, res) => {
   const environmentName = req.params.environment || 'default';
   const sanitizedEnv = sanitizeFilename(environmentName) || 'default';
   
@@ -2740,16 +2782,12 @@ app.post('/:environment/upload/initiate', (req, res) => {
     return res.status(400).json({ error: 'Missing required parameters' });
   }
 
-  if (!allowedName(fileName) || !Number.isSafeInteger(fileSize) || fileSize <= 0 ||
+  if (!Number.isSafeInteger(fileSize) || fileSize <= 0 ||
       !Number.isSafeInteger(totalChunks) || totalChunks < 1 || totalChunks > 1024) {
     return res.status(400).json({ error: 'Invalid upload parameters' });
   }
-  if (fileSize > MAX_UPLOAD) return res.sendStatus(413);
-  if (guestUploadTooLarge(req, fileSize)) {
-    return res.status(413).json({
-      error: 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.',
-    });
-  }
+  try { validateUpload(req, fileName, fileSize); }
+  catch (error) { return uploadFailure(res, error); }
 
   const uploadId = uuidv4();
   const originalFileName = sanitizeFilename(fileName); // Keep original name (sanitized)
@@ -2768,43 +2806,6 @@ app.post('/:environment/upload/initiate', (req, res) => {
   res.json({ uploadId, fileName: originalFileName });
 });
 
-// Backward compatibility for root route
-app.post('/upload/initiate', (req, res) => {
-  console.log('Upload initiate request:', req.body);
-  const { fileName, fileSize, totalChunks } = req.body;
-  
-  if (!fileName || !fileSize || !totalChunks) {
-    console.log('Missing parameters:', { fileName, fileSize, totalChunks });
-    return res.status(400).json({ error: 'Missing required parameters' });
-  }
-
-  if (!allowedName(fileName) || !Number.isSafeInteger(fileSize) || fileSize <= 0 ||
-      !Number.isSafeInteger(totalChunks) || totalChunks < 1 || totalChunks > 1024) {
-    return res.status(400).json({ error: 'Invalid upload parameters' });
-  }
-  if (fileSize > MAX_UPLOAD) return res.sendStatus(413);
-  if (guestUploadTooLarge(req, fileSize)) {
-    return res.status(413).json({
-      error: 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.',
-    });
-  }
-
-  const uploadId = uuidv4();
-  const originalFileName = sanitizeFilename(fileName); // Keep original name (sanitized)
-  
-  uploadSessions.set(uploadId, {
-    fileName: originalFileName, // Use original filename
-    originalFileName: fileName,
-    fileSize: parseInt(fileSize),
-    totalChunks: parseInt(totalChunks),
-    uploadedChunks: 0,
-    chunks: new Map(),
-    createdAt: new Date(),
-    environmentName: 'default'
-  });
-
-  res.json({ uploadId, fileName: originalFileName });
-});
 
 app.post('/:environment/upload/chunk', (req, res) => {
   const busboy = Busboy({ headers: req.headers, limits: { fileSize: GUEST_UPLOAD_LIMIT_BYTES, files: 1, fields: 8 } });
@@ -2838,7 +2839,7 @@ app.post('/:environment/upload/chunk', (req, res) => {
     if (!Number.isSafeInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= session.totalChunks || session.completing) return res.sendStatus(400);
     const previous = session.chunks.get(chunkIndex);
     const bytes = (session.bytes || 0) - (previous ? fs.statSync(previous).size : 0) + chunk.length;
-    if (bytes > session.fileSize || guestUploadTooLarge(req, bytes)) return res.sendStatus(413);
+    if (bytes > session.fileSize || bytes > uploadMB(req) * 1024 * 1024) return uploadFailure(res, sizeError(req));
     session.bytes = bytes;
     // Store chunk in temporary directory
     const chunkPath = path.join(tempDir, `${uploadId}_chunk_${chunkIndex}`);
@@ -2896,7 +2897,7 @@ app.post('/upload/chunk', (req, res) => {
     if (!Number.isSafeInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= session.totalChunks || session.completing) return res.sendStatus(400);
     const previous = session.chunks.get(chunkIndex);
     const bytes = (session.bytes || 0) - (previous ? fs.statSync(previous).size : 0) + chunk.length;
-    if (bytes > session.fileSize || guestUploadTooLarge(req, bytes)) return res.sendStatus(413);
+    if (bytes > session.fileSize || bytes > uploadMB(req) * 1024 * 1024) return uploadFailure(res, sizeError(req));
     session.bytes = bytes;
     // Store chunk in temporary directory
     const chunkPath = path.join(tempDir, `${uploadId}_chunk_${chunkIndex}`);
@@ -2968,6 +2969,7 @@ app.post('/:environment/upload/complete', async (req, res) => {
 
     // Use versioning system to handle the file
     const { versionInfo, metadata } = await createNewVersion(
+      req,
       session.environmentName || sanitizedEnv,
       session.fileName,
       combinedData.length,
@@ -3060,6 +3062,7 @@ app.post('/upload/complete', async (req, res) => {
 
     // Use versioning system to handle the file
     const { versionInfo, metadata } = await createNewVersion(
+      req,
       session.environmentName || 'default',
       session.fileName,
       combinedData.length,
@@ -3287,6 +3290,7 @@ app.post('/paste-image', async (req, res) => {
     
     // Use versioning system to handle the file
     const { versionInfo, metadata } = await createNewVersion(
+      req,
       'default',
       filename,
       imageBuffer.length,
@@ -3353,6 +3357,7 @@ app.post('/:environment/paste-image', async (req, res) => {
     
     // Use versioning system to handle the file
     const { versionInfo, metadata } = await createNewVersion(
+      req,
       sanitizedEnv,
       filename,
       imageBuffer.length,
@@ -3388,12 +3393,7 @@ app.post('/:environment/upload', (req, res) => {
 
   uploadMiddlewareFor(req)(req, res, async (err) => {
     if (err) {
-      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 500;
-      const message =
-        err.code === 'LIMIT_FILE_SIZE'
-          ? 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.'
-          : 'Error uploading file(s): ' + err.message;
-      return res.status(status).send(message + '\n');
+      return multipartFailure(req, res, err);
     }
 
     if (req.files.length === 0) {
@@ -3406,6 +3406,7 @@ app.post('/:environment/upload', (req, res) => {
       for (const file of req.files) {
         const originalFileName = sanitizeFilename(file.originalname);
         const { versionInfo, metadata } = await createNewVersion(
+          req,
           sanitizedEnv,
           originalFileName,
           file.size,
@@ -3450,12 +3451,7 @@ app.post('/upload', (req, res) => {
 
   uploadMiddlewareFor(req)(req, res, async (err) => {
     if (err) {
-      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 500;
-      const message =
-        err.code === 'LIMIT_FILE_SIZE'
-          ? 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.'
-          : 'Error uploading file(s): ' + err.message;
-      return res.status(status).send(message + '\n');
+      return multipartFailure(req, res, err);
     }
 
     if (req.files.length === 0) {
@@ -3468,6 +3464,7 @@ app.post('/upload', (req, res) => {
       for (const file of req.files) {
         const originalFileName = sanitizeFilename(file.originalname);
         const { versionInfo, metadata } = await createNewVersion(
+          req,
           'default',
           originalFileName,
           file.size,
@@ -4009,7 +4006,8 @@ app.put('/:pathSegment/:filename?', (req, res) => {
   // Create a temporary file to store the upload
   const tempFileName = uuidv4() + '.tmp';
   const tempFilePath = path.join(tempDir, tempFileName);
-  if (!allowedName(sanitizedFileName)) return res.sendStatus(415);
+  try { validateUpload(req, sanitizedFileName, 0); }
+  catch (error) { return uploadFailure(res, error); }
   const writeStream = fs.createWriteStream(tempFilePath, { flags: 'wx', mode: 0o600 });
   writeStream.on('error', () => {
     fs.rm(tempFilePath, { force: true }, () => {});
@@ -4021,10 +4019,10 @@ app.put('/:pathSegment/:filename?', (req, res) => {
   req.on('data', (chunk) => {
     fileSize += chunk.length;
     if (writeStream.destroyed) return;
-    if (fileSize > MAX_UPLOAD || guestUploadTooLarge(req, fileSize)) {
+    if (fileSize > uploadMB(req) * 1024 * 1024) {
       writeStream.destroy();
       writeStream.once('close', () => fs.rm(tempFilePath, { force: true }, () => {}));
-      return res.sendStatus(413);
+      return uploadFailure(res, sizeError(req));
     }
     if (!writeStream.write(chunk)) {
       req.pause();
@@ -4038,7 +4036,7 @@ app.put('/:pathSegment/:filename?', (req, res) => {
       if (writeError || res.headersSent) return;
       try {
         // Create new version of the file
-        const result = await createNewVersion(sanitizedEnv, sanitizedFileName, fileSize, tempFilePath);
+        const result = await createNewVersion(req, sanitizedEnv, sanitizedFileName, fileSize, tempFilePath);
         
         // Clean up temp file
         fs.unlinkSync(tempFilePath);

@@ -46,6 +46,7 @@ export default async function AccessView({ environment }) {
     ok,
     error,
     authenticated = true,
+    guestMB = 50,
     canChooseRole = false,
   } = data;
 
@@ -242,7 +243,7 @@ export default async function AccessView({ environment }) {
                   <span>
                     Cho phép người nhận tải tệp lên
                     <span className="mt-0.5 block text-[11px] text-slate-500">
-                      Khách chưa đăng nhập chỉ tải được tệp dưới 50MB mỗi tệp.
+                      Khách được tải tối đa {guestMB} MiB mỗi tệp.
                     </span>
                   </span>
                 </label>
