@@ -356,6 +356,13 @@ describe('Authentication, roles and share links', function () {
     expect((await request('GET', first, { jar: other })).location).to.equal('/demo');
     expect((await request('GET', second, { jar: other })).location).not.to.equal('/demo');
     expect(await counts()).to.deep.equal([2, 1]);
+    const allLinks = JSON.parse((await request('GET', '/api/links', { jar: jars.admin, html: false })).text).links;
+    const expectedVisits = allLinks.filter(link => link.environment === 'demo').reduce((sum, link) => sum + link.uses, 0);
+    const home = await request('GET', '/api/home', { jar: jars.admin, html: false });
+    const demo = JSON.parse(home.text).boards.find(board => board.name === 'demo');
+    expect(demo.shareVisits).to.equal(expectedVisits);
+    expect((await request('GET', '/api/home', { jar: jars.admin, html: false })).text)
+      .to.contain(`"shareVisits":${expectedVisits}`);
   });
 
   it('blocks write requests from the viewer grant', async () => {

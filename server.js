@@ -1334,6 +1334,7 @@ app.get('/api/home', (req, res) => {
             : 'Chưa có chủ',
         memberCount: Object.keys(env.members || {}).length,
         shareCount: auth.listShares(env.name).length,
+        shareVisits: auth.listShares(env.name).reduce((total, share) => total + (Number(share.uses) || 0), 0),
         createdAt: env.createdAt,
       };
     })

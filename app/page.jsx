@@ -147,6 +147,8 @@ export default async function HomePage({ searchParams }) {
                   <span>{board.memberCount} thành viên</span>
                   <span aria-hidden="true">·</span>
                   <span>{board.shareCount} liên kết</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{board.shareVisits || 0} lượt truy cập link</span>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">Tạo {formatDate(board.createdAt)}</p>
               </Link>
