@@ -6,6 +6,7 @@ import { Server as SocketIoServer } from 'socket.io';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import { pipeline } from 'node:stream/promises';
 import crypto from 'crypto';
 import minimist from 'minimist';
 import os from 'os';
@@ -144,8 +145,10 @@ const textStore = createTextStore({ dataDir, logger: console });
 // Create temporary directory for chunked uploads
 const tempDir = path.join(dataDir, 'temp');
 if (!fs.existsSync(tempDir)) {
-  fs.mkdirSync(tempDir);
+  fs.mkdirSync(tempDir, { mode: 0o700 });
 }
+
+if (process.platform !== 'win32') fs.chmodSync(tempDir, 0o700);
 
 // Clean up any orphaned temp files from previous runs
 function cleanupOrphanedTempFiles() {
@@ -2922,6 +2925,24 @@ app.post('/upload/chunk', (req, res) => {
   req.pipe(busboy);
 });
 
+// Stream in order: do not retain the chunks and a second whole-file buffer during scanning.
+async function assembleUpload(session) {
+  const target = path.join(tempDir, uuidv4() + '.tmp');
+  async function* parts() {
+    for (let i = 0; i < session.totalChunks; i++) {
+      yield* fs.createReadStream(session.chunks.get(i));
+    }
+  }
+  try {
+    await pipeline(parts(), fs.createWriteStream(target, { flags: 'wx', mode: 0o600 }));
+    if ((await fs.promises.stat(target)).size !== session.fileSize) throw new Error('Incomplete upload');
+    return target;
+  } catch (error) {
+    await fs.promises.rm(target, { force: true });
+    throw error;
+  }
+}
+
 app.post('/:environment/upload/complete', async (req, res) => {
   const environmentName = req.params.environment || 'default';
   const sanitizedEnv = sanitizeFilename(environmentName) || 'default';
@@ -2947,32 +2968,14 @@ app.post('/:environment/upload/complete', async (req, res) => {
   try {
     if (session.completing || session.bytes !== session.fileSize) return res.sendStatus(400);
     session.completing = true;
-    // Create temporary file to combine chunks
-    const tempFileName = uuidv4() + '.tmp';
-    const tempPath = path.join(tempDir, tempFileName);
-    const chunks = [];
-
-    // Read all chunks first
-    for (let i = 0; i < session.totalChunks; i++) {
-      const chunkPath = session.chunks.get(i);
-      if (!chunkPath || !fs.existsSync(chunkPath)) {
-        throw new Error(`Missing chunk ${i}`);
-      }
-      
-      const chunkData = fs.readFileSync(chunkPath);
-      chunks.push(chunkData);
-    }
-
-    // Combine all chunks and write to temporary file
-    const combinedData = Buffer.concat(chunks);
-    fs.writeFileSync(tempPath, combinedData);
+    const tempPath = await assembleUpload(session);
 
     // Use versioning system to handle the file
     const { versionInfo, metadata } = await createNewVersion(
       req,
       session.environmentName || sanitizedEnv,
       session.fileName,
-      combinedData.length,
+      session.fileSize,
       tempPath
     );
 
@@ -3040,32 +3043,14 @@ app.post('/upload/complete', async (req, res) => {
   try {
     if (session.completing || session.bytes !== session.fileSize) return res.sendStatus(400);
     session.completing = true;
-    // Create temporary file to combine chunks
-    const tempFileName = uuidv4() + '.tmp';
-    const tempPath = path.join(tempDir, tempFileName);
-    const chunks = [];
-
-    // Read all chunks first
-    for (let i = 0; i < session.totalChunks; i++) {
-      const chunkPath = session.chunks.get(i);
-      if (!chunkPath || !fs.existsSync(chunkPath)) {
-        throw new Error(`Missing chunk ${i}`);
-      }
-      
-      const chunkData = fs.readFileSync(chunkPath);
-      chunks.push(chunkData);
-    }
-
-    // Combine all chunks and write to temporary file
-    const combinedData = Buffer.concat(chunks);
-    fs.writeFileSync(tempPath, combinedData);
+    const tempPath = await assembleUpload(session);
 
     // Use versioning system to handle the file
     const { versionInfo, metadata } = await createNewVersion(
       req,
       session.environmentName || 'default',
       session.fileName,
-      combinedData.length,
+      session.fileSize,
       tempPath
     );
 

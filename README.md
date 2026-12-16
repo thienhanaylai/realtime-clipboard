@@ -152,7 +152,11 @@ npm start
 
 Tệp mới được ghi tạm và quét trước khi công bố hoặc gửi sang S3. Tại **Quản trị → Tải tệp**, quản trị viên có thể chọn định dạng được phép, giới hạn mỗi tệp cho khách (1–50 MiB) và tài khoản (1–256 MiB), cùng số tệp mỗi lần chọn (1–20). Cấu hình lưu trong `DATA_DIR/upload-policy.json`, áp dụng ngay trên máy chủ. Tải lại trang workspace để cập nhật giới hạn hiển thị. Khôi phục mặc định dùng các giới hạn cao nhất và toàn bộ định dạng hỗ trợ trong `lib/upload-policy.js`.
 
-Docker Compose chạy ClamAV nội bộ. Trong lần tải cơ sở dữ liệu đầu tiên hoặc khi máy quét không phản hồi, tải lên có thể trả HTTP 503; thử lại khi máy quét sẵn sàng. Linux chạy ngoài Docker cần clamd hỗ trợ INSTREAM (`CLAMAV_HOST`, `CLAMAV_PORT`, mặc định `127.0.0.1:3310`); xem `clamd.conf` để cấu hình giới hạn. Windows mặc định dùng Microsoft Defender. Không công khai cổng clamd ra Internet.
+Docker Compose dùng `CLAMAV_MODE=ondemand`. Dịch vụ `clamav` chỉ chạy FreshClam, kiểm tra cập nhật 12 lần/ngày trên volume `clamav-db`. Container `app` đọc volume này ở chế độ chỉ đọc và chạy `clamscan` khi có tệp. Không còn `clamd` thường trực hay cổng 3310 trong Compose. Dùng `docker compose up -d --build` để cập nhật cả hai dịch vụ.
+
+Mỗi tiến trình AnySync chạy một lượt quét, tối đa 120 giây, thêm tối đa 4 lượt chờ trong 60 giây. Tệp chờ ở `DATA_DIR/temp` ngoài vùng tải xuống; lỗi, quá giờ hoặc thiếu dữ liệu virus trả HTTP 503. Xem **Quản trị → Tải tệp** để kiểm tra hàng đợi và số lượt quét từ lúc khởi động. Dùng `docker compose stats` để so sánh RAM khi nhàn rỗi và khi tải tệp: `clamscan` vẫn cần nạp dữ liệu cho mỗi lượt, và FreshClam có thể dùng nhiều RAM khi cập nhật.
+
+Ngoài Docker, Windows mặc định dùng Microsoft Defender; Linux mặc định dùng clamd INSTREAM (`CLAMAV_HOST`, `CLAMAV_PORT`, mặc định `127.0.0.1:3310`, xem `clamd.conf`).
 
 ## Docker
 

@@ -6,10 +6,15 @@ name: anysync
 services:
   clamav:
     image: clamav/clamav:stable
+    # Keep the existing service and database volume, but run only the updater.
+    entrypoint: ["freshclam", "--daemon", "--foreground", "--config-file=/etc/clamav/anysync.conf"]
+    command: []
+    healthcheck:
+      disable: true
     restart: unless-stopped
     volumes:
       - clamav-db:/var/lib/clamav
-      - ./clamd.conf:/etc/clamav/clamd.conf:ro
+      - ./freshclam.conf:/etc/clamav/anysync.conf:ro
 
   app:
     build:
@@ -26,14 +31,14 @@ services:
       HOST: 0.0.0.0
       PORT: "8088"
       DATA_DIR: /app/data
-      CLAMAV_HOST: clamav
-      CLAMAV_PORT: "3310"
+      CLAMAV_MODE: ondemand
     ports:
       # Cloudflare Tunnel/nginx only needs loopback. Use BIND_ADDR=0.0.0.0 for
       # direct LAN access, and APP_PORT to change the host port.
       - "${BIND_ADDR:-127.0.0.1}:${APP_PORT:-8088}:8088"
     volumes:
       - clipboard-data:/app/data
+      - clamav-db:/var/lib/clamav:ro
     healthcheck:
       test:
         [

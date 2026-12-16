@@ -696,6 +696,12 @@ export default async function AdminPage({ searchParams }) {
               <span>{data.upload.scanner.message}</span>
               <span className="text-xs text-slate-400 sm:ml-auto">Bắt buộc quét trước khi lưu</span>
             </div>
+            {data.upload.scanner.waiting != null && (
+              <div className="mb-5 space-y-1 text-sm text-slate-400">
+                <p>Quét từng tệp · Tối đa 120 giây/tệp · Đang chờ: {data.upload.scanner.waiting}/4</p>
+                <p>Từ khi khởi động: {data.upload.scanner.clean} đạt · {data.upload.scanner.rejected} bị từ chối · {data.upload.scanner.errors} lỗi</p>
+              </div>
+            )}
             <form method="post" action="/admin/upload-policy" className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-3">
                 {[
