@@ -196,7 +196,7 @@ const getEnvironmentName = (req) => {
   // Legacy endpoints live at the root and always belong to the default environment.
   const legacyRootEndpoints = new Set(['', 'upload', 'files', 'paste-image']);
   const envName = legacyRootEndpoints.has(routePath) ? 'default' : sanitizeFilename(routePath) || 'default';
-  return envName.toLowerCase();
+  return auth.normalizeEnvironment(envName);
 };
 
 // Helper function to check if file is an image
@@ -1916,7 +1916,7 @@ app.post('/environments/:environment/create', (req, res) => {
   const env = sanitizeFilename(req.params.environment) || '';
   if (!env || env === 'default') return redirectWith(res, '/', 'err', 'Tên môi trường không hợp lệ.');
 
-  if (auth.getShare(env.toLowerCase())) return redirectWith(res, '/', 'err', 'Tên này đã được dùng cho liên kết chia sẻ.');
+  if (auth.shareCodeTaken(env)) return redirectWith(res, '/', 'err', 'Tên này đã được dùng cho liên kết chia sẻ.');
   const existing = auth.getEnvironment(env);
   if (existing) {
     return redirectWith(res, ENV_URL(env), 'err', 'Môi trường đã tồn tại, bạn không phải chủ sở hữu.');
@@ -3792,7 +3792,7 @@ app.delete('/files/:filename/versions/:versionId', (req, res) => {
 // Live editor tabs: one environment can hold several named text tabs.
 // ---------------------------------------------------------------------------
 function tabEnvironment(req) {
-  return (sanitizeFilename(req.params.environment || 'default') || 'default').toLowerCase();
+  return auth.normalizeEnvironment(sanitizeFilename(req.params.environment || 'default'));
 }
 
 app.get(['/tabs', '/:environment/tabs'], (req, res) => {
@@ -3856,7 +3856,7 @@ app.post(['/tabs/:tabId/delete', '/:environment/tabs/:tabId/delete'], (req, res)
 // Create a fresh, collision-free workspace and give it to the signed-in user.
 function createFreshEnvironment(ownerId) {
   const name = auth.newShortCode();
-  auth.ensureEnvironment(name, ownerId || undefined);
+  auth.ensureEnvironment(name, ownerId || undefined, { preserveCase: true });
   return name;
 }
 
@@ -4025,7 +4025,7 @@ io.on('connection', (socket) => {
 
   socket.on('joinEnvironment', (payload) => {
     const info = typeof payload === 'string' ? { environment: payload } : payload || {};
-    const sanitizedEnv = (sanitizeFilename(info.environment) || 'default').toLowerCase();
+    const sanitizedEnv = auth.normalizeEnvironment(sanitizeFilename(info.environment));
 
     // If already in an environment, leave it first
     if (currentEnvironment !== null) {

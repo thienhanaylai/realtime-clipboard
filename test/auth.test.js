@@ -170,7 +170,7 @@ describe('Authentication, roles and share links', function () {
 
     const res = await request('POST', '/boards', { jar: jars.admin, body: '' });
     expect(res.status).to.equal(302);
-    expect(res.location, 'new board redirects to a random workspace').to.match(/^\/[a-z0-9]{6}$/);
+    expect(res.location, 'new board redirects to a random workspace').to.match(/^\/(?=.*[A-Z])(?=.*[a-z])(?=.*\d)[a-zA-Z0-9]{6}$/);
     homeEnvironment = res.location.slice(1);
 
     const page = await request('GET', res.location, { jar: jars.admin });
@@ -226,7 +226,7 @@ describe('Authentication, roles and share links', function () {
     }
     const created = await request('POST', '/demo/share-links', { jar: jars.admin, json: {} });
     const link = JSON.parse(created.text);
-    expect(link.path).to.match(/^\/[a-z0-9]{6}$/);
+    expect(link.path).to.match(/^\/(?=.*[A-Z])(?=.*[a-z])(?=.*\d)[a-zA-Z0-9]{6}$/);
     expect(link.token).not.to.equal(link.slug);
     const claim = await request('POST', `/environments/${link.slug}/create`, { jar: jars.admin, body: '' });
     expect(claim.location).not.to.equal(link.path);
@@ -303,7 +303,7 @@ describe('Authentication, roles and share links', function () {
     expect(res.status).to.equal(302);
 
     const page = await request('GET', '/demo/access', { jar: jars.admin });
-    const match = page.text.match(/https?:\/\/[^/]+\/([a-z0-9]{6})["<]/);
+    const match = page.text.match(/https?:\/\/[^/]+\/([a-zA-Z0-9]{6})["<]/);
     expect(match, 'share URL rendered on access page').to.not.be.null;
     shareToken = match[1];
   });
@@ -466,7 +466,7 @@ describe('Authentication, roles and share links', function () {
     });
     expect(created.status).to.equal(200);
     const data = JSON.parse(created.text);
-    expect(data.environment).to.match(/^[a-z0-9]{6}$/);
+    expect(data.environment).to.match(/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)[a-zA-Z0-9]{6}$/);
     expect(data.token).to.be.a('string').and.not.empty;
     expect(data.path).to.equal(`/${data.environment}`);
 
