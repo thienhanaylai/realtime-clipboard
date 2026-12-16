@@ -101,7 +101,7 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
         href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;600;700&family=Work+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Mulish:wght@400;600;700&family=Raleway:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=EB+Garamond:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
         rel="stylesheet"
       />
-      <link href="/styles.css?v=20261216-1" rel="stylesheet" />
+      <link href="/styles.css?v=20261216-2" rel="stylesheet" />
       <link href="/quill.snow.css?v=20261216-1" rel="stylesheet" />
       <link href="/rich-editor.css?v=20261216-1" rel="stylesheet" />
       <script src="/socket.io/socket.io.js" />
@@ -516,42 +516,37 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
       </div>
 
       <div id="env-switcher-overlay" className="confirm-overlay">
-        <div className="confirm-dialog env-switcher-dialog">
+        <div className="confirm-dialog env-switcher-dialog workspace-popup" role="dialog" aria-modal="true" aria-labelledby="env-heading">
+          <div className="popup-heading">
+            <span className="popup-symbol"><i className="fas fa-exchange-alt" /></span>
+            <div>
+              <h3 id="env-heading">Đổi môi trường</h3>
+              <p>Hiện tại: <strong id="current-env-name">default</strong></p>
+            </div>
           <button
             className="modal-close"
             id="env-close-btn"
+            aria-label="Đóng"
             onClick={() => document.getElementById('env-cancel-btn')?.click()}
           >
-            ×
+            <i className="fas fa-times" />
           </button>
-          <div className="confirm-header">
-            <div className="confirm-icon info">
-              <i className="fas fa-exchange-alt" />
-            </div>
-            <h3 className="confirm-title">Đổi môi trường</h3>
           </div>
           <div className="env-switcher-body">
-            <p className="env-switcher-description">
-              Nhập tên môi trường bạn muốn chuyển tới:
-            </p>
+            <label htmlFor="env-name-input">Tên môi trường</label>
             <div className="env-input-wrapper">
               <input
                 type="text"
                 id="env-name-input"
                 className="env-name-input"
-                placeholder="vd: nhom-cua-toi, du-an-moi"
+                placeholder="Ví dụ: du-an-moi"
+                aria-describedby="env-hint"
                 autoComplete="off"
               />
-              <div className="env-input-hint">
+              <div className="env-input-hint" id="env-hint">
                 <i className="fas fa-info-circle" />
                 Để trống để dùng môi trường mặc định
               </div>
-            </div>
-            <div className="env-current">
-              <i className="fas fa-map-marker-alt" />
-              <span>
-                Hiện tại: <strong id="current-env-name">default</strong>
-              </span>
             </div>
           </div>
           <div className="confirm-buttons">
@@ -559,8 +554,8 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
               Huỷ
             </button>
             <button id="env-switch-btn" className="confirm-btn primary">
-              <i className="fas fa-arrow-right" />
               Chuyển
+              <i className="fas fa-arrow-right" />
             </button>
           </div>
         </div>
@@ -648,26 +643,18 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
       </div>
 
       <div id="text-history-modal" className="image-modal">
-        <div className="modal-content" style={{ maxWidth: 700, maxHeight: '80vh', overflowY: 'auto' }}>
-          <button className="modal-close" onClick={() => window.closeTextHistoryModal?.()}>
-            ×
-          </button>
+        <div className="modal-content workspace-popup" role="dialog" aria-modal="true" aria-labelledby="history-heading">
+          <div className="popup-heading">
+            <span className="popup-symbol"><i className="fas fa-history" /></span>
+            <div>
+              <h3 id="history-heading">Lịch sử nội dung</h3>
+              <p>Chỉ lưu trên thiết bị này, không đồng bộ giữa các thiết bị.</p>
+            </div>
+            <button className="modal-close" aria-label="Đóng" onClick={() => window.closeTextHistoryModal?.()}>
+              <i className="fas fa-times" />
+            </button>
+          </div>
           <div id="text-history-modal-content">
-            <h3
-              style={{
-                color: 'var(--text-primary)',
-                marginBottom: 20,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-              }}
-            >
-              <i className="fas fa-history" />
-              Lịch sử nội dung
-              <span style={{ color: 'gray', width: '90%' }}>
-                Lịch sử được lưu trên thiết bị này và không đồng bộ giữa các máy
-              </span>
-            </h3>
             <div id="text-history-list" className="text-history-list" />
             <div
               id="text-history-empty"
@@ -678,13 +665,13 @@ export default function ClipboardShell({ context, authEnabled, initialTab = 'mai
                 style={{ fontSize: 48, marginBottom: 15, display: 'block', opacity: 0.5 }}
               />
               <p>Chưa có lịch sử</p>
-              <p style={{ fontSize: 12, marginTop: 8 }}>💡 Bắt đầu nhập để tạo lịch sử</p>
+              <p style={{ fontSize: 13, marginTop: 8 }}>Các phiên bản sẽ xuất hiện khi bạn chỉnh sửa nội dung.</p>
             </div>
           </div>
         </div>
       </div>
 
-      <Script src="/rich-editor.js?v=20261216-1" strategy="afterInteractive" />
+      <Script src="/rich-editor.js?v=20261216-2" strategy="afterInteractive" />
     </div>
   );
 }

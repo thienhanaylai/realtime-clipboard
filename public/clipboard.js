@@ -38,7 +38,7 @@
           const stored = localStorage.getItem(this.storageKey);
           if (stored) {
             const data = JSON.parse(stored);
-            this.currentIndex = data.currentIndex || -1;
+            this.currentIndex = data.currentIndex ?? -1;
             return data.versions || [];
           }
         } catch (error) {
@@ -731,6 +731,7 @@
 
       // Handle cancel
       const handleCancel = () => {
+        document.removeEventListener('keydown', handleKeydown);
         overlay.classList.remove('show');
         setTimeout(() => {
           overlay.style.display = 'none';
@@ -753,7 +754,7 @@
         if (e.key === 'Escape') {
           handleCancel();
           document.removeEventListener('keydown', handleKeydown);
-        } else if (e.key === 'Enter') {
+        } else if (e.key === 'Enter' && e.target === input) {
           handleSwitch();
           document.removeEventListener('keydown', handleKeydown);
         }
@@ -776,7 +777,7 @@
         emptyState.style.display = 'block';
       } else {
         emptyState.style.display = 'none';
-        historyList.style.display = 'block';
+        historyList.style.display = 'flex';
         historyList.innerHTML = '';
 
         // Display versions in reverse order (newest first)
@@ -784,9 +785,11 @@
           const versionIndex = versions.length - 1 - index;
           const isCurrentVersion = versionIndex === localVersionControl.currentIndex;
 
-          // Create preview text (first 100 characters)
-          const previewText = versionText.substring(0, 100);
-          const displayText = previewText.length < versionText.length ? previewText + '...' : previewText;
+          const preview = window.DOMPurify.sanitize(versionText.slice(0, 1000).replace(/<\/(p|li|div)>/gi, ' '), {
+            ALLOWED_TAGS: [], RETURN_DOM_FRAGMENT: true,
+          });
+          const text = preview.textContent.trim();
+          const displayText = text.length > 100 ? text.slice(0, 100) + '…' : text || 'Nội dung trống';
 
           // Create version item
           const versionItem = document.createElement('div');
@@ -794,7 +797,7 @@
           versionItem.innerHTML = `
               <div class="history-item-content" onclick="showTextVersionPreview(${versionIndex})" style="cursor: pointer; flex: 1;">
                 <div class="history-item-header">
-                  <span class="history-item-number">#${versionIndex + 1}</span>
+                  <span class="history-item-number">Phiên bản ${versionIndex + 1}</span>
                   <span class="history-item-badge ${isCurrentVersion ? 'badge-current' : ''}">
                     ${isCurrentVersion ? '✓ Hiện tại' : ''}
                   </span>

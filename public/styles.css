@@ -4967,3 +4967,104 @@ html[data-theme="light"] .editor-header .editor-connection-status.offline .statu
     gap: 8px;
   }
 }
+
+/* Workspace dialogs */
+#env-switcher-overlay, #text-history-modal {
+  background: rgb(3 10 22 / 58%);
+  backdrop-filter: blur(5px);
+  padding: 12px;
+}
+
+.workspace-popup:is(.modal-content, .confirm-dialog) {
+  --inset: clamp(16px, 4vw, 24px);
+  width: 100%;
+  max-width: 460px;
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 0;
+  color: var(--text-primary);
+  background: #101b29;
+  border: 1px solid var(--border-primary);
+  border-radius: 18px;
+  box-shadow: 0 20px 70px rgb(0 10 30 / 32%);
+  cursor: default;
+  text-align: left;
+}
+
+#text-history-modal .workspace-popup { max-width: 640px; }
+.popup-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding: 20px var(--inset);
+  border-bottom: 1px solid var(--border-primary);
+}
+.popup-heading h3 { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 650; }
+.popup-heading p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
+.popup-heading strong { color: var(--text-accent); }
+.popup-symbol {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgb(52 144 255 / 13%);
+  color: var(--text-accent);
+  font-size: 17px;
+}
+.workspace-popup .popup-heading .modal-close, #text-history-list .btn {
+  position: static;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--border-primary);
+  border-radius: 9px;
+  color: var(--text-secondary);
+  transform: none;
+}
+.workspace-popup .popup-heading .modal-close:hover, #text-history-list .btn:hover {
+  background: rgb(52 144 255 / 12%);
+  color: var(--text-accent);
+}
+#env-switcher-overlay .env-switcher-body { padding: 20px var(--inset); }
+.env-switcher-body label { font-size: 14px; font-weight: 600; }
+.workspace-popup .env-input-wrapper { margin: 8px 0 0; }
+#env-name-input {
+  height: 44px;
+  font: inherit;
+  font-size: 15px;
+  padding: 0 13px;
+  border-width: 1px;
+  background: var(--dark-bg);
+}
+.workspace-popup .env-input-hint { line-height: 1.5; }
+.workspace-popup .confirm-buttons { margin: 0; padding: 0 var(--inset) 20px; }
+.workspace-popup .confirm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+.workspace-popup .confirm-btn.secondary { color: var(--text-secondary); border-color: var(--border-primary); }
+#env-switch-btn { background: #096cde; color: white; }
+#env-switch-btn:hover { background: #085ab9; }
+#text-history-list { padding: 16px var(--inset); gap: 10px; max-height: min(60dvh, 510px); }
+#text-history-list .text-history-item { padding: 13px; background: var(--dark-bg); border-color: var(--border-primary); }
+#text-history-list .text-history-item:is(:hover, .current-version) { border-color: var(--primary-blue); background: rgb(52 144 255 / 7%); }
+#text-history-list .history-item-content { background: none; gap: 5px; padding: 0; }
+#text-history-list .history-item-header { flex-wrap: wrap; gap: 6px; }
+#text-history-list .history-item-number { font-family: inherit; color: var(--text-accent); font-size: 13px; }
+#text-history-list .history-item-preview { color: var(--text-primary); opacity: 1; font: inherit; font-size: 14px; white-space: nowrap; }
+#text-history-list .history-item-size { font-size: 12px; }
+#text-history-list .btn-danger { color: #fc8992; }
+html[data-theme="light"] #text-history-list .btn-danger { color: #bf263a; }
+#text-history-list .btn-danger:hover { background: rgb(244 63 94 / 13%); }
+@media (max-width: 480px) {
+  .popup-heading { gap: 9px; align-items: start; padding-block: 16px; }
+  .popup-symbol { width: 34px; height: 34px; border-radius: 10px; }
+  .popup-heading h3 { font-size: 16px; }
+  .popup-heading p { font-size: 12px; }
+  #env-name-input { font-size: 16px; }
+  .workspace-popup .confirm-buttons { flex-direction: row; }
+  .workspace-popup .confirm-btn { flex: 1; min-width: 0; padding: 0 8px; }
+  #text-history-list .history-item-actions { gap: 5px; }
+}
