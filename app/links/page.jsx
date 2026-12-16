@@ -84,7 +84,7 @@ export default async function MyLinksPage() {
             Liên kết của tôi
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-            Xem lại các liên kết bạn đã tạo, thời hạn còn lại và số lượt đã dùng.
+            Mỗi trình duyệt được tính một lượt cho từng liên kết trong 7 ngày. Tải lại trang không cộng thêm lượt.
           </p>
         </div>
         <Link href="/" className={secondaryButtonClass}>
@@ -92,7 +92,8 @@ export default async function MyLinksPage() {
         </Link>
       </div>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Summary label="Tổng lượt truy cập" value={links.reduce((sum, link) => sum + link.uses, 0).toLocaleString('vi-VN')} tone="text-blue-300" />
         <Summary label="Tổng liên kết" value={counts.total || 0} />
         <Summary label="Đang hoạt động" value={counts.active || 0} tone="text-emerald-300" />
         <Summary label="Không hoạt động" value={inactive} tone="text-amber-300" />
@@ -165,11 +166,12 @@ export default async function MyLinksPage() {
                     </span>
                   </span>
                   <span>
-                    Đã dùng:{' '}
+                    Lượt truy cập:{' '}
                     <span className="text-slate-200">
-                      {link.maxUses ? `${link.uses}/${link.maxUses}` : `${link.uses} lượt`}
+                      {link.maxUses ? `${link.uses}/${link.maxUses}` : link.uses}
                     </span>
                   </span>
+                  {link.lastUsedAt && <span>Truy cập gần nhất: {formatDateTime(link.lastUsedAt)}</span>}
                   {link.canManage && (
                     <Link
                       href={`${link.environmentPath}/access`}

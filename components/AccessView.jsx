@@ -278,8 +278,8 @@ export default async function AccessView({ environment }) {
                           {status.label}
                         </span>
                         <span className="text-xs text-slate-400">
-                          {share.uses}
-                          {share.maxUses ? `/${share.maxUses}` : ''} lượt
+                          {share.uses || 0}
+                          {share.maxUses ? `/${share.maxUses}` : ''} lượt truy cập
                         </span>
                         {share.expiresAt && (
                           <span className="text-xs text-slate-500">

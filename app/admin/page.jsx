@@ -545,7 +545,7 @@ export default async function AdminPage() {
                     <th className="px-3 py-2 font-medium">Người tạo</th>
                     <th className="px-3 py-2 font-medium">Quyền</th>
                     <th className="px-3 py-2 font-medium">Hết hạn</th>
-                    <th className="px-3 py-2 font-medium">Lượt dùng</th>
+                    <th className="px-3 py-2 font-medium">Lượt truy cập</th>
                     <th className="px-3 py-2 font-medium">Trạng thái</th>
                     <th className="px-3 py-2 font-medium" />
                   </tr>

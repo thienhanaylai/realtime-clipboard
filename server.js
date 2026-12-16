@@ -19,6 +19,7 @@ import {
   parseCookies,
   SESSION_COOKIE,
   SHARE_COOKIE,
+  VISITS_COOKIE,
   GUEST_COOKIE,
   MFA_COOKIE,
 } from './lib/auth.js';
@@ -840,6 +841,7 @@ app.use((req, res, next) => {
   req.user = auth.verifySession(cookies[SESSION_COOKIE]);
   req.mfaChallenge = auth.readMfaChallenge(cookies[MFA_COOKIE]);
   req.shareGrants = auth.readShareGrants(cookies[SHARE_COOKIE]);
+  req.shareVisits = auth.readShareVisits(cookies[VISITS_COOKIE]);
   req.guestGrants = {
     ...auth.readGuestGrants(cookies[GUEST_COOKIE] || ''),
     ...auth.readGuestGrants(req.get('x-guest-token') || ''),
@@ -1457,7 +1459,7 @@ app.get('/api/access/:environment', (req, res) => {
 
 app.get('/api/share/:token', (req, res) => {
   const share = auth.getShare(req.params.token);
-  const state = shareState(share);
+  const state = shareState(share, req);
   if (state !== 'ok') {
     return res.json({
       token: req.params.token,
@@ -2280,17 +2282,23 @@ app.post(['/share-links', '/:environment/share-links'], (req, res) => {
 
 /* ------------------------------- share links ---------------------------- */
 
-function shareState(share) {
+function matchingGrant(req, share) {
+  const grant = req?.shareGrants?.[share.environment];
+  return grant?.token === share.token && grant.exp > Date.now() ? grant : null;
+}
+
+function shareState(share, req) {
   if (!share) return 'missing';
   if (share.disabled) return 'revoked';
   if (share.expiresAt && Date.parse(share.expiresAt) <= Date.now()) return 'expired';
-  if (share.maxUses && share.uses >= share.maxUses) return 'exhausted';
+  if (share.maxUses && share.uses >= share.maxUses && !matchingGrant(req, share) &&
+      !req?.shareVisits?.has(share.id)) return 'exhausted';
   return 'ok';
 }
 
 app.get('/s/:token', (req, res) => {
   const share = auth.getShare(req.params.token);
-  const state = shareState(share);
+  const state = shareState(share, req);
   if (state !== 'ok') {
     return servePage(req, res);
   }
@@ -2305,7 +2313,7 @@ app.get('/s/:token', (req, res) => {
 
 app.post('/s/:token', (req, res) => {
   const share = auth.getShare(req.params.token);
-  const state = shareState(share);
+  const state = shareState(share, req);
   if (state !== 'ok') {
     return res.redirect(`/s/${encodeURIComponent(req.params.token)}`);
   }
@@ -2321,10 +2329,14 @@ app.post('/s/:token', (req, res) => {
 });
 
 function grantAndRedirect(req, res, share) {
-  const { grants, cookie } = auth.grantShareAccess(req.shareGrants, share);
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (req.method === 'HEAD' || /prefetch/i.test(req.get('sec-purpose') || req.get('purpose') || '')) {
+    return res.sendStatus(204);
+  }
+  const visitsCookie = auth.registerShareUse(share, req.shareVisits, matchingGrant(req, share));
+  const { grants, cookie } = auth.grantShareAccess(req.shareGrants, share, req.shareVisits.get(share.id));
   req.shareGrants = grants;
-  res.setHeader('Set-Cookie', cookie);
-  auth.registerShareUse(share);
+  res.setHeader('Set-Cookie', [cookie, visitsCookie]);
   res.redirect(ENV_URL(share.environment));
 }
 

@@ -331,6 +331,33 @@ describe('Authentication, roles and share links', function () {
     expect(page.text).not.to.contain('id="upload-form"');
   });
 
+  it('counts each link once per browser across reloads, aliases and switching links', async () => {
+    const create = async maxUses => {
+      const result = await request('POST', '/demo/share-links', { jar: jars.admin, json: { maxUses }, html: false });
+      expect(result.status).to.equal(200);
+      return JSON.parse(result.text).path;
+    };
+    const first = await create(2);
+    const second = await create(1);
+    const jar = createJar();
+    const counts = async () => {
+      const result = await request('GET', '/api/links', { jar: jars.admin, html: false });
+      const { links } = JSON.parse(result.text);
+      return [first, second].map(path => links.find(link => new URL(link.url).pathname === path).uses);
+    };
+    await request('GET', first, { headers: { purpose: 'prefetch' } });
+    expect(await counts()).to.deep.equal([0, 0]);
+    for (const url of [first, ...Array(10).fill(first), `/s${first}`, '/demo', second, first, second]) {
+      const res = await request('GET', url, { jar });
+      if (url !== '/demo') expect(res.location).to.equal('/demo');
+    }
+    expect(await counts()).to.deep.equal([1, 1]);
+    const other = createJar();
+    expect((await request('GET', first, { jar: other })).location).to.equal('/demo');
+    expect((await request('GET', second, { jar: other })).location).not.to.equal('/demo');
+    expect(await counts()).to.deep.equal([2, 1]);
+  });
+
   it('blocks write requests from the viewer grant', async () => {
     const paste = await request('POST', '/demo/paste-image', { jar: jars.guest, html: false, body: '{}' });
     expect(paste.status).to.equal(403);
@@ -446,10 +473,11 @@ describe('Authentication, roles and share links', function () {
 
   it('revokes the share link and the guest loses access', async () => {
     const page = await request('GET', '/demo/access', { jar: jars.admin });
-    const match = page.text.match(/shares\/(shr_[A-Za-z0-9_-]+)\/delete/);
-    expect(match, 'share id rendered on access page').to.not.be.null;
+    const links = await request('GET', '/api/links', { jar: jars.admin, html: false });
+    const target = JSON.parse(links.text).links.find(link => link.slug === shareToken);
+    expect(page.text).to.contain(`/demo/access/shares/${target.id}/delete`);
 
-    const revoke = await request('POST', `/demo/access/shares/${match[1]}/delete`, {
+    const revoke = await request('POST', `/demo/access/shares/${target.id}/delete`, {
       jar: jars.admin,
       body: '',
     });
