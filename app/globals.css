@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* Keep the pointer consistent across the dashboard and workspace controls. */
+button:not(:disabled):not([aria-disabled="true"]),
+input:is([type="button"], [type="submit"], [type="reset"]):not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+input:is([type="button"], [type="submit"], [type="reset"]):disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
