@@ -337,6 +337,34 @@ describe('Authentication, roles and share links', function () {
     expect(link).not.to.have.property('password');
   });
 
+  it('requires the quick-share password before granting editor or upload access', async () => {
+    const created = await request('POST', '/demo/share-links', {
+      jar: jars.admin, html: false,
+      json: { role: 'editor', allowUpload: true, password: 'sample-secret' },
+    });
+    expect(created.status).to.equal(200);
+    const share = JSON.parse(created.text);
+    expect(share.role).to.equal('editor');
+    expect(share).not.to.have.property('password');
+    const visitor = createJar();
+    const landing = await request('GET', share.path, { jar: visitor });
+    expect(landing.status).to.equal(200);
+    const denied = await request('POST', '/demo/upload/initiate', {
+      jar: visitor, html: false, headers: { 'x-share-token': share.token },
+      json: { fileName: 'notes.txt', fileSize: 4, totalChunks: 1 },
+    });
+    expect(denied.status).to.not.equal(200);
+    await request('POST', share.path, { jar: visitor, body: 'password=wrong' });
+    expect((await request('POST', '/demo', { jar: visitor, html: false, text: 'test' })).status).to.not.equal(200);
+    const accepted = await request('POST', share.path, { jar: visitor, body: 'password=sample-secret' });
+    expect(accepted.location).to.equal('/demo');
+    expect((await request('POST', '/demo', { jar: visitor, html: false, text: 'test' })).status).to.equal(200);
+    expect((await request('POST', '/demo/upload/initiate', {
+      jar: visitor, html: false, headers: { 'x-share-token': share.token },
+      json: { fileName: 'notes.txt', fileSize: 4, totalChunks: 1 },
+    })).status).to.equal(200);
+  });
+
   it('counts each link once per browser across reloads, aliases and switching links', async () => {
     const create = async maxUses => {
       const result = await request('POST', '/demo/share-links', { jar: jars.admin, json: { maxUses }, html: false });

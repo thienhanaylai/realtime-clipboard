@@ -21,6 +21,7 @@ export default function ShareDialog({
   const [role, setRole] = useState('viewer');
   const [allowUpload, setAllowUpload] = useState(false);
   const [expiresAt, setExpiresAt] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [createdUrl, setCreatedUrl] = useState('');
@@ -52,6 +53,7 @@ export default function ShareDialog({
     setRole('viewer');
     setAllowUpload(false);
     setExpiresAt('');
+    setPassword('');
     setError('');
     setCreatedUrl('');
     setCreatedUpload(false);
@@ -74,6 +76,7 @@ export default function ShareDialog({
           role: canChooseRole ? role : 'viewer',
           allowUpload: canChooseRole && allowUpload,
           expiresAt: expiresAt ? new Date(expiresAt).toISOString() : '',
+          password,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -83,6 +86,7 @@ export default function ShareDialog({
         setCreatedUrl(data.url);
         setCreatedUpload(Boolean(data.allowUpload));
         setCreatedExpiry(data.expiresAt || '');
+        setPassword('');
       }
     } catch {
       setError('Không kết nối được máy chủ, hãy thử lại.');
@@ -126,7 +130,7 @@ export default function ShareDialog({
                   Chia sẻ môi trường này
                 </h2>
                 <p className="mt-1 text-xs text-slate-400">
-                  Người nhận không cần tài khoản. Ai có liên kết đều có thể mở môi trường.
+                  Người nhận không cần tài khoản. Nếu đặt mật khẩu, họ phải nhập đúng trước khi mở môi trường.
                 </p>
               </div>
               <button
@@ -204,6 +208,16 @@ export default function ShareDialog({
                   />
                   <span className="mt-1 block text-[11px] font-normal text-slate-500">
                     Để trống nếu muốn liên kết dùng mãi.
+                  </span>
+                </label>
+
+                <label className="block text-xs font-medium text-slate-300">
+                  Mật khẩu liên kết (tuỳ chọn)
+                  <input type="password" value={password} onChange={event => setPassword(event.target.value)}
+                    maxLength={128} autoComplete="new-password" className={inputClass}
+                    placeholder="Để trống nếu không cần mật khẩu" />
+                  <span className="mt-1 block text-[11px] font-normal text-slate-500">
+                    Người nhận phải nhập đúng mật khẩu để mở link; quyền chỉnh sửa phụ thuộc lựa chọn bên dưới.
                   </span>
                 </label>
 

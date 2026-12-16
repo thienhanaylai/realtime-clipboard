@@ -862,7 +862,7 @@ app.use((req, res, next) => {
     /(^|\/)(upload|paste-image)(\/|$)/.test(req.path) && !req.path.startsWith('/uploads/');
   if (headerToken && isUploadRequest) {
     const share = auth.getShare(String(headerToken));
-    if (share && auth.isShareUsable(share)) {
+    if (share && !share.password && auth.isShareUsable(share)) {
       req.shareGrants = {
         ...req.shareGrants,
         [share.environment]: { token: share.token, role: share.role, exp: null },
@@ -2368,10 +2368,14 @@ app.post(['/share-links', '/:environment/share-links'], (req, res) => {
   const allowUpload = canChooseRole && Boolean(req.body.allowUpload);
 
   try {
+    if (req.body.password != null && (typeof req.body.password !== 'string' || req.body.password.length > 128)) {
+      return res.status(400).json({ error: 'Mật khẩu liên kết phải có tối đa 128 ký tự.' });
+    }
     const share = auth.createShare({
       environment: env,
       role,
       allowUpload,
+      password: req.body.password || null,
       createdBy: req.user ? req.user.id : null,
       slug: req.body.slug,
       label: req.body.label,
