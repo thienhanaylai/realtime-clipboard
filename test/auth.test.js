@@ -170,7 +170,7 @@ describe('Authentication, roles and share links', function () {
 
     const res = await request('POST', '/boards', { jar: jars.admin, body: '' });
     expect(res.status).to.equal(302);
-    expect(res.location, 'new board redirects to a random workspace').to.match(/^\/[a-z0-9]{16}$/);
+    expect(res.location, 'new board redirects to a random workspace').to.match(/^\/[a-z0-9]{6}$/);
     homeEnvironment = res.location.slice(1);
 
     const page = await request('GET', res.location, { jar: jars.admin });
@@ -200,8 +200,8 @@ describe('Authentication, roles and share links', function () {
     });
     expect(created.status).to.equal(200);
     const data = JSON.parse(created.text);
-    expect(data.path).to.equal('/s/team-demo-2026');
-    expect(data.url).to.match(/\/s\/team-demo-2026$/);
+    expect(data.path).to.equal('/team-demo-2026');
+    expect(data.url).to.equal(`http://127.0.0.1:${port}/team-demo-2026`);
     expect(data.role).to.equal('editor');
 
     const duplicate = await request('POST', `/${homeEnvironment}/share-links`, {
@@ -217,6 +217,21 @@ describe('Authentication, roles and share links', function () {
 
     const page = await request('GET', `/${homeEnvironment}`, { jar: jars.guest });
     expect(page.text).to.contain('data-can-edit="true"');
+  });
+
+  it('keeps short links distinct from boards and built-in routes', async () => {
+    for (const slug of ['admin', 'files', homeEnvironment]) {
+      const taken = await request('POST', '/demo/share-links', { jar: jars.admin, json: { slug } });
+      expect(taken.status).to.equal(409);
+    }
+    const created = await request('POST', '/demo/share-links', { jar: jars.admin, json: {} });
+    const link = JSON.parse(created.text);
+    expect(link.path).to.match(/^\/[a-z0-9]{6}$/);
+    expect(link.token).not.to.equal(link.slug);
+    const claim = await request('POST', `/environments/${link.slug}/create`, { jar: jars.admin, body: '' });
+    expect(claim.location).not.to.equal(link.path);
+    const open = await request('GET', link.path, { jar: jars.guest });
+    expect(open.location).to.equal('/demo');
   });
 
   it('forces the viewer role for people without an account', async () => {
@@ -245,11 +260,11 @@ describe('Authentication, roles and share links', function () {
     });
     expect(created.status).to.equal(200);
     const data = JSON.parse(created.text);
-    expect(data.path).to.equal('/s/drop-zone');
+    expect(data.path).to.equal('/drop-zone');
     expect(data.allowUpload).to.equal(true);
     expect(data.role).to.equal('viewer');
 
-    const open = await request('GET', '/s/drop-zone', { jar: jars.uploadGuest });
+    const open = await request('GET', '/drop-zone', { jar: jars.uploadGuest });
     expect(open.status).to.equal(302);
     expect(open.location).to.equal('/upload-env');
 
@@ -288,23 +303,23 @@ describe('Authentication, roles and share links', function () {
     expect(res.status).to.equal(302);
 
     const page = await request('GET', '/demo/access', { jar: jars.admin });
-    const match = page.text.match(/\/s\/([A-Za-z0-9_-]{20,})/);
+    const match = page.text.match(/https?:\/\/[^/]+\/([a-z0-9]{6})["<]/);
     expect(match, 'share URL rendered on access page').to.not.be.null;
     shareToken = match[1];
   });
 
   it('asks for the share password and rejects a wrong one', async () => {
-    const page = await request('GET', `/s/${shareToken}`, { jar: jars.guest });
+    const page = await request('GET', `/${shareToken}`, { jar: jars.guest });
     expect(page.status).to.equal(200);
     expect(page.text).to.contain('Mật khẩu của liên kết');
 
-    const wrong = await request('POST', `/s/${shareToken}`, { jar: jars.guest, body: 'password=wrong' });
+    const wrong = await request('POST', `/${shareToken}`, { jar: jars.guest, body: 'password=wrong' });
     expect(wrong.status).to.equal(302);
-    expect(wrong.location).to.contain(`/s/${shareToken}?error=`);
+    expect(wrong.location).to.contain(`/${shareToken}?error=`);
   });
 
   it('grants read-only access with the right password', async () => {
-    const res = await request('POST', `/s/${shareToken}`, { jar: jars.guest, body: 'password=sharepass' });
+    const res = await request('POST', `/${shareToken}`, { jar: jars.guest, body: 'password=sharepass' });
     expect(res.status).to.equal(302);
     expect(res.location).to.equal('/demo');
     expect(jars.guest.header).to.contain('rtc_share=');
@@ -396,7 +411,7 @@ describe('Authentication, roles and share links', function () {
       jar: jars.bob,
       headers: { 'x-forwarded-host': 'clip.example.test', 'x-forwarded-proto': 'https' },
     });
-    expect(proxied.text).to.contain('https://clip.example.test/s/bob-link');
+    expect(proxied.text).to.contain('https://clip.example.test/bob-link');
     expect(proxied.text).not.to.contain('127.0.0.1');
   });
 
@@ -451,7 +466,7 @@ describe('Authentication, roles and share links', function () {
     });
     expect(created.status).to.equal(200);
     const data = JSON.parse(created.text);
-    expect(data.environment).to.match(/^[a-z0-9]{16}$/);
+    expect(data.environment).to.match(/^[a-z0-9]{6}$/);
     expect(data.token).to.be.a('string').and.not.empty;
     expect(data.path).to.equal(`/${data.environment}`);
 

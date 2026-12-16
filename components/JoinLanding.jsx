@@ -6,28 +6,17 @@ import ThemeToggle from './ThemeToggle';
 
 const GUEST_STORAGE_KEY = 'rtc.guest.workspaces';
 
-function extractShareCode(raw) {
+function extractSharePath(raw) {
   let value = String(raw || '').trim();
-  if (!value) return '';
-
-  // Full URL: only accept the /s/<code> path.
-  if (/^https?:\/\//i.test(value)) {
-    try {
-      const url = new URL(value);
-      const match = url.pathname.match(/\/s\/([^/]+)\/?$/);
-      value = match ? decodeURIComponent(match[1]) : '';
-    } catch {
-      value = '';
+  try {
+    if (/^https?:\/\//i.test(value) || /^[^/]+\.[^/]+\//.test(value)) {
+      value = new URL(value.includes('://') ? value : 'https://' + value).pathname;
     }
+    const match = value.split(/[?#]/)[0].match(/^\/?(s\/)?([a-zA-Z0-9_-]+)\/?$/);
+    return match ? '/' + (match[1] || '') + match[2] : '';
+  } catch {
+    return '';
   }
-
-  // Bare path or domain/path without a protocol.
-  const marker = value.lastIndexOf('/s/');
-  if (marker !== -1) value = value.slice(marker + 3);
-
-  value = value.replace(/^\/+|\/+$/g, '');
-  value = value.split(/[/?#]/)[0];
-  return value.trim();
 }
 
 function environmentPath(environment) {
@@ -67,13 +56,13 @@ export default function JoinLanding({ registrationOpen = false }) {
 
   function submit(event) {
     event.preventDefault();
-    const shareCode = extractShareCode(code);
-    if (!shareCode) {
-      setError('Nhập mã chia sẻ hoặc dán liên kết có dạng /s/…');
+    const sharePath = extractSharePath(code);
+    if (!sharePath) {
+      setError('Nhập mã chia sẻ hoặc dán liên kết hợp lệ.');
       return;
     }
     setError('');
-    window.location.assign(`/s/${encodeURIComponent(shareCode)}`);
+    window.location.assign(sharePath);
   }
 
   async function startGuestWorkspace() {
@@ -190,7 +179,7 @@ export default function JoinLanding({ registrationOpen = false }) {
                   setCode(event.target.value);
                   if (error) setError('');
                 }}
-                placeholder="vd: nhom-cua-toi hoặc …/s/nhom-cua-toi"
+                placeholder="Ví dụ: abc234 hoặc /nhom-cua-toi"
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? 'share-code-error' : 'share-code-hint'}
                 className="w-full flex-1 rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3.5 text-base text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -208,7 +197,7 @@ export default function JoinLanding({ registrationOpen = false }) {
               </p>
             ) : (
               <p id="share-code-hint" className="text-xs text-slate-500">
-                Chấp nhận mã ngắn, đường dẫn <span className="font-mono">/s/…</span> hoặc URL đầy đủ.
+                Chấp nhận mã ngắn, đường dẫn <span className="font-mono">/abc234</span> hoặc URL đầy đủ.
               </p>
             )}
           </form>

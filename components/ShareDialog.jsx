@@ -62,10 +62,6 @@ export default function ShareDialog({
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    const mode = event.nativeEvent?.submitter?.value || 'share';
-    const uploadOnly = mode === 'upload' && canChooseRole;
-    const wantsUpload = canChooseRole && (uploadOnly || allowUpload);
-    const effectiveRole = uploadOnly ? 'viewer' : canChooseRole ? role : 'viewer';
     setBusy(true);
     setError('');
     try {
@@ -74,8 +70,8 @@ export default function ShareDialog({
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           slug,
-          role: effectiveRole,
-          allowUpload: wantsUpload,
+          role: canChooseRole ? role : 'viewer',
+          allowUpload: canChooseRole && allowUpload,
           expiresAt: expiresAt ? new Date(expiresAt).toISOString() : '',
         }),
       });
@@ -183,7 +179,7 @@ export default function ShareDialog({
                 <label className="block text-xs font-medium text-slate-300">
                   Đuôi liên kết (tuỳ chọn)
                   <div className="mt-1 flex items-center rounded-lg border border-slate-700 bg-slate-950/70 pl-3 focus-within:border-blue-500">
-                    <span className="text-xs text-slate-500">/s/</span>
+                    <span className="text-xs text-slate-500">/</span>
                     <input
                       value={slug}
                       onChange={(event) => setSlug(event.target.value)}
@@ -194,7 +190,7 @@ export default function ShareDialog({
                     />
                   </div>
                   <span className="mt-1 block text-[11px] font-normal text-slate-500">
-                    Chỉ chữ, số và dấu gạch ngang (3–48 ký tự). Để trống để dùng mã ngẫu nhiên.
+                    Chỉ chữ, số và dấu gạch ngang (3–48 ký tự). Để trống để tạo mã ngẫu nhiên 6 ký tự.
                   </span>
                 </label>
 
@@ -248,34 +244,13 @@ export default function ShareDialog({
                   </label>
                 )}
 
-                {canChooseRole ? (
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <button
-                      type="submit"
-                      value="share"
-                      disabled={busy}
-                      className="h-10 w-full rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {busy ? 'Đang tạo…' : 'Tạo liên kết'}
-                    </button>
-                    <button
-                      type="submit"
-                      value="upload"
-                      disabled={busy}
-                      className="h-10 w-full rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      Tạo link nhận tệp
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="h-10 w-full rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {busy ? 'Đang tạo…' : 'Tạo liên kết'}
-                  </button>
-                )}
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="h-10 w-full rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {busy ? 'Đang tạo…' : 'Tạo liên kết'}
+                </button>
 
                 {canManage && (
                   <a

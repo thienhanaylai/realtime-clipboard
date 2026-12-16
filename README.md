@@ -60,7 +60,7 @@ Phiên bản hiện tại: **2.3.0** · Giấy phép **ISC**.
 - **Xác minh 2 bước (MFA) tuỳ chọn** bằng Google Authenticator hoặc ứng dụng TOTP tương thích.
 - Phân quyền toàn hệ thống: **quản trị viên** và **thành viên**.
 - Phân quyền trong từng môi trường: **chủ sở hữu**, **biên tập** và **chỉ xem**.
-- Liên kết chia sẻ tuỳ chỉnh đuôi `/s/ten-goi-nho`, có thể đặt:
+- Liên kết chia sẻ tuỳ chỉnh đuôi `/ten-goi-nho`, có thể đặt:
   - quyền chỉ xem hoặc biên tập;
   - link chỉ nhận tệp (người nhận được tải lên, không sửa văn bản);
   - mật khẩu truy cập;
@@ -374,7 +374,7 @@ Lệnh trả mã `1` nếu username đã tồn tại. Mật khẩu chỉ đượ
 | `/` | Landing cho khách; dashboard bảng gần đây cho người đã đăng nhập |
 | `/<môi-trường>` | Bảng tạm realtime |
 | `/<môi-trường>/access` | Quản lý thành viên và liên kết chia sẻ |
-| `/s/<đuôi-link>` | Mở liên kết chia sẻ |
+| `/<đuôi-link>` | Mở liên kết chia sẻ |
 | `/links` | Liên kết do tài khoản hiện tại đã tạo |
 | `/account` | Thông tin, email và mật khẩu |
 | `/admin` | Bảng điều khiển quản trị |
@@ -383,7 +383,7 @@ Lệnh trả mã `1` nếu username đã tồn tại. Mật khẩu chỉ đượ
 
 ### Chia sẻ không cần tài khoản
 
-- Khách mở link `/s/...` chỉ được cấp đúng quyền ghi trong link.
+- Khách mở link `/...` chỉ được cấp đúng quyền ghi trong link.
 - Link chỉ xem: không sửa văn bản, không xoá tệp.
 - Link nhận tệp: được tải tệp lên, nhưng văn bản vẫn chỉ đọc.
 - **Dùng ngay** tạo bảng tạm riêng; token lưu trong `localStorage`. Xoá dữ liệu trình duyệt sẽ mất quyền quản lý bảng đó.
@@ -466,7 +466,7 @@ Một số endpoint chính:
 | Tab | `GET/POST /<môi-trường>/tabs`, `POST /<môi-trường>/tabs/:id/rename`, `POST /<môi-trường>/tabs/:id/delete` |
 | Liên kết | `GET /api/links`, `POST /<môi-trường>/share-links` |
 | Tệp | `GET /<môi-trường>/files?json=true`, `POST /<môi-trường>/upload` |
-| Chia sẻ công khai | `GET /s/<token-hoặc-đuôi-link>` |
+| Chia sẻ công khai | `GET /<token-hoặc-đuôi-link>` |
 
 `POST /<môi-trường>/share-links` nhận JSON:
 
@@ -479,7 +479,7 @@ Một số endpoint chính:
 }
 ```
 
-Đuôi liên kết dài 3–48 ký tự, chỉ gồm chữ thường, số và dấu gạch ngang. Đuôi trùng trả `409`; dữ liệu không hợp lệ trả `400`. Bỏ trống đuôi để dùng token ngẫu nhiên.
+Đuôi liên kết dài 3–48 ký tự, chỉ gồm chữ thường, số và dấu gạch ngang. Đuôi trùng trả `409`; dữ liệu không hợp lệ trả `400`. Bỏ trống để tạo mã ngẫu nhiên 6 ký tự. Bảng mới cũng dùng mã 6 ký tự riêng. Các liên kết cũ dạng `/s/<mã>` vẫn hoạt động.
 
 ## Cấu trúc dự án
 

@@ -88,7 +88,7 @@ export default async function SharePage({ params, searchParams }) {
           <Alert tone="error">{data.error || query.error}</Alert>
 
           {data.needsPassword ? (
-            <form action={`/s/${encodeURIComponent(token)}`} method="post" className="space-y-4">
+            <form action={data.path} method="post" className="space-y-4">
               <Field label="Mật khẩu của liên kết" htmlFor="password">
                 <input
                   id="password"

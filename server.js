@@ -859,6 +859,17 @@ app.use((req, res, next) => {
   res.status(403).type('text/plain').send('Cross-origin request blocked\n');
 });
 
+// Internally reuse the legacy share handlers, including the password form.
+app.all('/:code', (req, res, next) => {
+  if (authEnabled && ['GET', 'POST'].includes(req.method)) {
+    const share = auth.getShare(req.params.code);
+    if (share && auth.sharePath(share) === `/${req.params.code}`) {
+      req.url = `/s/${encodeURIComponent(req.params.code)}${req.url.slice(req.path.length)}`;
+    }
+  }
+  next();
+});
+
 app.use((req, res, next) => {
   const p = req.path;
 
@@ -1304,7 +1315,7 @@ app.get('/api/links', (req, res) => {
         id: share.id,
         environment: share.environment,
         environmentPath: boardPath(share.environment),
-        url: `${currentBaseUrl(req)}/s/${encodeURIComponent(share.slug || share.token)}`,
+        url: `${currentBaseUrl(req)}${auth.sharePath(share)}`,
         slug: share.slug || null,
         role: share.role,
         allowUpload: Boolean(share.allowUpload),
@@ -1367,7 +1378,7 @@ app.get('/api/access/:environment', (req, res) => {
   const record = auth.getEnvironment(env) || { ownerId: null, members: {} };
   const shares = auth.listShares(env).map((share) => ({
     ...share,
-    url: `${currentBaseUrl(req)}/s/${encodeURIComponent(share.slug || share.token)}`,
+    url: `${currentBaseUrl(req)}${auth.sharePath(share)}`,
     expired: Boolean(share.expiresAt && Date.parse(share.expiresAt) <= Date.now()),
     exhausted: Boolean(share.maxUses && share.uses >= share.maxUses),
   }));
@@ -1428,6 +1439,7 @@ app.get('/api/share/:token', (req, res) => {
     token: share.token,
     state,
     needsPassword: Boolean(share.password) && !(grant && grant.token === share.token),
+    path: auth.sharePath(share),
     environmentName: share.environment,
     role: share.role,
     allowUpload: Boolean(share.allowUpload),
@@ -1904,6 +1916,7 @@ app.post('/environments/:environment/create', (req, res) => {
   const env = sanitizeFilename(req.params.environment) || '';
   if (!env || env === 'default') return redirectWith(res, '/', 'err', 'Tên môi trường không hợp lệ.');
 
+  if (auth.getShare(env.toLowerCase())) return redirectWith(res, '/', 'err', 'Tên này đã được dùng cho liên kết chia sẻ.');
   const existing = auth.getEnvironment(env);
   if (existing) {
     return redirectWith(res, ENV_URL(env), 'err', 'Môi trường đã tồn tại, bạn không phải chủ sở hữu.');
@@ -1946,7 +1959,7 @@ function adminShareList(req) {
           : share.createdBy && share.createdBy.startsWith('guest_')
             ? 'Khách (dùng ngay)'
             : '—',
-        url: `${currentBaseUrl(req)}/s/${encodeURIComponent(share.slug || share.token)}`,
+        url: `${currentBaseUrl(req)}${auth.sharePath(share)}`,
         expired: Boolean(share.expiresAt && Date.parse(share.expiresAt) <= Date.now()),
         exhausted: Boolean(share.maxUses && share.uses >= share.maxUses),
       });
@@ -2211,7 +2224,7 @@ app.post(['/share-links', '/:environment/share-links'], (req, res) => {
       expiresAt: parseShareExpiry(req.body),
       maxUses: Math.max(0, Math.min(100000, Number(req.body.maxUses) || 0)) || null,
     });
-    const path = `/s/${encodeURIComponent(share.slug || share.token)}`;
+    const path = auth.sharePath(share);
     res.json({
       ok: true,
       slug: share.slug,
@@ -2263,7 +2276,7 @@ app.post('/s/:token', (req, res) => {
 
   if (!auth.verifySharePassword(share, req.body && req.body.password)) {
     return res.redirect(
-      `/s/${encodeURIComponent(share.token)}?error=` +
+      `${auth.sharePath(share)}?error=` +
         encodeURIComponent('Mật khẩu không đúng.')
     );
   }
@@ -3774,19 +3787,6 @@ app.delete('/files/:filename/versions/:versionId', (req, res) => {
 // GENERIC/CATCH-ALL ROUTES - MUST BE LAST (after all specific routes)
 // ============================================================================
 
-const ENV_NAME_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
-
-function randomEnvironmentName() {
-  let name = '';
-  while (name.length < 16) {
-    for (const byte of crypto.randomBytes(24)) {
-      if (byte >= 252) continue; // 252 = 36 * 7, keeps the alphabet unbiased
-      name += ENV_NAME_ALPHABET[byte % ENV_NAME_ALPHABET.length];
-      if (name.length === 16) break;
-    }
-  }
-  return name;
-}
 
 // ---------------------------------------------------------------------------
 // Live editor tabs: one environment can hold several named text tabs.
@@ -3855,15 +3855,9 @@ app.post(['/tabs/:tabId/delete', '/:environment/tabs/:tabId/delete'], (req, res)
 
 // Create a fresh, collision-free workspace and give it to the signed-in user.
 function createFreshEnvironment(ownerId) {
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const candidate = randomEnvironmentName();
-    if (auth.getEnvironment(candidate)) continue;
-    auth.ensureEnvironment(candidate, ownerId || undefined);
-    return candidate;
-  }
-  const fallback = `clip-${uuidv4().replace(/-/g, '').slice(0, 12)}`;
-  auth.ensureEnvironment(fallback, ownerId || undefined);
-  return fallback;
+  const name = auth.newShortCode();
+  auth.ensureEnvironment(name, ownerId || undefined);
+  return name;
 }
 
 // Dynamic route handler for environments (GET)

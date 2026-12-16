@@ -563,7 +563,7 @@ export default async function AdminPage() {
                             className="block truncate font-mono text-[11px] text-blue-400 hover:text-blue-300"
                             title={share.url}
                           >
-                            /s/{share.slug || share.token}
+                            {new URL(share.url).pathname}
                           </a>
                           {share.label ? (
                             <p className="truncate text-[11px] text-slate-500">{share.label}</p>

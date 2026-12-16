@@ -153,7 +153,7 @@ export default async function AccessView({ environment }) {
               </Field>
               <Field label="Đuôi liên kết (tuỳ chọn)" htmlFor="share-slug">
                 <div className="flex items-center rounded-lg border border-slate-700 bg-slate-950/60 pl-3 focus-within:border-blue-500">
-                  <span className="text-xs text-slate-500">/s/</span>
+                  <span className="text-xs text-slate-500">/</span>
                   <input
                     id="share-slug"
                     name="slug"
@@ -164,7 +164,7 @@ export default async function AccessView({ environment }) {
                   />
                 </div>
                 <span className="mt-1 block text-[11px] text-slate-500">
-                  Chữ, số và dấu gạch ngang (3–48 ký tự). Để trống để dùng mã ngẫu nhiên.
+                  Chữ, số và dấu gạch ngang (3–48 ký tự). Để trống để tạo mã ngẫu nhiên 6 ký tự.
                 </span>
               </Field>
               <div className="grid gap-3 sm:grid-cols-3">
