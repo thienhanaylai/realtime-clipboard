@@ -58,7 +58,7 @@ export default function AdminOverview({ users, environments, shares }) {
       <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{rows[0].key}</span><span>{rows.at(-1).key}</span></div>
       <p className="mt-4 text-xs leading-5 text-slate-400">Chỉ tính bản ghi hiện còn trong hệ thống. Bản ghi đã xóa không có trong lịch sử; lượt truy cập link chưa được lưu theo ngày.</p>
       <details className="mt-3 text-xs text-slate-400"><summary className="cursor-pointer">Xem số liệu từng ngày</summary>
-        <div className="mt-2 max-h-48 overflow-auto">{rows.slice().reverse().map(row => <div key={row.key} className="flex justify-between border-b border-slate-800 py-1"><span>{row.key}</span><span>{row.value}</span></div>)}</div>
+        <div className="mt-2 max-h-48 overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{rows.slice().reverse().map(row => <div key={row.key} className="flex justify-between border-b border-slate-800 py-1"><span>{row.key}</span><span>{row.value}</span></div>)}</div>
       </details>
     </section>
   );
@@ -95,6 +95,64 @@ export function StorageUsage() {
         <p className="mt-2 text-xs text-slate-500">Các object hiện tại trong prefix AnySync; không gồm phiên bản bucket cũ. Có thể cần quyền ListBucket.</p>
       </div>
       {data && <p className="text-xs text-slate-500 sm:col-span-2">Cập nhật: {new Date(data.measuredAt).toLocaleString('vi-VN')} · Làm mới tối đa mỗi phút</p>}
+    </section>
+  );
+}
+
+export function StorageBrowser() {
+  const [location, setLocation] = useState('local');
+  const [folder, setFolder] = useState('');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [cursor, setCursor] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    setData(null);
+    const query = new URLSearchParams({ location, folder });
+    if (cursor) query.set('cursor', cursor);
+    fetch(`/api/admin/storage-list?${query}`, { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Không thể đọc danh sách.');
+        return result;
+      })
+      .then(setData)
+      .catch(err => { if (err.name !== 'AbortError') setError(err.message); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [location, folder, cursor]);
+  function open(next) { setCursor(''); setFolder(next); }
+  return (
+    <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-base font-semibold text-white">Danh sách lưu trữ</h2><p className="mt-1 text-xs text-slate-400">Chỉ xem · tối đa 100 mục mỗi trang</p></div>
+        <div className="flex gap-2">{[['local', 'Local'], ['s3', 'S3']].map(([key, label]) =>
+          <button key={key} type="button" onClick={() => { setLocation(key); open(''); }}
+            className={`rounded-lg px-3 py-2 text-sm ${location === key ? 'bg-blue-600 text-white' : 'border border-slate-700 text-slate-300'}`}>{label}</button>)}</div>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-slate-400">
+        <button type="button" className="text-blue-300 hover:underline" onClick={() => open('')}>{location === 'local' ? 'uploads' : 'S3'}</button>
+        {folder.split('/').filter(Boolean).map((part, index, parts) => <span key={index}> / <button type="button" className="break-all text-blue-300 hover:underline" onClick={() => open(parts.slice(0, index + 1).join('/') + '/')}>{part}</button></span>)}
+      </div>
+      {loading && <p className="mt-4 text-sm text-slate-400">Đang tải danh sách…</p>}
+      {error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}
+      {data && <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[480px] text-left text-sm">
+          <thead className="text-xs text-slate-500"><tr><th className="pb-2">Tên</th><th className="pb-2">Dung lượng</th><th className="pb-2">Cập nhật</th></tr></thead>
+          <tbody>
+            {data.folders.map(item => <tr key={item} className="border-t border-slate-800"><td className="py-2"><button type="button" className="break-all text-left text-blue-300 hover:underline" onClick={() => open(item)}>📁 {item.slice(0, -1).split('/').at(-1)}</button></td><td>—</td><td>—</td></tr>)}
+            {data.files.map(item => <tr key={item.name} className="border-t border-slate-800 text-slate-300"><td className="break-all py-2">📄 {item.name}</td><td className="whitespace-nowrap">{formatBytes(item.size)}</td><td className="whitespace-nowrap">{item.modified ? new Date(item.modified).toLocaleString('vi-VN') : '—'}</td></tr>)}
+          </tbody>
+        </table>
+        {!data.folders.length && !data.files.length && <p className="py-4 text-sm text-slate-400">Thư mục trống.</p>}
+      </div>}
+      <div className="mt-3 flex gap-3 text-sm">
+        {cursor && <button type="button" onClick={() => setCursor('')} className="text-blue-300 hover:underline">Về trang đầu</button>}
+        {data?.next && <button type="button" onClick={() => setCursor(data.next)} className="text-blue-300 hover:underline">Trang tiếp theo →</button>}
+      </div>
     </section>
   );
 }

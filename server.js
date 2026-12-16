@@ -1409,6 +1409,54 @@ async function localUploadUsage(directory) {
 }
 
 let usageCache = null;
+app.get('/api/admin/storage-list', async (req, res) => {
+  if (!authEnabled || !req.user || req.user.role !== 'admin') return res.sendStatus(403);
+  res.setHeader('Cache-Control', 'no-store');
+  const { location, folder = '', cursor } = req.query;
+  if (!['local', 's3'].includes(location) || typeof folder !== 'string' || folder.length > 1000 ||
+      (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096))) return res.sendStatus(400);
+  const parts = folder.split('/').filter(Boolean);
+  if (parts.some(part => part === '.' || part === '..' || part !== sanitizeFilename(part)) ||
+      (folder && !folder.endsWith('/'))) return res.sendStatus(400);
+  try {
+    if (location === 's3') {
+      if (!s3.enabled) return res.status(400).json({ error: 'S3 chưa được cấu hình.' });
+      const result = await s3.browse(parts.length ? parts.join('/') + '/' : '', cursor);
+      return res.json(result);
+    }
+    let current = uploadsDir;
+    for (const part of parts) {
+      current = path.join(current, part);
+      const stat = await fs.promises.lstat(current);
+      if (!stat.isDirectory() || stat.isSymbolicLink()) return res.sendStatus(400);
+    }
+    const entries = await fs.promises.readdir(current, { withFileTypes: true });
+    const folders = [];
+    const files = [];
+    for (const entry of entries) {
+      if (entry.isDirectory()) folders.push([...parts, entry.name].join('/') + '/');
+      else if (entry.isFile()) {
+        const stat = await fs.promises.stat(path.join(current, entry.name));
+        files.push({ name: entry.name, size: stat.size, modified: stat.mtime });
+      }
+    }
+    folders.sort((a, b) => a.localeCompare(b));
+    files.sort((a, b) => a.name.localeCompare(b.name));
+    if (cursor && !/^\d{1,9}$/.test(cursor)) return res.sendStatus(400);
+    const offset = Number(cursor || 0);
+    const all = [...folders.map(name => ({ folder: name })), ...files.map(file => ({ file }))];
+    const page = all.slice(offset, offset + 100);
+    return res.json({
+      folders: page.filter(item => item.folder).map(item => item.folder),
+      files: page.filter(item => item.file).map(item => item.file),
+      next: offset + page.length < all.length ? String(offset + page.length) : null,
+    });
+  } catch (error) {
+    console.error('[storage-list]', error.message);
+    return res.status(503).json({ error: 'Không thể đọc danh sách lưu trữ.' });
+  }
+});
+
 app.get('/api/admin/usage', async (req, res) => {
   if (!authEnabled || !req.user || req.user.role !== 'admin') return res.sendStatus(403);
   res.setHeader('Cache-Control', 'no-store');

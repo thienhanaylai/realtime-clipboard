@@ -3,7 +3,7 @@ import { apiJson } from '@/lib/api';
 import Shell, { Alert, Card, Field, inputClass, buttonClass } from '@/components/Shell';
 import { RoleBadge } from '@/components/Nav';
 import { AdminTabs, AdminPanel } from '@/components/AdminTabs';
-import AdminOverview, { StorageUsage } from '@/components/AdminOverview';
+import AdminOverview, { StorageUsage, StorageBrowser } from '@/components/AdminOverview';
 
 export const dynamic = 'force-dynamic';
 
@@ -724,6 +724,7 @@ export default async function AdminPage({ searchParams }) {
         </AdminPanel>
         <AdminPanel id="storage">
         <StorageUsage />
+        <StorageBrowser />
         <div id="storage" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
           <Card
             title="Cấu hình cơ sở dữ liệu"

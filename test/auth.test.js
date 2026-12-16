@@ -484,6 +484,11 @@ describe('Authentication, roles and share links', function () {
     expect(storage.local.bytes).to.be.a('number');
     expect(storage.s3Enabled).to.equal(false);
     expect(storage.s3).to.equal(null);
+    expect((await request('GET', '/api/admin/storage-list?location=local', { jar: jars.bob, html: false })).status).to.equal(403);
+    expect((await request('GET', '/api/admin/storage-list?location=local&folder=..%2F', { jar: jars.admin, html: false })).status).to.equal(400);
+    const list = await request('GET', '/api/admin/storage-list?location=local', { jar: jars.admin, html: false });
+    expect(list.status).to.equal(200);
+    expect(JSON.parse(list.text).folders).to.be.an('array');
   });
 
   it('only lets admins set upload limits and applies the saved formats immediately', async () => {
