@@ -3,7 +3,6 @@ import { apiJson } from '@/lib/api';
 import ClipboardShell from '@/components/ClipboardShell';
 import JoinLanding from '@/components/JoinLanding';
 import Shell, { Card, buttonClass, secondaryButtonClass } from '@/components/Shell';
-import { RoleBadge } from '@/components/Nav';
 
 export const dynamic = 'force-dynamic';
 
@@ -125,35 +124,44 @@ export default async function HomePage({ searchParams }) {
             </form>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="space-y-2" aria-label="Danh sách bảng gần đây">
             {home.boards.map((board) => (
+              <li key={board.name}>
               <Link
-                key={board.name}
                 href={board.path}
-                className="group flex min-h-[150px] flex-col rounded-2xl border border-slate-800 bg-slate-950/50 p-4 transition hover:border-blue-500/50 hover:bg-slate-900"
+                className="group flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-950/50 p-4 transition hover:border-blue-500/50 hover:bg-slate-900 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="truncate font-mono text-sm font-semibold text-white">
-                    {board.name === 'default' ? 'Bảng mặc định' : board.name}
-                  </span>
-                  <RoleBadge role={board.role} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="break-all font-mono text-sm font-semibold text-white">
+                      {board.name === 'default' ? 'Bảng mặc định' : board.name}
+                    </span>
+                    {board.role === 'owner' ? (
+                      <span className="rounded-full border border-blue-500/40 bg-blue-500/10 px-2.5 py-0.5 text-xs font-semibold text-blue-300">Bảng của bạn</span>
+                    ) : (
+                      <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+                        {board.role === 'admin' ? 'Bảng của người khác · Quản trị' : board.role === 'editor' ? 'Được chia sẻ · Chỉnh sửa' : 'Được chia sẻ · Chỉ xem'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    {board.role === 'owner' ? 'Bạn là chủ sở hữu' : `Chủ sở hữu: ${board.ownerName}`}
+                  </p>
                 </div>
-                <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-400">
-                  {board.role === 'owner'
-                    ? 'Bạn sở hữu bảng này.'
-                    : `Chủ sở hữu: ${board.ownerName}`}
-                </p>
-                <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-4 text-[11px] text-slate-500">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400 sm:justify-end">
                   <span>{board.memberCount} thành viên</span>
                   <span aria-hidden="true">·</span>
                   <span>{board.shareCount} liên kết</span>
                   <span aria-hidden="true">·</span>
                   <span>{board.shareVisits || 0} lượt truy cập link</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Tạo {formatDate(board.createdAt)}</span>
+                  <span aria-hidden="true" className="ml-1 text-blue-300">→</span>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500">Tạo {formatDate(board.createdAt)}</p>
               </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </Card>
     </Shell>

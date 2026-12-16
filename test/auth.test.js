@@ -165,6 +165,8 @@ describe('Authentication, roles and share links', function () {
     const dashboard = await request('GET', '/', { jar: jars.admin });
     expect(dashboard.status).to.equal(200);
     expect(dashboard.text).to.contain('Bảng gần đây');
+    expect(dashboard.text).to.contain('Danh sách bảng gần đây');
+    expect(dashboard.text).to.contain('Bảng của bạn');
     expect(dashboard.text).to.contain('Tạo bảng mới');
     expect(dashboard.text).to.contain('Liên kết của tôi');
 
