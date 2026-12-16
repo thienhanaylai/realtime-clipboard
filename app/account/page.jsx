@@ -84,17 +84,17 @@ export default async function AccountPage() {
               ) : (
                 <ul className="divide-y divide-slate-800">
                   {ownedEnvironments.map((env) => (
-                    <li key={env.name} className="flex items-center gap-3 py-3">
-                      <span className="font-mono text-sm text-slate-200">/{env.name}</span>
-                      <span className="text-xs text-slate-500">
-                        {Object.keys(env.members || {}).length} thành viên
-                      </span>
-                      <Link
-                        href={`/${encodeURIComponent(env.name)}/access`}
-                        className="ml-auto text-xs font-medium text-blue-400 hover:text-blue-300"
-                      >
-                        Quản lý chia sẻ
-                      </Link>
+                    <li key={env.name} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div>
+                        <span className="break-all font-mono text-sm text-slate-200">/{env.name}</span>
+                        <p className="mt-1 text-xs text-slate-400">
+                          {Object.keys(env.members || {}).length} thành viên · {env.shareCount || 0} liên kết · {env.shareVisits || 0} lượt truy cập
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-xs font-medium">
+                        <Link href={`/links?environment=${encodeURIComponent(env.name)}`} className="text-blue-300 hover:underline">Xem liên kết</Link>
+                        <Link href={`/${encodeURIComponent(env.name)}/access`} className="text-blue-300 hover:underline">Quản lý chia sẻ</Link>
+                      </div>
                     </li>
                   ))}
                 </ul>

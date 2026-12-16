@@ -1245,7 +1245,10 @@ app.get('/api/account', (req, res) => {
   }
   const user = publicUserOf(req);
   const ownedEnvironments = req.user
-    ? auth.listEnvironments().filter((env) => env.ownerId === req.user.id)
+    ? auth.listEnvironments().filter((env) => env.ownerId === req.user.id).map(env => {
+        const shares = auth.listShares(env.name);
+        return { ...env, shareCount: shares.length, shareVisits: shares.reduce((sum, share) => sum + (Number(share.uses) || 0), 0) };
+      })
     : [];
   res.json({
     user,
@@ -1358,7 +1361,7 @@ app.get('/api/links', (req, res) => {
   for (const env of auth.listEnvironments()) {
     const access = auth.resolveAccess(env.name, req.user, {}, {});
     for (const share of auth.listShares(env.name)) {
-      if (share.createdBy !== req.user.id) continue;
+      if (!access.canManage && !(access.canRead && share.createdBy === req.user.id)) continue;
       const state = shareState(share);
       links.push({
         id: share.id,
@@ -1368,6 +1371,7 @@ app.get('/api/links', (req, res) => {
         slug: share.slug || null,
         role: share.role,
         allowUpload: Boolean(share.allowUpload),
+        hasPassword: Boolean(share.password),
         label: share.label || null,
         createdAt: share.createdAt,
         expiresAt: share.expiresAt || null,

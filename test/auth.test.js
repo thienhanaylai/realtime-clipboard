@@ -331,6 +331,10 @@ describe('Authentication, roles and share links', function () {
     expect(page.text).to.contain('readonly-banner');
     expect(page.text).to.contain('data-can-edit="false"');
     expect(page.text).not.to.contain('id="upload-form"');
+    const response = await request('GET', '/api/links', { jar: jars.admin, html: false });
+    const link = JSON.parse(response.text).links.find(item => item.slug === shareToken);
+    expect(link.hasPassword).to.equal(true);
+    expect(link).not.to.have.property('password');
   });
 
   it('counts each link once per browser across reloads, aliases and switching links', async () => {
@@ -412,6 +416,8 @@ describe('Authentication, roles and share links', function () {
     expect(home.text).to.contain('Bảng gần đây');
     expect(home.text).not.to.contain('Không có quyền truy cập');
     expect(home.text, 'does not list boards the member cannot open').not.to.contain(homeEnvironment);
+    const privateLinks = JSON.parse((await request('GET', '/api/links', { jar: jars.bob, html: false })).text).links;
+    expect(privateLinks.some(link => link.environment === 'demo')).to.equal(false);
 
     const claimable = await request('GET', '/free-env', { jar: jars.bob });
     expect(claimable.status).to.equal(404);

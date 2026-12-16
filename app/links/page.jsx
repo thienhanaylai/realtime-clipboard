@@ -61,7 +61,7 @@ function Summary({ label, value, tone = 'text-white' }) {
   );
 }
 
-export default async function MyLinksPage() {
+export default async function MyLinksPage({ searchParams }) {
   const session = await apiJson('/api/session', { user: null });
   if (!session.user) redirect('/login?next=%2Flinks');
 
@@ -69,9 +69,14 @@ export default async function MyLinksPage() {
     links: [],
     counts: { total: 0, active: 0, expired: 0, revoked: 0, exhausted: 0 },
   });
-  const links = data.links || [];
-  const counts = data.counts || {};
-  const inactive = (counts.expired || 0) + (counts.revoked || 0) + (counts.exhausted || 0);
+  const query = await searchParams;
+  const allLinks = data.links || [];
+  const selectedEnvironment = typeof query?.environment === 'string' ? query.environment : '';
+  const links = selectedEnvironment ? allLinks.filter(link => link.environment === selectedEnvironment) : allLinks;
+  const groups = Array.from(new Set(links.map(link => link.environment))).map(environment => ({
+    environment, links: links.filter(link => link.environment === environment),
+  }));
+  const inactive = links.filter(link => link.status !== 'active').length;
 
   return (
     <Shell user={session.user} currentPath="/links">
@@ -81,7 +86,7 @@ export default async function MyLinksPage() {
             AnySync
           </p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Liên kết của tôi
+            Liên kết và môi trường
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
             Mỗi trình duyệt được tính một lượt cho từng liên kết trong 7 ngày. Tải lại trang không cộng thêm lượt.
@@ -94,19 +99,20 @@ export default async function MyLinksPage() {
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Summary label="Tổng lượt truy cập" value={links.reduce((sum, link) => sum + link.uses, 0).toLocaleString('vi-VN')} tone="text-blue-300" />
-        <Summary label="Tổng liên kết" value={counts.total || 0} />
-        <Summary label="Đang hoạt động" value={counts.active || 0} tone="text-emerald-300" />
+        <Summary label="Tổng liên kết" value={links.length} />
+        <Summary label="Đang hoạt động" value={links.filter(link => link.status === 'active').length} tone="text-emerald-300" />
         <Summary label="Không hoạt động" value={inactive} tone="text-amber-300" />
       </div>
 
       <Card
         title={`Danh sách liên kết (${links.length})`}
-        description="Liên kết đã hết hạn hoặc hết lượt vẫn được giữ lại để bạn đối chiếu."
+        description="Bao gồm liên kết trong môi trường bạn quản lý và liên kết bạn tạo trong môi trường được chia sẻ."
         className="mt-6"
       >
+        {selectedEnvironment && <Link href="/links" className="mb-4 inline-block text-sm text-blue-300 hover:underline">← Xem tất cả môi trường</Link>}
         {links.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/40 px-6 py-10 text-center">
-            <p className="text-sm font-medium text-slate-200">Bạn chưa tạo liên kết nào</p>
+            <p className="text-sm font-medium text-slate-200">Chưa có liên kết nào trong phạm vi này</p>
             <p className="mt-1 text-sm text-slate-400">
               Mở một bảng và dùng nút <span className="font-medium text-slate-200">Chia sẻ</span> để
               tạo liên kết đầu tiên.
@@ -117,7 +123,13 @@ export default async function MyLinksPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {links.map((link) => (
+            {groups.map(group => (
+              <section key={group.environment} className="space-y-3 rounded-2xl border border-slate-700 bg-slate-900/30 p-3 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="break-all font-mono text-sm font-semibold text-white">Môi trường: {group.environment}</h2>
+                  <span className="text-xs text-slate-400">{group.links.length} liên kết · {group.links.reduce((sum, item) => sum + item.uses, 0)} lượt truy cập</span>
+                </div>
+            {group.links.map((link) => (
               <article
                 key={link.id}
                 className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 sm:p-5"
@@ -130,6 +142,9 @@ export default async function MyLinksPage() {
                       </h3>
                       <StatusBadge status={link.status} />
                       <RoleBadge role={link.role} />
+                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${link.hasPassword ? 'border-amber-500/30 bg-amber-500/10 text-amber-300' : 'border-slate-700 text-slate-400'}`}>
+                        {link.hasPassword ? 'Có mật khẩu' : 'Không mật khẩu'}
+                      </span>
                       {link.allowUpload && (
                         <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
                           Nhận tệp
@@ -182,6 +197,8 @@ export default async function MyLinksPage() {
                   )}
                 </div>
               </article>
+            ))}
+              </section>
             ))}
           </div>
         )}
