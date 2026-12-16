@@ -2726,6 +2726,9 @@ app.get('/:environment/files/:filename/pdf-preview', (req, res) => {
     const environmentName = req.params.environment || 'default';
     const sanitizedEnv = sanitizeFilename(environmentName) || 'default';
     const filename = req.params.filename;
+    if (!filename || filename !== sanitizeFilename(filename) || filename === '.' || filename === '..') {
+      return res.status(400).json({ error: 'Invalid filename' });
+    }
     const filePath = path.join(getEnvironmentUploadsDir(sanitizedEnv), filename);
     
     if (!fs.existsSync(filePath)) {
@@ -2738,7 +2741,9 @@ app.get('/:environment/files/:filename/pdf-preview', (req, res) => {
 
     // Set appropriate headers for PDF preview
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'inline; filename="' + filename + '"');
+    res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(filename)}`);
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+    res.setHeader('Cache-Control', 'private, no-store');
     
     // Stream the PDF file
     const readStream = fs.createReadStream(filePath);
@@ -2752,6 +2757,9 @@ app.get('/:environment/files/:filename/pdf-preview', (req, res) => {
 app.get('/files/:filename/pdf-preview', (req, res) => {
   try {
     const filename = req.params.filename;
+    if (!filename || filename !== sanitizeFilename(filename) || filename === '.' || filename === '..') {
+      return res.status(400).json({ error: 'Invalid filename' });
+    }
     const filePath = path.join(uploadsDir, 'default', filename);
     
     if (!fs.existsSync(filePath)) {
@@ -2764,7 +2772,9 @@ app.get('/files/:filename/pdf-preview', (req, res) => {
 
     // Set appropriate headers for PDF preview
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'inline; filename="' + filename + '"');
+    res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(filename)}`);
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+    res.setHeader('Cache-Control', 'private, no-store');
     
     // Stream the PDF file
     const readStream = fs.createReadStream(filePath);

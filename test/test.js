@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import http from 'http';
 import os from 'node:os';
 import net from 'node:net';
+import { objectHeaders } from '../lib/s3-storage.js';
 
 // Fix __dirname and __filename in ES Modules
 const __filename = fileURLToPath(import.meta.url);
@@ -97,6 +98,30 @@ describe('chrome', () => {
       await request(app).post('/upload').attach('files', Buffer.from('plain notes'), name).expect(415);
       expect(fs.existsSync(path.join(uploadsDir, name))).to.equal(false);
     }
+  });
+
+  it('prevents encoded traversal through both PDF preview routes', async () => {
+    fs.mkdirSync(path.join(dataDir, 'uploads'), { recursive: true });
+    fs.writeFileSync(path.join(dataDir, 'uploads', 'outside.pdf'), '%PDF-1.4 harmless');
+    for (const url of ['/files/%2e%2e%2foutside.pdf/pdf-preview', '/default/files/%2e%2e%2foutside.pdf/pdf-preview']) {
+      await request(app).get(url).expect(400);
+    }
+  });
+
+  it('serves script-like text as an attachment and sandboxes PDF previews', async () => {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+    fs.writeFileSync(path.join(uploadsDir, 'example.txt'), '<script>window.example=1</script>');
+    fs.writeFileSync(path.join(uploadsDir, 'sample.pdf'), '%PDF-1.4 harmless');
+    const staticFile = await request(app).get('/uploads/default/example.txt').expect(200);
+    expect(staticFile.headers['content-disposition']).to.match(/^attachment/);
+    expect(staticFile.headers['x-content-type-options']).to.equal('nosniff');
+    expect(staticFile.headers['content-security-policy']).to.include('sandbox');
+    const download = await request(app).get('/files/example.txt').expect(200);
+    expect(download.headers['content-disposition']).to.match(/^attachment/);
+    const pdf = await request(app).get('/files/sample.pdf/pdf-preview').expect(200);
+    expect(pdf.headers['content-security-policy']).to.include('sandbox');
+    expect(pdf.headers['x-content-type-options']).to.equal('nosniff');
+    expect(objectHeaders('sample.png').ContentDisposition).to.equal('attachment');
   });
 
   beforeEach(async () => {
