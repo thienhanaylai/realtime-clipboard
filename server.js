@@ -1391,6 +1391,39 @@ app.get('/api/links', (req, res) => {
   });
 });
 
+async function localUploadUsage(directory) {
+  let bytes = 0;
+  let files = 0;
+  async function visit(dir) {
+    let entries;
+    try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); }
+    catch (error) { if (error.code === 'ENOENT') return; throw error; }
+    for (const entry of entries) {
+      const item = path.join(dir, entry.name);
+      if (entry.isDirectory()) await visit(item);
+      else if (entry.isFile()) { bytes += (await fs.promises.stat(item)).size; files++; }
+    }
+  }
+  await visit(directory);
+  return { bytes, files };
+}
+
+let usageCache = null;
+app.get('/api/admin/usage', async (req, res) => {
+  if (!authEnabled || !req.user || req.user.role !== 'admin') return res.sendStatus(403);
+  res.setHeader('Cache-Control', 'no-store');
+  if (usageCache && Date.now() - usageCache.at < 60000) return res.json(usageCache.data);
+  const [local, remote] = await Promise.allSettled([localUploadUsage(uploadsDir), s3.usage()]);
+  const data = {
+    local: local.status === 'fulfilled' ? local.value : null,
+    s3: remote.status === 'fulfilled' ? remote.value : null,
+    s3Enabled: s3.enabled,
+    measuredAt: new Date().toISOString(),
+  };
+  if (local.status === 'fulfilled' && remote.status === 'fulfilled') usageCache = { at: Date.now(), data };
+  res.json(data);
+});
+
 app.get('/api/admin', async (req, res) => {
   if (!authEnabled) {
     return res.status(403).json({ error: 'Authentication is disabled' });

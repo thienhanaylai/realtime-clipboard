@@ -476,6 +476,14 @@ describe('Authentication, roles and share links', function () {
 
     const member = await request('GET', '/admin', { jar: jars.bob });
     expect(member.status).to.equal(403);
+    const usageDenied = await request('GET', '/api/admin/usage', { jar: jars.bob, html: false });
+    expect(usageDenied.status).to.equal(403);
+    const usage = await request('GET', '/api/admin/usage', { jar: jars.admin, html: false });
+    expect(usage.status).to.equal(200);
+    const storage = JSON.parse(usage.text);
+    expect(storage.local.bytes).to.be.a('number');
+    expect(storage.s3Enabled).to.equal(false);
+    expect(storage.s3).to.equal(null);
   });
 
   it('only lets admins set upload limits and applies the saved formats immediately', async () => {

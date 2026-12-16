@@ -3,6 +3,7 @@ import { apiJson } from '@/lib/api';
 import Shell, { Alert, Card, Field, inputClass, buttonClass } from '@/components/Shell';
 import { RoleBadge } from '@/components/Nav';
 import { AdminTabs, AdminPanel } from '@/components/AdminTabs';
+import AdminOverview, { StorageUsage } from '@/components/AdminOverview';
 
 export const dynamic = 'force-dynamic';
 
@@ -248,7 +249,7 @@ export default async function AdminPage({ searchParams }) {
         <AdminTabs sections={sections}>
         <AdminPanel id="overview">
         <section aria-label="Tổng quan">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat
               label="Tài khoản"
               value={stats.users ?? users.length}
@@ -277,15 +278,9 @@ export default async function AdminPage({ searchParams }) {
               icon="lock"
               tone="amber"
             />
-            <Stat
-              label="Máy chủ"
-              value={`${system.memoryMb ?? 0} MB`}
-              hint={`Node ${system.node || '—'}`}
-              icon="server"
-              tone="slate"
-            />
           </div>
         </section>
+        <AdminOverview users={users} environments={environments} shares={shares} />
         </AdminPanel>
         <AdminPanel id="users">
         <Card
@@ -728,6 +723,7 @@ export default async function AdminPage({ searchParams }) {
 
         </AdminPanel>
         <AdminPanel id="storage">
+        <StorageUsage />
         <div id="storage" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
           <Card
             title="Cấu hình cơ sở dữ liệu"
