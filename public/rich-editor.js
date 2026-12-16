@@ -51,7 +51,7 @@
   function loadClipboard() {
     if (document.querySelector('script[data-clipboard-bundle]')) return;
     var script = document.createElement('script');
-    script.src = '/clipboard.js?v=20261214-7';
+    script.src = '/clipboard.js?v=20261216-1';
     script.async = false;
     script.dataset.clipboardBundle = 'true';
     document.body.appendChild(script);
@@ -96,7 +96,13 @@
       set: function (value) {
         var html = String(value == null ? '' : value);
         if (quill.root.innerHTML === html) return;
-        quill.clipboard.dangerouslyPasteHTML(html || '<p><br></p>', 'silent');
+        const clean = window.DOMPurify.sanitize(html, {
+          ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'a', 'span', 'ol', 'ul', 'li', 'blockquote', 'pre', 'code', 'div', 'h1', 'h2', 'h3'],
+          ALLOWED_ATTR: ['href', 'class', 'style', 'data-list', 'data-language'],
+          ALLOW_DATA_ATTR: false,
+          ALLOW_ARIA_ATTR: false,
+        });
+        quill.clipboard.dangerouslyPasteHTML(clean || '<p><br></p>', 'silent');
       },
     });
 
@@ -125,6 +131,12 @@
   }
 
   function boot() {
+    if (!window.DOMPurify) {
+      loadScript('/purify.min.js?v=20261216-1', () => {
+        if (window.DOMPurify?.isSupported) boot();
+      }, () => console.error('Không tải được bộ lọc nội dung.'));
+      return;
+    }
     if (!window.Quill) {
       loadScript('/quill.js', mountEditor, loadClipboard);
       return;

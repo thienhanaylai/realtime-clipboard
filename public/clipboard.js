@@ -1807,7 +1807,7 @@
                     <div class="version-info">
                       <i class="fas fa-history"></i>
                       <span class="version-count">${totalVersions} phiên bản</span>
-                      <button class="btn-versions" onclick="showVersions('${escapedFileName}')" title="Xem tất cả phiên bản">
+                      <button class="btn-versions" data-show-versions="${escapedFileName}" title="Xem tất cả phiên bản">
                         <i class="fas fa-chevron-down"></i>
                       </button>
                     </div>
@@ -1819,7 +1819,7 @@
                   <button type="button"
                           class="versions-button btn btn-secondary"
                           title="Quản lý phiên bản"
-                          onclick="showVersions('${escapedFileName}')">
+                          data-show-versions="${escapedFileName}">
                     <i class="fas fa-history"></i>
                   </button>
                 ` : ''}
@@ -1844,6 +1844,11 @@
 
       fileList.innerHTML = fileItems;
     }
+
+    fileList?.addEventListener('click', event => {
+      const button = event.target.closest('[data-show-versions]');
+      if (button) showVersions(button.dataset.showVersions);
+    });
 
     // Prevent accidental form submission (no submit button now)
     if (uploadForm) {
@@ -2028,7 +2033,6 @@
 
         const versionsHtml = versionData.versions.map(version => {
           const isCurrentVersion = version.versionId === versionData.currentVersion.versionId;
-          const escapedFileName = escapeHtml(fileName);
           const escapedVersionId = escapeHtml(version.versionId);
           return `
               <div class="version-item ${isCurrentVersion ? 'current' : ''}">
@@ -2048,18 +2052,18 @@
                   </div>
                 </div>
                 <div class="version-actions">
-                  <button class="version-btn" onclick="downloadVersion('${escapedFileName}', '${escapedVersionId}')" title="Tải phiên bản này">
+                  <button class="version-btn" data-action="download" data-id="${escapedVersionId}" title="Tải phiên bản này">
                     <i class="fas fa-download"></i>
                     Tải xuống
                   </button>
                   ${!isCurrentVersion && CAN_EDIT ? `
-                    <button class="version-btn primary" onclick="promoteVersion('${escapedFileName}', '${escapedVersionId}')" title="Đặt làm phiên bản hiện tại">
+                    <button class="version-btn primary" data-action="promote" data-id="${escapedVersionId}" title="Đặt làm phiên bản hiện tại">
                       <i class="fas fa-arrow-up"></i>
                       Đặt làm hiện tại
                     </button>
                   ` : ''}
                   ${CAN_EDIT ? `
-                  <button class="version-btn danger" onclick="deleteVersion('${escapedFileName}', '${escapedVersionId}', ${isCurrentVersion})" title="Xoá phiên bản này">
+                  <button class="version-btn danger" data-action="delete" data-id="${escapedVersionId}" data-current="${isCurrentVersion}" title="Xoá phiên bản này">
                     <i class="fas fa-trash"></i>
                     Xoá
                   </button>
@@ -2070,6 +2074,14 @@
         }).join('');
 
         versionList.innerHTML = versionsHtml;
+        versionList.onclick = event => {
+          const button = event.target.closest('button[data-action]');
+          if (!button) return;
+          const { action, id, current } = button.dataset;
+          if (action === 'download') downloadVersion(fileName, id);
+          if (action === 'promote') promoteVersion(fileName, id);
+          if (action === 'delete') deleteVersion(fileName, id, current === 'true');
+        };
         modal.classList.add('show');
         document.body.style.overflow = 'hidden';
 

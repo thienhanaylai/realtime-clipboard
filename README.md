@@ -148,6 +148,12 @@ npm start
 
 `npm run dev` cũng dùng `server.js` nhưng chạy Next.js ở chế độ phát triển.
 
+### Quét tệp trước khi lưu
+
+Tệp mới được ghi tạm và quét trước khi công bố hoặc gửi sang S3. Giới hạn mỗi tệp là 50 MiB cho khách và 256 MiB cho tài khoản. Xem danh sách định dạng trong `lib/upload-policy.js`.
+
+Docker Compose chạy ClamAV nội bộ. Trong lần tải cơ sở dữ liệu đầu tiên hoặc khi máy quét không phản hồi, tải lên có thể trả HTTP 503; thử lại khi máy quét sẵn sàng. Linux chạy ngoài Docker cần clamd hỗ trợ INSTREAM (`CLAMAV_HOST`, `CLAMAV_PORT`, mặc định `127.0.0.1:3310`); xem `clamd.conf` để cấu hình giới hạn. Windows mặc định dùng Microsoft Defender. Không công khai cổng clamd ra Internet.
+
 ## Docker
 
 Compose mặc định chỉ chạy **app** và dùng MongoDB bên ngoài (Atlas hoặc server Mongo riêng). Toàn bộ biến trong `.env` được truyền vào container qua `env_file`, không cần sửa compose khi thêm cấu hình mới.

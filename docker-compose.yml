@@ -4,6 +4,13 @@
 name: anysync
 
 services:
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes:
+      - clamav-db:/var/lib/clamav
+      - ./clamd.conf:/etc/clamav/clamd.conf:ro
+
   app:
     build:
       context: .
@@ -19,6 +26,8 @@ services:
       HOST: 0.0.0.0
       PORT: "8088"
       DATA_DIR: /app/data
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
     ports:
       # Cloudflare Tunnel/nginx only needs loopback. Use BIND_ADDR=0.0.0.0 for
       # direct LAN access, and APP_PORT to change the host port.
@@ -39,4 +48,5 @@ services:
       start_period: 30s
 
 volumes:
+  clamav-db:
   clipboard-data:

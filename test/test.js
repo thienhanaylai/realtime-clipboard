@@ -4,6 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import http from 'http';
+import os from 'node:os';
+import net from 'node:net';
 
 // Fix __dirname and __filename in ES Modules
 const __filename = fileURLToPath(import.meta.url);
@@ -12,6 +14,11 @@ const __dirname = path.dirname(__filename);
 // These legacy tests exercise the original single-tenant API; disable the
 // account system so they keep covering uploads, text sync and versioning.
 process.env.AUTH_ENABLED = 'false';
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'anysync-upload-test-'));
+process.env.DATA_DIR = dataDir;
+process.env.MONGODB_URI = '';
+process.env.S3_BUCKET = '';
+process.env.ALLOW_JSON_STORAGE = 'true';
 
 // Import and create a separate server instance for testing
 let server;
@@ -41,6 +48,7 @@ after(async () => {
       });
     });
   }
+  fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
 describe('chrome', () => {
@@ -54,7 +62,42 @@ describe('chrome', () => {
       .expect(200, done);
   });
 
-  const uploadsDir = path.join(__dirname, '../data/uploads/default');
+  const uploadsDir = path.join(dataDir, 'uploads/default');
+
+  it('publishes only after a positive scanner response', async () => {
+    const replies = ['stream: Test FOUND\0', '', 'stream: OK\0'];
+    const scanner = net.createServer(socket => {
+      let bytes = 0;
+      socket.on('data', chunk => {
+        bytes += chunk.length;
+        // INSTREAM command, length, five bytes of text, end marker.
+        if (bytes === 10 + 4 + 5 + 4) socket.end(replies.shift());
+      });
+    });
+    await new Promise(resolve => scanner.listen(0, '127.0.0.1', resolve));
+    const { CLAMAV_HOST, CLAMAV_PORT } = process.env;
+    try {
+      process.env.CLAMAV_HOST = '127.0.0.1';
+      process.env.CLAMAV_PORT = String(scanner.address().port);
+      for (const status of [422, 503, 302]) {
+        await request(app).post('/upload').attach('files', Buffer.from('notes'), 'scan.txt').expect(status);
+        expect(fs.existsSync(path.join(uploadsDir, 'scan.txt'))).to.equal(status === 302);
+      }
+    } finally {
+      scanner.close();
+      for (const [key, value] of Object.entries({ CLAMAV_HOST, CLAMAV_PORT })) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
+  it('rejects an unsupported format and a mismatched image before publication', async () => {
+    for (const name of ['notes.unsupported', 'notes.png']) {
+      await request(app).post('/upload').attach('files', Buffer.from('plain notes'), name).expect(415);
+      expect(fs.existsSync(path.join(uploadsDir, name))).to.equal(false);
+    }
+  });
 
   beforeEach(async () => {
     // Clean up uploads directory if it exists and has files
@@ -138,8 +181,8 @@ describe('chrome', () => {
 
 describe('File Upload Tests', () => {
   const chromeUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36';
-  const uploadsDir = path.join(__dirname, '../data/uploads/default');
-  const tempDir = path.join(__dirname, '../data/temp');
+  const uploadsDir = path.join(dataDir, 'uploads/default');
+  const tempDir = path.join(dataDir, 'temp');
 
   beforeEach(async () => {
     // Clean uploads directory
@@ -766,7 +809,7 @@ describe('curl', () => {
       });
   });
 
-  const uploadsDir = path.join(__dirname, '../data/uploads/default');
+  const uploadsDir = path.join(dataDir, 'uploads/default');
 
   beforeEach(async () => {
     // Clean uploads directory if it exists and has files

@@ -1,4 +1,5 @@
 import express from 'express';
+import { inspectFile, allowedName, MAX_UPLOAD, UploadError } from './lib/upload-policy.js';
 import multer from 'multer';
 import http from 'http';
 import { Server as SocketIoServer } from 'socket.io';
@@ -457,7 +458,18 @@ const writeFileMetadata = (environmentName, originalFileName, metadata) => {
   }
 };
 
-const createNewVersion = (environmentName, originalFileName, fileSize, sourceFilePath) => {
+function uploadFailure(res, error) {
+  if (error instanceof UploadError) return res.status(error.status).json({ error: error.message });
+  return res.status(500).json({ error: 'Upload failed' });
+}
+
+const createNewVersion = async (environmentName, originalFileName, fileSize, sourceFilePath) => {
+  try {
+    await inspectFile(sourceFilePath, originalFileName);
+  } catch (error) {
+    await fs.promises.rm(sourceFilePath, { force: true }).catch(() => {});
+    throw error;
+  }
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
   const versionId = `${timestamp}-${uuidv4().substring(0, 8)}`;
   const ext = path.extname(originalFileName);
@@ -484,17 +496,14 @@ const createNewVersion = (environmentName, originalFileName, fileSize, sourceFil
       fs.copyFileSync(currentFilePath, oldVersionPath);
     }
     if (s3.enabled) {
-      s3.uploadFile(s3.versionKey(environmentName, originalFileName, oldVersionFileName), oldVersionPath, originalFileName)
+      inspectFile(oldVersionPath, originalFileName)
+        .then(() => s3.uploadFile(s3.versionKey(environmentName, originalFileName, oldVersionFileName), oldVersionPath, originalFileName))
         .catch((error) => console.error('[s3] Cannot mirror old version:', error.message));
     }
   }
   
   // Copy new file to current position
   fs.copyFileSync(sourceFilePath, currentFilePath);
-  if (s3.enabled) {
-    s3.uploadFile(s3.fileKey(environmentName, originalFileName), currentFilePath, originalFileName)
-      .catch((error) => console.error('[s3] Cannot mirror file:', error.message));
-  }
   
   // Create version info
   const versionInfo = {
@@ -511,6 +520,10 @@ const createNewVersion = (environmentName, originalFileName, fileSize, sourceFil
   // Update metadata
   metadata = addVersionToMetadata(metadata, versionInfo);
   writeFileMetadata(environmentName, originalFileName, metadata);
+  if (s3.enabled) {
+    await s3.uploadFile(s3.fileKey(environmentName, originalFileName), sourceFilePath, originalFileName)
+      .catch((error) => console.error('[s3] Cannot mirror file:', error.message));
+  }
   
   return { versionInfo, metadata, finalPath: currentFilePath };
 };
@@ -668,12 +681,21 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     // Create a temporary filename for processing
-    const tempFileName = `upload-${Date.now()}-${uuidv4().substring(0, 8)}${path.extname(file.originalname)}`;
+    const tempFileName = uuidv4() + '.tmp';
     cb(null, tempFileName);
   }
 });
 
 const app = express();
+app.disable('x-powered-by');
+app.set('query parser', 'simple');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Content-Security-Policy', "object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
+  next();
+});
+app.get('/purify.min.js', (req, res) => res.sendFile(path.join(__dirname, 'node_modules/dompurify/dist/purify.min.js')));
 
 // Behind Cloudflare Tunnel/nginx, Express must read X-Forwarded-For or every
 // client shares the tunnel's IP and the login/reset rate limits collide.
@@ -1071,23 +1093,37 @@ app.use('/uploads', express.static(uploadsDir, {
       'ogv': 'video/ogg'
     };
     
-    if (imageMimeTypes[ext]) {
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+    if ((!imageMimeTypes[ext] && !videoMimeTypes[ext]) || ext === 'svg') {
+      res.setHeader('Content-Disposition', 'attachment');
+      res.setHeader('Content-Type', 'application/octet-stream');
+    } else if (imageMimeTypes[ext]) {
       res.setHeader('Content-Type', imageMimeTypes[ext]);
       // Add caching headers for images
-      res.setHeader('Cache-Control', 'public, max-age=31536000'); // 1 year
+      res.setHeader('Cache-Control', 'private, no-store'); // 1 year
     } else if (videoMimeTypes[ext]) {
       res.setHeader('Content-Type', videoMimeTypes[ext]);
       // Add support for range requests (important for video seeking)
       res.setHeader('Accept-Ranges', 'bytes');
       // Add caching headers for videos
-      res.setHeader('Cache-Control', 'public, max-age=31536000'); // 1 year
+      res.setHeader('Cache-Control', 'private, no-store'); // 1 year
     }
   }
 }));
 
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: false, parameterLimit: 100 }));
 app.use(express.json({ limit: '50mb' })); // Increased limit for image paste data
 app.use(bodyParser.text());
+app.use((req, res, next) => {
+  const body = req.body;
+  if (body && typeof body === 'object' && (Array.isArray(body) || Object.entries(body).some(([key, value]) =>
+    (req.is('application/json') && (key.startsWith('$') || key.includes('.'))) ||
+    ['__proto__', 'prototype', 'constructor'].includes(key) ||
+    (value !== null && typeof value === 'object')))) {
+    return res.status(400).json({ error: 'Invalid request fields' });
+  }
+  next();
+});
 
 // Store shared text per environment and live-editor tab.
 const readSharedTextFromFile = (environmentName, tabId = textStore.DEFAULT_TAB_ID) =>
@@ -2664,7 +2700,7 @@ app.get('/files/:filename/pdf-preview', (req, res) => {
 });
 
 const GUEST_UPLOAD_LIMIT_BYTES = 50 * 1024 * 1024;
-const upload = multer({ storage }).any();
+const upload = multer({ storage, limits: { fileSize: MAX_UPLOAD, files: 20, fields: 20 } }).any();
 // Visitors without an account may only push files below 50MB.
 const guestUpload = multer({
   storage,
@@ -2692,6 +2728,11 @@ app.post('/:environment/upload/initiate', (req, res) => {
     return res.status(400).json({ error: 'Missing required parameters' });
   }
 
+  if (!allowedName(fileName) || !Number.isSafeInteger(fileSize) || fileSize <= 0 ||
+      !Number.isSafeInteger(totalChunks) || totalChunks < 1 || totalChunks > 1024) {
+    return res.status(400).json({ error: 'Invalid upload parameters' });
+  }
+  if (fileSize > MAX_UPLOAD) return res.sendStatus(413);
   if (guestUploadTooLarge(req, fileSize)) {
     return res.status(413).json({
       error: 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.',
@@ -2725,6 +2766,11 @@ app.post('/upload/initiate', (req, res) => {
     return res.status(400).json({ error: 'Missing required parameters' });
   }
 
+  if (!allowedName(fileName) || !Number.isSafeInteger(fileSize) || fileSize <= 0 ||
+      !Number.isSafeInteger(totalChunks) || totalChunks < 1 || totalChunks > 1024) {
+    return res.status(400).json({ error: 'Invalid upload parameters' });
+  }
+  if (fileSize > MAX_UPLOAD) return res.sendStatus(413);
   if (guestUploadTooLarge(req, fileSize)) {
     return res.status(413).json({
       error: 'Khách chưa đăng nhập chỉ được tải tệp dưới 50MB.',
@@ -2749,7 +2795,7 @@ app.post('/upload/initiate', (req, res) => {
 });
 
 app.post('/:environment/upload/chunk', (req, res) => {
-  const busboy = Busboy({ headers: req.headers });
+  const busboy = Busboy({ headers: req.headers, limits: { fileSize: GUEST_UPLOAD_LIMIT_BYTES, files: 1, fields: 8 } });
   let uploadId, chunkIndex, chunk;
 
   busboy.on('field', (fieldname, val) => {
@@ -2763,7 +2809,7 @@ app.post('/:environment/upload/chunk', (req, res) => {
       chunks.push(data);
     });
     file.on('end', () => {
-      chunk = Buffer.concat(chunks);
+      if (!file.truncated) chunk = Buffer.concat(chunks);
     });
   });
 
@@ -2777,12 +2823,17 @@ app.post('/:environment/upload/chunk', (req, res) => {
       return res.status(404).json({ error: 'Upload session not found' });
     }
 
+    if (!Number.isSafeInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= session.totalChunks || session.completing) return res.sendStatus(400);
+    const previous = session.chunks.get(chunkIndex);
+    const bytes = (session.bytes || 0) - (previous ? fs.statSync(previous).size : 0) + chunk.length;
+    if (bytes > session.fileSize || guestUploadTooLarge(req, bytes)) return res.sendStatus(413);
+    session.bytes = bytes;
     // Store chunk in temporary directory
     const chunkPath = path.join(tempDir, `${uploadId}_chunk_${chunkIndex}`);
     fs.writeFileSync(chunkPath, chunk);
     
     session.chunks.set(chunkIndex, chunkPath);
-    session.uploadedChunks++;
+    session.uploadedChunks = session.chunks.size;
     session.lastActivity = new Date(); // Track activity for stale session detection
 
     res.json({ 
@@ -2802,7 +2853,7 @@ app.post('/:environment/upload/chunk', (req, res) => {
 
 // Backward compatibility for chunk upload
 app.post('/upload/chunk', (req, res) => {
-  const busboy = Busboy({ headers: req.headers });
+  const busboy = Busboy({ headers: req.headers, limits: { fileSize: GUEST_UPLOAD_LIMIT_BYTES, files: 1, fields: 8 } });
   let uploadId, chunkIndex, chunk;
 
   busboy.on('field', (fieldname, val) => {
@@ -2816,7 +2867,7 @@ app.post('/upload/chunk', (req, res) => {
       chunks.push(data);
     });
     file.on('end', () => {
-      chunk = Buffer.concat(chunks);
+      if (!file.truncated) chunk = Buffer.concat(chunks);
     });
   });
 
@@ -2830,12 +2881,17 @@ app.post('/upload/chunk', (req, res) => {
       return res.status(404).json({ error: 'Upload session not found' });
     }
 
+    if (!Number.isSafeInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= session.totalChunks || session.completing) return res.sendStatus(400);
+    const previous = session.chunks.get(chunkIndex);
+    const bytes = (session.bytes || 0) - (previous ? fs.statSync(previous).size : 0) + chunk.length;
+    if (bytes > session.fileSize || guestUploadTooLarge(req, bytes)) return res.sendStatus(413);
+    session.bytes = bytes;
     // Store chunk in temporary directory
     const chunkPath = path.join(tempDir, `${uploadId}_chunk_${chunkIndex}`);
     fs.writeFileSync(chunkPath, chunk);
     
     session.chunks.set(chunkIndex, chunkPath);
-    session.uploadedChunks++;
+    session.uploadedChunks = session.chunks.size;
     session.lastActivity = new Date(); // Track activity for stale session detection
 
     res.json({ 
@@ -2853,7 +2909,7 @@ app.post('/upload/chunk', (req, res) => {
   req.pipe(busboy);
 });
 
-app.post('/:environment/upload/complete', (req, res) => {
+app.post('/:environment/upload/complete', async (req, res) => {
   const environmentName = req.params.environment || 'default';
   const sanitizedEnv = sanitizeFilename(environmentName) || 'default';
   const { uploadId } = req.body;
@@ -2876,8 +2932,10 @@ app.post('/:environment/upload/complete', (req, res) => {
   }
 
   try {
+    if (session.completing || session.bytes !== session.fileSize) return res.sendStatus(400);
+    session.completing = true;
     // Create temporary file to combine chunks
-    const tempFileName = `complete-${uploadId}-${Date.now()}.tmp`;
+    const tempFileName = uuidv4() + '.tmp';
     const tempPath = path.join(tempDir, tempFileName);
     const chunks = [];
 
@@ -2897,7 +2955,7 @@ app.post('/:environment/upload/complete', (req, res) => {
     fs.writeFileSync(tempPath, combinedData);
 
     // Use versioning system to handle the file
-    const { versionInfo, metadata } = createNewVersion(
+    const { versionInfo, metadata } = await createNewVersion(
       session.environmentName || sanitizedEnv,
       session.fileName,
       combinedData.length,
@@ -2940,12 +2998,12 @@ app.post('/:environment/upload/complete', (req, res) => {
     });
     uploadSessions.delete(uploadId);
     
-    res.status(500).json({ error: 'Failed to combine file chunks' });
+    return uploadFailure(res, error);
   }
 });
 
 // Backward compatibility for root route
-app.post('/upload/complete', (req, res) => {
+app.post('/upload/complete', async (req, res) => {
   const { uploadId } = req.body;
   
   if (!uploadId) {
@@ -2966,8 +3024,10 @@ app.post('/upload/complete', (req, res) => {
   }
 
   try {
+    if (session.completing || session.bytes !== session.fileSize) return res.sendStatus(400);
+    session.completing = true;
     // Create temporary file to combine chunks
-    const tempFileName = `complete-${uploadId}-${Date.now()}.tmp`;
+    const tempFileName = uuidv4() + '.tmp';
     const tempPath = path.join(tempDir, tempFileName);
     const chunks = [];
 
@@ -2987,7 +3047,7 @@ app.post('/upload/complete', (req, res) => {
     fs.writeFileSync(tempPath, combinedData);
 
     // Use versioning system to handle the file
-    const { versionInfo, metadata } = createNewVersion(
+    const { versionInfo, metadata } = await createNewVersion(
       session.environmentName || 'default',
       session.fileName,
       combinedData.length,
@@ -3030,7 +3090,7 @@ app.post('/upload/complete', (req, res) => {
     });
     uploadSessions.delete(uploadId);
     
-    res.status(500).json({ error: 'Failed to combine file chunks' });
+    return uploadFailure(res, error);
   }
 });
 
@@ -3179,7 +3239,7 @@ app.post('/upload/cleanup', (req, res) => {
 });
 
 // Backward compatibility for paste-image endpoint (root level)
-app.post('/paste-image', (req, res) => {
+app.post('/paste-image', async (req, res) => {
   console.log('Paste image request received:', {
     hasBody: !!req.body,
     hasImageData: !!(req.body && req.body.imageData),
@@ -3210,11 +3270,11 @@ app.post('/paste-image', (req, res) => {
     const filename = `pasted-image-${timestamp}.${imageType}`;
     
     // Create temporary file
-    const tempPath = path.join(tempDir, `paste-${Date.now()}.${imageType}`);
+    const tempPath = path.join(tempDir, uuidv4() + '.tmp');
     fs.writeFileSync(tempPath, imageBuffer);
     
     // Use versioning system to handle the file
-    const { versionInfo, metadata } = createNewVersion(
+    const { versionInfo, metadata } = await createNewVersion(
       'default',
       filename,
       imageBuffer.length,
@@ -3241,12 +3301,12 @@ app.post('/paste-image', (req, res) => {
     
   } catch (error) {
     console.error('Error handling pasted image:', error);
-    res.status(500).json({ error: 'Failed to process pasted image: ' + error.message });
+    return uploadFailure(res, error);
   }
 });
 
 // New endpoint to handle clipboard image paste for environments
-app.post('/:environment/paste-image', (req, res) => {
+app.post('/:environment/paste-image', async (req, res) => {
   const environmentName = req.params.environment || 'default';
   const sanitizedEnv = sanitizeFilename(environmentName) || 'default';
   
@@ -3276,11 +3336,11 @@ app.post('/:environment/paste-image', (req, res) => {
     const filename = `pasted-image-${timestamp}.${imageType}`;
     
     // Create temporary file
-    const tempPath = path.join(tempDir, `paste-${Date.now()}.${imageType}`);
+    const tempPath = path.join(tempDir, uuidv4() + '.tmp');
     fs.writeFileSync(tempPath, imageBuffer);
     
     // Use versioning system to handle the file
-    const { versionInfo, metadata } = createNewVersion(
+    const { versionInfo, metadata } = await createNewVersion(
       sanitizedEnv,
       filename,
       imageBuffer.length,
@@ -3305,7 +3365,7 @@ app.post('/:environment/paste-image', (req, res) => {
     
   } catch (error) {
     console.error('Error handling pasted image:', error);
-    res.status(500).json({ error: 'Failed to process pasted image: ' + error.message });
+    return uploadFailure(res, error);
   }
 });
 
@@ -3314,7 +3374,7 @@ app.post('/:environment/upload', (req, res) => {
   const sanitizedEnv = sanitizeFilename(environmentName) || 'default';
   const userAgent = req.headers['user-agent'] || '';
 
-  uploadMiddlewareFor(req)(req, res, (err) => {
+  uploadMiddlewareFor(req)(req, res, async (err) => {
     if (err) {
       const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 500;
       const message =
@@ -3333,7 +3393,7 @@ app.post('/:environment/upload', (req, res) => {
       const results = [];
       for (const file of req.files) {
         const originalFileName = sanitizeFilename(file.originalname);
-        const { versionInfo, metadata } = createNewVersion(
+        const { versionInfo, metadata } = await createNewVersion(
           sanitizedEnv,
           originalFileName,
           file.size,
@@ -3366,7 +3426,8 @@ app.post('/:environment/upload', (req, res) => {
       }
     } catch (error) {
       console.error('Error processing uploaded files:', error);
-      return res.status(500).send('Error processing uploaded file(s): ' + error.message + '\n');
+      for (const file of req.files) await fs.promises.rm(file.path, { force: true }).catch(() => {});
+      return uploadFailure(res, error);
     }
   });
 });
@@ -3375,7 +3436,7 @@ app.post('/:environment/upload', (req, res) => {
 app.post('/upload', (req, res) => {
   const userAgent = req.headers['user-agent'] || '';
 
-  uploadMiddlewareFor(req)(req, res, (err) => {
+  uploadMiddlewareFor(req)(req, res, async (err) => {
     if (err) {
       const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 500;
       const message =
@@ -3394,7 +3455,7 @@ app.post('/upload', (req, res) => {
       const results = [];
       for (const file of req.files) {
         const originalFileName = sanitizeFilename(file.originalname);
-        const { versionInfo, metadata } = createNewVersion(
+        const { versionInfo, metadata } = await createNewVersion(
           'default',
           originalFileName,
           file.size,
@@ -3426,7 +3487,8 @@ app.post('/upload', (req, res) => {
       }
     } catch (error) {
       console.error('Error processing uploaded files:', error);
-      return res.status(500).send('Error processing uploaded file(s): ' + error.message + '\n');
+      for (const file of req.files) await fs.promises.rm(file.path, { force: true }).catch(() => {});
+      return uploadFailure(res, error);
     }
   });
 });
@@ -3933,22 +3995,38 @@ app.put('/:pathSegment/:filename?', (req, res) => {
   }
   
   // Create a temporary file to store the upload
-  const tempFileName = `upload-${Date.now()}-${uuidv4().substring(0, 8)}-${sanitizedFileName}`;
+  const tempFileName = uuidv4() + '.tmp';
   const tempFilePath = path.join(tempDir, tempFileName);
-  const writeStream = fs.createWriteStream(tempFilePath);
+  if (!allowedName(sanitizedFileName)) return res.sendStatus(415);
+  const writeStream = fs.createWriteStream(tempFilePath, { flags: 'wx', mode: 0o600 });
+  writeStream.on('error', () => {
+    fs.rm(tempFilePath, { force: true }, () => {});
+    if (!res.headersSent) res.sendStatus(500);
+  });
   
   let fileSize = 0;
   
   req.on('data', (chunk) => {
     fileSize += chunk.length;
-    writeStream.write(chunk);
+    if (writeStream.destroyed) return;
+    if (fileSize > MAX_UPLOAD || guestUploadTooLarge(req, fileSize)) {
+      writeStream.destroy();
+      writeStream.once('close', () => fs.rm(tempFilePath, { force: true }, () => {}));
+      return res.sendStatus(413);
+    }
+    if (!writeStream.write(chunk)) {
+      req.pause();
+      writeStream.once('drain', () => req.resume());
+    }
   });
   
   req.on('end', () => {
-    writeStream.end(() => {
+    if (writeStream.destroyed || res.headersSent) return;
+    writeStream.end(async (writeError) => {
+      if (writeError || res.headersSent) return;
       try {
         // Create new version of the file
-        const result = createNewVersion(sanitizedEnv, sanitizedFileName, fileSize, tempFilePath);
+        const result = await createNewVersion(sanitizedEnv, sanitizedFileName, fileSize, tempFilePath);
         
         // Clean up temp file
         fs.unlinkSync(tempFilePath);
@@ -3963,7 +4041,7 @@ app.put('/:pathSegment/:filename?', (req, res) => {
         if (fs.existsSync(tempFilePath)) {
           fs.unlinkSync(tempFilePath);
         }
-        res.status(500).send('Error processing uploaded file\n');
+        return uploadFailure(res, error);
       }
     });
   });
