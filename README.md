@@ -150,7 +150,7 @@ npm start
 
 ### Quét tệp trước khi lưu
 
-Tệp mới được ghi tạm và quét trước khi công bố hoặc gửi sang S3. Tại **Quản trị → Tải tệp**, quản trị viên có thể chọn định dạng được phép, giới hạn mỗi tệp cho khách (1–50 MiB) và tài khoản (1–256 MiB), cùng số tệp mỗi lần chọn (1–20). Cấu hình lưu trong `DATA_DIR/upload-policy.json`, áp dụng ngay trên máy chủ. Tải lại trang workspace để cập nhật giới hạn hiển thị. Khôi phục mặc định dùng các giới hạn cao nhất và toàn bộ định dạng hỗ trợ trong `lib/upload-policy.js`.
+Tệp mới được ghi tạm và quét trước khi công bố hoặc gửi sang S3. Tại **Quản trị → Tải tệp**, quản trị viên có thể chọn định dạng được phép, giới hạn mỗi tệp cho khách (1–50 MiB) và tài khoản (1–256 MiB), cùng số tệp mỗi lần chọn (1–20). Cấu hình lưu trong `DATA_DIR/upload-policy.json`, áp dụng ngay trên máy chủ. Tải lại trang workspace để cập nhật giới hạn hiển thị. Khôi phục mặc định dùng các giới hạn cao nhất và các định dạng mặc định trong `lib/upload-policy.js`. Định dạng `.vbs` được hỗ trợ nhưng mặc định tắt; quản trị viên cần chủ động bật. Tệp này có thể thực thi trên Windows khi người nhận mở, kể cả khi đã quét virus.
 
 Docker Compose dùng `CLAMAV_MODE=ondemand`. Dịch vụ `clamav` chỉ chạy FreshClam, kiểm tra cập nhật 12 lần/ngày trên volume `clamav-db`. Container `app` đọc volume này ở chế độ chỉ đọc và chạy `clamscan` khi có tệp. Không còn `clamd` thường trực hay cổng 3310 trong Compose. Dùng `docker compose up -d --build` để cập nhật cả hai dịch vụ.
 

@@ -122,6 +122,8 @@ describe('chrome', () => {
     expect(pdf.headers['content-security-policy']).to.include('sandbox');
     expect(pdf.headers['x-content-type-options']).to.equal('nosniff');
     expect(objectHeaders('sample.png').ContentDisposition).to.equal('attachment');
+    expect(objectHeaders('sample.vbs').ContentDisposition).to.equal('attachment');
+    expect(objectHeaders('sample.vbs').ContentType).to.equal('application/octet-stream');
   });
 
   beforeEach(async () => {

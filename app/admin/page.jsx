@@ -711,7 +711,7 @@ export default async function AdminPage({ searchParams }) {
                     </label>
                   ))}
                 </div>
-                <p className="mt-2 text-xs text-slate-400">Chọn ít nhất một định dạng. Tệp thực thi như .exe không được hỗ trợ.</p>
+                <p className="mt-2 text-xs text-slate-400">Chọn ít nhất một định dạng. Tệp .exe không được hỗ trợ. .vbs là script có thể chạy trên Windows, mặc định bị tắt; chỉ bật nếu cần và tin cậy người nhận.</p>
               </fieldset>
               <div className="flex flex-wrap items-center gap-3">
                 <button className={buttonClass} type="submit">Lưu cấu hình</button>

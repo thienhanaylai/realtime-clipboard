@@ -550,6 +550,19 @@ describe('Authentication, roles and share links', function () {
       await save('reset=yes');
     }
     expect((await init('notes.pdf', 100)).status).to.equal(200);
+    expect((await init('notes.vbs', 100)).status).to.equal(415);
+    const initialConfig = JSON.parse((await request('GET', '/api/admin', { jar: jars.admin, html: false })).text).upload;
+    expect(initialConfig.formats).to.include('vbs');
+    expect(initialConfig.extensions).not.to.include('vbs');
+    try {
+      expect((await save(`${fields}&ext_vbs=on`)).location).to.include('?ok=');
+      expect((await init('notes.vbs', 100)).status).to.equal(200);
+      const enabled = JSON.parse((await request('GET', '/api/admin', { jar: jars.admin, html: false })).text).upload;
+      expect(enabled.extensions).to.include('vbs');
+    } finally {
+      await save('reset=yes');
+    }
+    expect((await init('notes.vbs', 100)).status).to.equal(415);
     const unsupported = await init('sample.exe', 142793600);
     expect(unsupported.status).to.equal(415);
     expect(JSON.parse(unsupported.text).error).to.include('.exe');
