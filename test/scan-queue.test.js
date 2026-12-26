@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { createScanQueue, scanOnDemand, UploadError } from '../lib/upload-policy.js';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { createScanQueue, inspectFile, parsePolicy, scanOnDemand, UploadError } from '../lib/upload-policy.js';
 
 describe('On-demand scanning', () => {
   it('serializes scans, bounds the backlog and releases the slot after rejection', async () => {
@@ -31,6 +34,24 @@ describe('On-demand scanning', () => {
       await assert.rejects(scanOnDemand('notes.txt', async () => {
         throw Object.assign(new Error('mock scanner'), { code });
       }), { status });
+    }
+  });
+
+  it('keeps legacy policies enabled and can skip only the virus scan', async () => {
+    const base = { guestMB: '1', memberMB: '2', maxFiles: '3', ext_txt: 'on' };
+    assert.equal(parsePolicy(base).scanEnabled, true);
+    assert.equal(parsePolicy({ ...base, disableScan: 'on' }).scanEnabled, false);
+    assert.equal(parsePolicy({ ...base, scanEnabled: false }).scanEnabled, false);
+
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'upload-policy-'));
+    const file = path.join(dir, 'note.txt');
+    try {
+      await fs.writeFile(file, 'safe text');
+      await inspectFile(file, 'note.txt', 1024, false);
+      await assert.rejects(inspectFile(file, 'note.txt', 2, false), { status: 413 });
+      await assert.rejects(inspectFile(file, 'note.png', 1024, false), { status: 415 });
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
     }
   });
 });

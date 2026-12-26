@@ -472,7 +472,7 @@ function uploadFailure(res, error) {
 const createNewVersion = async (req, environmentName, originalFileName, fileSize, sourceFilePath) => {
   try {
     validateUpload(req, originalFileName, fileSize);
-    await inspectFile(sourceFilePath, originalFileName, uploadMB(req) * 1024 * 1024);
+    await inspectFile(sourceFilePath, originalFileName, uploadMB(req) * 1024 * 1024, policy.scanEnabled);
     validateUpload(req, originalFileName, fileSize);
   } catch (error) {
     await fs.promises.rm(sourceFilePath, { force: true }).catch(() => {});
@@ -504,7 +504,7 @@ const createNewVersion = async (req, environmentName, originalFileName, fileSize
       fs.copyFileSync(currentFilePath, oldVersionPath);
     }
     if (s3.enabled) {
-      inspectFile(oldVersionPath, originalFileName)
+      inspectFile(oldVersionPath, originalFileName, undefined, policy.scanEnabled)
         .then(() => s3.uploadFile(s3.versionKey(environmentName, originalFileName, oldVersionFileName), oldVersionPath, originalFileName))
         .catch((error) => console.error('[s3] Cannot mirror old version:', error.message));
     }
@@ -2180,7 +2180,7 @@ app.post('/admin/upload-policy', (req, res) => {
     const next = req.body?.reset === 'yes' ? defaults : parsePolicy(req.body || {});
     if (next === defaults) fs.rmSync(policyFile, { force: true });
     else {
-      const fields = { memberMB: next.memberMB, guestMB: next.guestMB, maxFiles: next.maxFiles };
+      const fields = { memberMB: next.memberMB, guestMB: next.guestMB, maxFiles: next.maxFiles, scanEnabled: next.scanEnabled };
       for (const ext of next.extensions) fields[`ext_${ext}`] = 'on';
       fs.writeFileSync(`${policyFile}.tmp`, JSON.stringify(fields), { mode: 0o600 });
       fs.renameSync(`${policyFile}.tmp`, policyFile);

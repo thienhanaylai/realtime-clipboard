@@ -681,7 +681,9 @@ export default async function AdminPage({ searchParams }) {
             <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-blue-500/20 bg-blue-500/5 p-3 text-sm">
               <strong className="text-blue-300">{data.upload.scanner.name}</strong>
               <span>{data.upload.scanner.message}</span>
-              <span className="text-xs text-slate-400 sm:ml-auto">Bắt buộc quét trước khi lưu</span>
+              <span className="text-xs text-slate-400 sm:ml-auto">
+                {data.upload.scanEnabled ? 'Đang bật quét trước khi lưu' : 'Đang tắt quét virus'}
+              </span>
             </div>
             {data.upload.scanner.waiting != null && (
               <div className="mb-5 space-y-1 text-sm text-slate-400">
@@ -690,6 +692,13 @@ export default async function AdminPage({ searchParams }) {
               </div>
             )}
             <form method="post" action="/admin/upload-policy" className="space-y-5">
+              <label className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm">
+                <input className="mt-1 accent-blue-500" type="checkbox" name="disableScan" value="on" defaultChecked={!data.upload.scanEnabled} />
+                <span>
+                  <strong className="block text-amber-200">Tắt quét virus khi tải tệp</strong>
+                  <span className="text-xs text-slate-400">Tệp sẽ được lưu mà không qua ClamAV/Defender. Tên, định dạng, dung lượng và các kiểm tra upload khác vẫn được áp dụng. Chỉ bật nếu bạn chấp nhận rủi ro bảo mật.</span>
+                </span>
+              </label>
               <div className="grid gap-4 sm:grid-cols-3">
                 {[
                   ['guestMB', 'Khách · MiB/tệp', 50],

@@ -540,7 +540,11 @@ describe('Authentication, roles and share links', function () {
       const config = JSON.parse((await request('GET', '/api/admin', { jar: jars.admin, html: false })).text).upload;
       expect(config.extensions).to.deep.equal(['txt']);
       expect(config.maxFiles).to.equal(3);
+      expect(config.scanEnabled).to.equal(true);
       expect(fs.existsSync(path.join(dataDir, 'upload-policy.json'))).to.equal(true);
+      expect((await save(`${fields}&disableScan=on`)).location).to.include('?ok=');
+      const scanDisabled = JSON.parse((await request('GET', '/api/admin', { jar: jars.admin, html: false })).text).upload;
+      expect(scanDisabled.scanEnabled).to.equal(false);
       expect((await init('notes.pdf', 100)).status).to.equal(415);
       const oversized = await init('notes.txt', 2097153);
       expect(oversized.status).to.equal(413);
